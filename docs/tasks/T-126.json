@@ -1,0 +1,34 @@
+{
+  "id": "T-126",
+  "feature_id": "UX-006",
+  "goal": "앱 전체 색을 Apple 기본 톤에서 페이퍼 & 와인으로 바꾼다. 색은 globals.css 토큰 한 곳에서 정의하고, 코드에 박힌 파랑·빨강 hex를 토큰으로 바꾼다. 라이트·다크 동시. (1차: 토큰 교체. 그림자·모서리·전환 등 디테일은 2차)",
+  "context": "실행 에이전트: Claude Code. 승인된 시안은 A안(페이퍼 & 와인).\n\n토큰 값(라이트 / 다크):\n- --background #faf7f2 / #0f0d0c\n- --card-bg #fffdf9 / #1c1917\n- --foreground #1c1917 / #f5f0ea\n- --muted #6f6760 / #a39a92\n- --border rgba(70,45,35,.12) / rgba(255,240,230,.10)\n- --shadow 0 12px 28px rgba(80,50,40,.09) / 0 10px 30px rgba(0,0,0,.5)\n- --badge-bg rgba(122,46,58,.09) / rgba(217,139,150,.16)\n- --surface-elevated 라이트 rgba(70,45,35,.08) / 다크 rgba(255,240,230,.14)\n- --link와 신규 --accent #7a2e3a / #d98b96, 신규 --accent-fg(포인트 위 글자) #ffffff / #240c11\n- 신규 --danger #c2352b / #f0645a, --danger-bg rgba(194,53,43,.10) / rgba(240,100,90,.16)\n- --favorite-heart #a8283a / #f08a98\n- --lyrics-row-accent 현행 유지(이미 와인 계열)\n- --radar-score, --radar-tooltip-score는 포인트색 기준(라이트 #7a2e3a, 다크 --radar-score #d98b96 / tooltip #f5f0ea)\n- --match-score-gray-*는 웜 그레이 기준으로 조정(라이트 #6f6760·#a39a92 계열, 다크 현행 구조 유지)\n\n현재 상태(플래너 확인):\n- src/app/globals.css: :root, @media dark, :root.theme-light, :root.theme-dark 4곳에 같은 토큰이 중복 정의돼 있다. 네 곳 모두 같은 값으로 맞춘다.\n- .btn-apple-primary는 foreground/background 반전(검정 버튼). A안에서는 --accent 배경 + --accent-fg 글자. .btn-apple-danger는 #ff3b30/#ff453a 하드코딩 → --danger, --danger-bg.\n- .input-apple:focus 테두리는 foreground. A안에서는 --accent 테두리. 포커스 링 *:focus-visible도 --accent.\n- 코드에 박힌 색(src): #ff3b30 약 17곳(오류 문구·삭제 버튼 배경), #005bc1·#0a84ff(선택 상태·점·링크 색) 약 19곳. 대표 파일: lyrics/_components/AlbumTrackListContent.tsx, albums/_components/AlbumForm.tsx, AlbumList.tsx, MoodRecommendModal.tsx, MusicTasteModal.tsx, headfi/_components/HeadfiList.tsx, works/_components/LyricsList.tsx·LyricsPlayerBar.tsx, components/GlobalAlbumPlayer.tsx. (grep으로 전수 확인)\n- #e5a100(매칭맵 점수 강조)은 파랑 대체 대상이 아니다. 의미색이므로 변경하지 않는다.\n- 스트리밍 서비스 브랜드색(#FC3C44, #1DB954 등)은 그대로 둔다.\n- layout.tsx viewport.themeColor와 public/manifest.json의 theme_color·background_color(#1d1d1f, #fbfbfd)는 새 톤(#1c1917, #faf7f2)으로 맞춘다.\n\n치환 규칙: 파랑 계열(#005bc1, #0a84ff, #2997ff) → var(--accent) (포인트 배경 위 글자는 --accent-fg). 빨강 #ff3b30·#ff453a → var(--danger) (배경이 위험색이면 글자는 #fff 유지 가능). 인라인 style의 색은 var(...)로, Tailwind 임의값(text-[#005bc1])은 text-[var(--accent)]로 바꾼다. 문맥상 어느 토큰이 맞는지 애매한 곳은 result에 적는다.",
+  "scope": {
+    "in": [
+      "src/app/globals.css 색 토큰·공용 클래스의 색",
+      "하드코딩된 파랑·빨강 hex → 토큰 치환",
+      "layout.tsx themeColor, public/manifest.json 색",
+      "btn-apple-primary 포인트색 적용"
+    ],
+    "out": [
+      "레이아웃·간격·크기·폰트 변경 금지",
+      "그림자·모서리·전환 등 디테일 정리(2차)",
+      "컴포넌트 구조·로직 변경 금지",
+      "스트리밍 브랜드색, #e5a100 의미색 변경 금지",
+      "DB·API 변경 금지",
+      "주석 추가 금지",
+      "전체 파일 재작성 금지, 최소 수정",
+      "git 쓰기는 플래너가 검토 후 한다",
+      "npm run dev 실행·서버 종료 금지, npm run build 금지"
+    ]
+  },
+  "done": [
+    "globals.css 네 곳의 토큰 값이 위 표와 일치하고 --accent·--accent-fg·--danger·--danger-bg가 추가되었다",
+    "src에서 #005bc1, #0a84ff, #2997ff, #ff3b30, #ff453a 하드코딩이 남아 있지 않다(grep으로 확인, 예외는 result에 근거와 함께 기록)",
+    "btn-apple-primary가 포인트색, input 포커스와 focus-visible이 포인트색이다",
+    "layout.tsx와 manifest.json의 색이 새 톤이다",
+    "npx tsc --noEmit 과 npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "[지시와 다르게 판단한 부분]\n- 없음. 다만 위험색 배경 위 글자(#fff, 삭제 버튼 2곳)는 지시대로 유지했다. 다크 위험색(#f0645a) 위 흰 글자는 대비가 약 3:1로 낮아 JW 확인 후 필요하면 2차에서 조정한다.\n- 변경 후 중복이 된 .btn-apple-danger 다크 오버라이드 2블록과 .input-apple:focus 다크 box-shadow 오버라이드 2블록은 토큰·color-mix로 대체되어 삭제했다.\n\n[변경 요약]\n- globals.css: 라이트·다크 토큰 4곳 값을 A안으로 교체, --accent·--accent-fg·--danger·--danger-bg 추가. btn-apple-primary는 포인트색, 위험 버튼은 --danger 토큰, 입력 포커스와 *:focus-visible은 포인트색.\n- 컴포넌트 11개 파일: #005bc1·#0a84ff → var(--accent), #ff3b30 → var(--danger), rgba(255,59,48,.12) → var(--danger-bg), 파랑 rgba 틴트 → color-mix(in srgb, var(--accent) N%, transparent), text-[#005bc1] → text-[var(--accent)].\n- layout.tsx themeColor #1c1917, manifest.json theme_color #1c1917·background_color #faf7f2.\n- 변경하지 않음: #e5a100, 스트리밍 브랜드색, text-red-500 4곳(Tailwind 팔레트, 지시 범위 밖).\n\n[검증]\n- npx tsc --noEmit 통과, npm run lint 통과(No issues found).\n- src에서 #005bc1·#0a84ff·#2997ff·#ff3b30·#ff453a 및 해당 rgba 하드코딩 0건. 옛 팔레트 hex(#1d1d1f 등)도 src·public에서 0건.\n- 브라우저 확인은 JW 몫(feature_list UX-006 steps).\n\n[git diff --stat 요약]\n16 files changed (globals.css 162줄, 컴포넌트 11개, layout.tsx, manifest.json, TASK.json, feature_list/UX.json), 보관 파일 docs/tasks/T-125.json 추가."
+}
