@@ -17,6 +17,8 @@ import {
 import type { ArtistLibraryRole, ArtistRecord, ArtistStats, ArtistSummary, RelatedArtist } from '../types';
 import { ArtistBioSection } from './ArtistBioSection';
 import type { ArtistProfileFieldsPatch } from '../lib/updateArtistProfileFields';
+import { setArtistFavorite } from '../lib/setArtistFavorite';
+import { ArtistFavoriteToggle } from './ArtistFavoriteToggle';
 import { ArtistExternalLinksSection, type ArtistLinksPatch } from './ArtistExternalLinksSection';
 import { ArtistInfoEditModal, type ArtistSaveOptions } from './ArtistInfoEditModal';
 import { ArtistProfileImage } from './ArtistProfileImage';
@@ -86,9 +88,35 @@ export function ArtistDetailPanel({
   onNameClick,
 }: ArtistDetailPanelProps) {
   const [linksEditing, setLinksEditing] = useState(false);
+  const [favoriteFailed, setFavoriteFailed] = useState(false);
+  const [favoriteSaving, setFavoriteSaving] = useState(false);
+  const [favoriteOverride, setFavoriteOverride] = useState<{ recordId: string; value: boolean } | null>(null);
+  const favorite =
+    favoriteOverride && favoriteOverride.recordId === artistRecord?.id
+      ? favoriteOverride.value
+      : artistRecord?.is_favorite === true;
+
+  const handleToggleFavorite = async () => {
+    if (!artist || !artistRecord || favoriteSaving) return;
+    const recordId = artistRecord.id;
+    const next = !favorite;
+    setFavoriteOverride({ recordId, value: next });
+    setFavoriteSaving(true);
+    setFavoriteFailed(false);
+    let ok = false;
+    try {
+      ok = await setArtistFavorite(artist.name, next);
+    } catch {}
+    if (!ok) {
+      setFavoriteOverride({ recordId, value: !next });
+      setFavoriteFailed(true);
+    }
+    setFavoriteSaving(false);
+  };
 
   useEffect(() => {
     setLinksEditing(false);
+    setFavoriteFailed(false);
   }, [artistRecord?.id, artist?.name]);
 
   if (!artist) {
@@ -135,6 +163,14 @@ export function ArtistDetailPanel({
 
   const nameBlock = (
     <div className="flex min-w-0 items-start gap-2">
+      {role !== 'composer' && isAuthenticated === true && artistRecord ? (
+        <ArtistFavoriteToggle
+          favorite={favorite}
+          saving={favoriteSaving}
+          onBackdrop={hasProfileBackdrop}
+          onToggle={() => void handleToggleFavorite()}
+        />
+      ) : null}
       <div className="min-w-0">
         <h2 className="min-w-0 text-2xl font-bold tracking-tight">
           {nameHref ? (
@@ -157,6 +193,11 @@ export function ArtistDetailPanel({
         </h2>
         {nameAltDisplay ? (
           <p className="mt-0.5 text-base font-medium opacity-60 sm:hidden">{nameAltDisplay}</p>
+        ) : null}
+        {favoriteFailed ? (
+          <p role="alert" className="mt-0.5 text-xs text-red-500">
+            Favorite 저장에 실패했습니다.
+          </p>
         ) : null}
       </div>
       <ArtistInfoEditModal

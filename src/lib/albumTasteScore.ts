@@ -1,6 +1,12 @@
-export const TASTE_SCORE_MAX = 35;
+export const TASTE_SCORE_BASE_POINTS = 60;
+
+export const TASTE_SCORE_RULE_MAX = 40;
+
+export const TASTE_SCORE_MAX = 100;
 
 export const TASTE_SCORE_ALL_TIME_POINTS = 20;
+
+export const TASTE_SCORE_FAVORITE_POINTS = 5;
 
 export const TASTE_SCORE_LISTEN_TIERS: readonly { min: number; points: number }[] = [
   { min: 50, points: 7 },
@@ -32,7 +38,7 @@ export const TASTE_SCORE_EXCLUDED_ALBUM_TYPES: readonly string[] = [
   '베스트/스페셜',
 ];
 
-export type AlbumTasteScoreItemKey = 'allTime' | 'listen' | 'revisit' | 'owned' | 'artist';
+export type AlbumTasteScoreItemKey = 'allTime' | 'listen' | 'revisit' | 'owned' | 'artist' | 'favorite';
 
 export interface AlbumTasteScoreItem {
   key: AlbumTasteScoreItemKey;
@@ -45,6 +51,7 @@ export interface AlbumTasteScoreInput {
   listenCount: number;
   revisitMonths: number;
   artistAllTimeCount: number;
+  isFavorite?: boolean;
   ownsCd?: boolean | null;
   ownsLp?: boolean | null;
   ownsCassette?: boolean | null;
@@ -101,10 +108,11 @@ export function calcAlbumTasteScore(input: AlbumTasteScoreInput): AlbumTasteScor
       label: '아티스트',
       points: pointsForTier(safeCount(input.artistAllTimeCount), TASTE_SCORE_ARTIST_TIERS),
     },
+    { key: 'favorite', label: 'Favorite', points: input.isFavorite ? TASTE_SCORE_FAVORITE_POINTS : 0 },
   ];
   const sum = Math.min(
-    TASTE_SCORE_MAX,
+    TASTE_SCORE_RULE_MAX,
     items.reduce((acc, item) => acc + item.points, 0),
   );
-  return { items, sum, total: Math.round((sum / TASTE_SCORE_MAX) * 100) };
+  return { items, sum, total: Math.min(TASTE_SCORE_MAX, TASTE_SCORE_BASE_POINTS + sum) };
 }

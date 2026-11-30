@@ -11,6 +11,7 @@ export interface ArtistRecord {
   youtube_url: string | null;
   twitter_url: string | null;
   instagram_url: string | null;
+  is_favorite?: boolean;
   created_at?: string;
 }
 

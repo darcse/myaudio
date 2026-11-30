@@ -1,57 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import type { Album } from '../types';
-import { albumHasAllTimeYear } from '../utils';
-import { calcAlbumTasteScore, isTasteScoreExcludedAlbumType } from '@/lib/albumTasteScore';
-import { fetchArtistAllTimeCount } from '@/lib/albumTasteScoreInputs';
+import { TASTE_SCORE_BASE_POINTS } from '@/lib/albumTasteScore';
+import { useAlbumTasteScore, type AlbumListenStats } from '@/hooks/useAlbumTasteScore';
 
 interface AlbumTasteScoreSectionProps {
   viewingItem: Album;
-  listenCount: number;
-  revisitMonths: number;
+  listenStats: AlbumListenStats | null;
 }
 
-export function AlbumTasteScoreSection({
-  viewingItem,
-  listenCount,
-  revisitMonths,
-}: AlbumTasteScoreSectionProps) {
-  const albumId = viewingItem.id;
-  const artist = viewingItem.artist;
-  const excluded = isTasteScoreExcludedAlbumType(viewingItem.album_type);
-  const [artistCount, setArtistCount] = useState<{ key: string; count: number } | null>(null);
-  const artistKey = `${albumId}:${artist ?? ''}`;
-
-  useEffect(() => {
-    if (excluded) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const count = await fetchArtistAllTimeCount({ id: albumId, artist });
-        if (cancelled || count == null) return;
-        setArtistCount({ key: artistKey, count });
-      } catch {}
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [excluded, albumId, artist, artistKey]);
-
-  if (excluded || artistCount?.key !== artistKey) return null;
-  const score = calcAlbumTasteScore({
-    hasAllTime: albumHasAllTimeYear(viewingItem.year),
-    listenCount,
-    revisitMonths,
-    artistAllTimeCount: artistCount.count,
-    ownsCd: viewingItem.owns_cd,
-    ownsLp: viewingItem.owns_lp,
-    ownsCassette: viewingItem.owns_cassette,
-  });
-  const breakdown = score.items
-    .filter((item) => item.points > 0)
-    .map((item) => `${item.label} ${item.points}`)
-    .join(' · ');
+export function AlbumTasteScoreSection({ viewingItem, listenStats }: AlbumTasteScoreSectionProps) {
+  const score = useAlbumTasteScore(viewingItem, { enabled: true, listenStats });
+  if (!score) return null;
+  const breakdown = [
+    `기본 ${TASTE_SCORE_BASE_POINTS}`,
+    ...score.items.filter((item) => item.points > 0).map((item) => `${item.label} ${item.points}`),
+  ].join(' · ');
 
   return (
     <div className="flex w-full flex-col gap-2">
@@ -68,7 +32,7 @@ export function AlbumTasteScoreSection({
           style={{ width: `${score.total}%`, background: 'var(--accent)' }}
         />
       </div>
-      {breakdown ? <p className="text-xs tabular-nums opacity-60">{breakdown}</p> : null}
+      <p className="text-xs tabular-nums opacity-60">{breakdown}</p>
     </div>
   );
 }

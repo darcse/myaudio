@@ -349,11 +349,14 @@ export function AlbumDetailModal({
             <div className="scrollbar-hide min-h-0 flex-1 overscroll-y-contain" style={modalBodyScrollStyle}>
               <div className="min-w-0 p-6 space-y-5">
                 <div className={activeTab === 'info' ? 'space-y-5' : 'hidden'} aria-hidden={activeTab !== 'info'}>
-                  {isAuthenticated === true && listenHistoryLoaded ? (
+                  {isAuthenticated === true ? (
                     <AlbumTasteScoreSection
                       viewingItem={viewingItem}
-                      listenCount={listenHistoryCount}
-                      revisitMonths={listenHistoryMonths}
+                      listenStats={
+                        listenHistoryLoaded
+                          ? { count: listenHistoryCount, months: listenHistoryMonths }
+                          : null
+                      }
                     />
                   ) : null}
                   <AlbumInfoSection
