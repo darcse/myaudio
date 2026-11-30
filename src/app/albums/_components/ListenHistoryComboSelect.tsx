@@ -7,6 +7,7 @@ type ListenHistoryComboSelectProps = {
   options: ListenHistoryComboOption[];
   orphanLabel?: string | null;
   disabled?: boolean;
+  loadError?: boolean;
   onChange: (value: string) => void;
 };
 
@@ -15,6 +16,7 @@ export function ListenHistoryComboSelect({
   options,
   orphanLabel,
   disabled,
+  loadError,
   onChange,
 }: ListenHistoryComboSelectProps) {
   const hasOrphan = Boolean(value && orphanLabel && !options.some((option) => option.id === value));
@@ -39,6 +41,9 @@ export function ListenHistoryComboSelect({
           </option>
         ))}
       </select>
+      {loadError ? (
+        <p className="mt-1 text-xs text-red-500">조합 목록을 불러오지 못했습니다. 새로고침해 주세요.</p>
+      ) : null}
     </div>
   );
 }

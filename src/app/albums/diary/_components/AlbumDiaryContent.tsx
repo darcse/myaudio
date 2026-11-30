@@ -127,6 +127,7 @@ export function AlbumDiaryContent() {
     dacAmpOptions,
     headphoneOptions,
     comboOptions,
+    comboLoadError,
     getComboLabel,
     resetGearFields,
     loadGearFields,
@@ -639,6 +640,7 @@ export function AlbumDiaryContent() {
                   <ListenHistoryComboSelect
                     value={selectedComboId}
                     options={comboOptions}
+                    loadError={comboLoadError}
                     orphanLabel={getComboLabel(selectedComboId)}
                     disabled={listenSaving}
                     onChange={applySelectedCombo}

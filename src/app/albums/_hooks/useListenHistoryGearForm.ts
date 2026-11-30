@@ -73,6 +73,7 @@ export function useListenHistoryGearForm(isAuthenticated: boolean | null) {
     gearById: comboGearById,
     selectableOptions: comboOptions,
     getComboLabel,
+    loadError: comboLoadError,
   } = useListenHistoryComboOptions(isAuthenticated);
 
   useEffect(() => {
@@ -199,6 +200,7 @@ export function useListenHistoryGearForm(isAuthenticated: boolean | null) {
     dacAmpOptions,
     headphoneOptions,
     comboOptions,
+    comboLoadError,
     getComboLabel,
     resetGearFields,
     loadGearFields,

@@ -102,6 +102,7 @@ export function AlbumListenHistorySection({
     dacAmpOptions,
     headphoneOptions,
     comboOptions,
+    comboLoadError,
     getComboLabel,
     resetGearFields,
     loadGearFields,
@@ -429,6 +430,7 @@ export function AlbumListenHistorySection({
       <ListenHistoryComboSelect
         value={selectedComboId}
         options={comboOptions}
+        loadError={comboLoadError}
         orphanLabel={getComboLabel(selectedComboId)}
         disabled={listenSaving}
         onChange={(comboId) => {
