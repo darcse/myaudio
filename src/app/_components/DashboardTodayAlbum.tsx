@@ -138,15 +138,15 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
       <p className="text-[15px] font-semibold opacity-80">오늘의 앨범</p>
       <div className="flex w-full items-center gap-3">
         <div
-          className="relative size-16 shrink-0 overflow-hidden rounded-xl"
+          className="relative size-20 shrink-0 overflow-hidden rounded-xl"
           style={{ boxShadow: 'var(--shadow)', border: '1px solid var(--border)' }}
         >
           {album.cover_image_url ? (
             <img
               src={album.cover_image_url}
               alt={title}
-              width={64}
-              height={64}
+              width={80}
+              height={80}
               fetchPriority="high"
               className="h-full w-full object-cover"
             />
@@ -192,20 +192,20 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
         <div className="flex w-full flex-col gap-1.5">
           <p className="text-xs opacity-60">추천 리시버</p>
           {receiverIds.length === 0 ? (
-            <p className="flex h-6 items-center text-xs opacity-60">추천 리시버를 찾는 중…</p>
+            <p className="flex h-8 items-center text-xs opacity-60">추천 리시버를 찾는 중…</p>
           ) : receiversLoading ? (
-            receiverIds.map((id) => <div key={id} className="h-6" aria-hidden />)
+            receiverIds.map((id) => <div key={id} className="h-8" aria-hidden />)
           ) : (
             receivers.map((receiver) => (
-              <div key={receiver.id} className="flex h-6 min-w-0 items-center gap-2">
+              <div key={receiver.id} className="flex h-8 min-w-0 items-center gap-2.5">
                 <div
-                  className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md"
+                  className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md"
                   style={{ background: 'var(--badge-bg)' }}
                 >
                   {receiver.image_url ? (
                     <img src={receiver.image_url} alt="" className="size-full object-contain" />
                   ) : (
-                    <Headphones className="size-3.5 opacity-40" strokeWidth={1.5} aria-hidden />
+                    <Headphones className="size-4 opacity-40" strokeWidth={1.5} aria-hidden />
                   )}
                 </div>
                 <p className="min-w-0 flex-1 truncate text-sm">
