@@ -56,8 +56,9 @@ function buildMonthlyListenAlbums(rows: MonthlyListenJoinRow[]): MonthlyListenAl
       artist: album.artist ?? null,
       cover_image_url: album.cover_image_url ?? null,
       listenCount: listenCountByAlbumId.get(album.id) ?? 1,
+      lastListenedAt: row.listened_at ?? null,
     });
-    if (result.length >= 7) break;
+    if (result.length >= 6) break;
   }
 
   return result;

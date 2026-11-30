@@ -13,16 +13,9 @@ import { useAuthState } from '@/hooks/useAuthState';
 import { updateAlbumInDB } from '@/app/albums/actions';
 import type { Album, AlbumFormData } from '@/app/albums/types';
 import { albumToFormData } from '@/app/albums/utils';
-import {
-  buildReceiverListenRankings,
-  type GearListenHistoryRow,
-  type GearListenRankItem,
-  type GearSummary,
-} from '@/app/albums/stats/albumListenStats';
 import { updateHeadfiInDB, uploadHeadfiFrGraphImage, uploadHeadfiDeviceImage } from '@/app/headfi/actions';
 import type { Headfi } from '@/app/headfi/types';
 import { emptyHeadfiFormData, headfiToFormData } from '@/app/headfi/utils';
-import { formatListenHistoryOptionLabel } from '@/lib/listenHistoryGear';
 import { getClientErrorMessage } from '@/lib/supabase-error';
 import type { WeeklyHotSnapshot } from '@/lib/weeklyHot';
 import { buildSortedHeadfiCategories, HEADFI_CATEGORY_ICON } from './dashboard-icons';
@@ -70,6 +63,7 @@ export type MonthlyListenAlbum = {
   artist: string | null;
   cover_image_url: string | null;
   listenCount: number;
+  lastListenedAt: string | null;
 };
 
 type MatchedAlbum = {
@@ -91,15 +85,12 @@ type DashboardContentProps = {
 };
 
 const recentAlbumGridClass = 'grid grid-cols-2 gap-4 sm:gap-6';
-const recentListenGridClass = 'grid grid-cols-3 gap-4 sm:gap-6';
+const recentListenGridClass = 'grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3';
 const recentHeadfiGridClass = 'grid grid-cols-2 gap-4 sm:gap-6';
 const summaryCardClass = 'card-glass flex flex-col overflow-hidden p-4';
-const bottomListenCarouselClass = 'card-glass flex flex-col overflow-hidden p-5 lg:col-span-3';
-const bottomRowClass = 'grid grid-cols-1 gap-4 lg:grid-cols-5 lg:items-stretch lg:gap-6';
-
-function padMonthDay(n: number) {
-  return String(n).padStart(2, '0');
-}
+const bottomListenCarouselClass =
+  'card-glass flex flex-col overflow-hidden p-5 lg:col-span-3 lg:row-span-2';
+const bottomRowClass = 'grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-6';
 
 function formatRelativeDay(value: string | null | undefined): string | null {
   const raw = value?.trim();
@@ -221,8 +212,6 @@ export function DashboardContent({
     Map<number, ListenHistoryEntry>
   >(() => new Map());
   const [artistModalLoading, setArtistModalLoading] = useState(false);
-  const [monthlyReceivers, setMonthlyReceivers] = useState<GearListenRankItem[]>([]);
-  const [monthlyReceiversLoading, setMonthlyReceiversLoading] = useState(true);
   const [belowFoldReady, setBelowFoldReady] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const belowFoldSentinelRef = useRef<HTMLDivElement>(null);
@@ -295,76 +284,6 @@ export function DashboardContent({
     }
     setViewingHeadfi(data as Headfi);
   }, []);
-
-  useEffect(() => {
-    if (!belowFoldReady) return;
-    let cancelled = false;
-    const loadMonthlyReceivers = async () => {
-      setMonthlyReceiversLoading(true);
-      try {
-        const now = new Date();
-        const year = now.getFullYear();
-        const month = now.getMonth() + 1;
-        const monthStart = `${year}-${padMonthDay(month)}-01`;
-        const client = createClient();
-        const { data: historyData, error: historyError } = await fetchAllRows<GearListenHistoryRow>(
-          ({ countExact }) =>
-            client
-              .from('album_listen_history')
-              .select('album_id, listened_at, headphone_id', selectCountOptions(countExact))
-              .gte('listened_at', monthStart)
-              .not('headphone_id', 'is', null),
-        );
-        if (cancelled) return;
-        if (historyError) {
-          setMonthlyReceivers([]);
-          return;
-        }
-        const historyRows = historyData;
-        const headfiIds = [
-          ...new Set(
-            historyRows
-              .map((row) => row.headphone_id)
-              .filter((id): id is number => Number.isInteger(id)),
-          ),
-        ];
-        if (headfiIds.length === 0) {
-          setMonthlyReceivers([]);
-          return;
-        }
-        const { data: headfiData, error: headfiError } = await client
-          .from('headfi')
-          .select('id, brand, model, category, image_url')
-          .in('id', headfiIds);
-        if (cancelled) return;
-        if (headfiError) {
-          setMonthlyReceivers([]);
-          return;
-        }
-        const gearById = new Map<number, GearSummary>();
-        for (const row of headfiData ?? []) {
-          gearById.set(row.id, {
-            id: row.id,
-            brand: row.brand || '',
-            model: row.model || '',
-            category: row.category || '',
-            image_url: row.image_url ?? null,
-          });
-        }
-        setMonthlyReceivers(
-          buildReceiverListenRankings(gearById, historyRows, { year, month }, 'all', 3),
-        );
-      } catch {
-        if (!cancelled) setMonthlyReceivers([]);
-      } finally {
-        if (!cancelled) setMonthlyReceiversLoading(false);
-      }
-    };
-    void loadMonthlyReceivers();
-    return () => {
-      cancelled = true;
-    };
-  }, [belowFoldReady, refreshKey]);
 
   useEffect(() => {
     if (!viewingHeadfi?.id) {
@@ -769,8 +688,8 @@ export function DashboardContent({
             </Link>
           </div>
           {!belowFoldLoaded ? (
-            <div className={`min-h-0 flex-1 content-center ${recentListenGridClass}`} aria-hidden>
-              {[0, 1, 2].map((i) => (
+            <div className={`min-h-0 flex-1 content-between ${recentListenGridClass}`} aria-hidden>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
                 <div key={i} className="tile-glass">
                   <div
                     className="mb-2 aspect-square animate-pulse rounded-xl"
@@ -783,8 +702,8 @@ export function DashboardContent({
           ) : monthlyListenAlbums.length === 0 ? (
             <p className="flex flex-1 items-center text-sm opacity-60">최근 청취 기록이 없습니다.</p>
           ) : (
-            <div className={`min-h-0 flex-1 content-center ${recentListenGridClass}`}>
-              {monthlyListenAlbums.slice(0, 3).map((row) => {
+            <div className={`min-h-0 flex-1 content-between ${recentListenGridClass}`}>
+              {monthlyListenAlbums.slice(0, 6).map((row) => {
                 const label = row.album_name?.trim() || '앨범';
                 return (
                   <button
@@ -821,7 +740,9 @@ export function DashboardContent({
                       <p className="truncate text-[11px] opacity-60">{row.artist}</p>
                     ) : null}
                     <div className={tileFooterClass}>
-                      <span className="text-[11px] opacity-60">청취</span>
+                      <span className="text-[11px] opacity-60">
+                        {formatRelativeDay(row.lastListenedAt) ?? '-'}
+                      </span>
                       <span className={tileBadgeClass} style={tileBadgeStyle}>
                         {row.listenCount}회
                       </span>
@@ -892,8 +813,7 @@ export function DashboardContent({
                       <p className="truncate text-[11px] opacity-60">{album.artist}</p>
                     ) : null}
                     <div className={tileFooterClass}>
-                      <span className="text-[11px] opacity-60">등록</span>
-                      <span className={tileBadgeClass} style={tileBadgeStyle}>
+                      <span className="text-[11px] opacity-60">
                         {formatRelativeDay(album.created_at) ?? '-'}
                       </span>
                     </div>
@@ -902,87 +822,6 @@ export function DashboardContent({
               })}
             </div>
           )}
-        </section>
-      </div>
-
-      <div className={bottomRowClass}>
-        <section className={bottomListenCarouselClass}>
-          <div className="mb-3 flex shrink-0 items-center justify-between gap-2 pt-0.5">
-            <h3 className="text-[15px] font-semibold">이달의 리시버</h3>
-            <Link href="/insights?tab=usage" className="link-apple shrink-0 text-sm">
-              더보기 &rarr;
-            </Link>
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col justify-center">
-            {monthlyReceiversLoading ? (
-              <div className="flex flex-1 items-center justify-center py-6">
-                <div
-                  className="size-6 animate-spin rounded-full border-2"
-                  style={{ borderColor: 'var(--border)', borderTopColor: 'var(--foreground)' }}
-                  aria-label="로딩 중"
-                />
-              </div>
-            ) : monthlyReceivers.length === 0 ? (
-              <p className="flex flex-1 items-center text-sm opacity-60">이번 달 청취 기록이 없습니다</p>
-            ) : (
-              <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                {monthlyReceivers.map((item, index) => {
-                  const modelLabel = formatListenHistoryOptionLabel(item);
-                  const brandLabel = item.brand.trim();
-                  const showBrand =
-                    brandLabel !== '' && !modelLabel.toLowerCase().includes(brandLabel.toLowerCase());
-                  return (
-                    <button
-                      key={item.headfiId}
-                      type="button"
-                      onClick={() => void openHeadfiById(item.headfiId)}
-                      className="tile-glass group min-w-0 w-full cursor-pointer text-left"
-                      aria-label={`${modelLabel} 리시버 상세`}
-                    >
-                      <div
-                        className="relative mb-2 aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
-                        style={{
-                          border: '1px solid var(--border)',
-                          background: 'var(--badge-bg)',
-                        }}
-                      >
-                        {item.imageUrl ? (
-                          <img
-                            src={item.imageUrl}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center text-xs opacity-50">
-                            <Headphones className="size-8 opacity-40" strokeWidth={1.25} aria-hidden />
-                          </div>
-                        )}
-                        <span
-                          className="absolute left-1.5 top-1.5 flex size-4 items-center justify-center rounded-full text-[10px] font-bold tabular-nums text-white"
-                          style={{ background: 'rgba(0,0,0,0.55)' }}
-                          aria-hidden
-                        >
-                          {index + 1}
-                        </span>
-                      </div>
-                      <p className="truncate text-xs font-semibold sm:text-[13px]">{modelLabel}</p>
-                      {showBrand ? (
-                        <p className="truncate text-[11px] opacity-60">{brandLabel}</p>
-                      ) : null}
-                      <div className={tileFooterClass}>
-                        <span className="text-[11px] opacity-60">이번 달</span>
-                        <span className={tileBadgeClass} style={tileBadgeStyle}>
-                          {item.listenCount}회
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
         </section>
 
         <section className="card-glass flex flex-col p-5 lg:col-span-2">
@@ -1040,8 +879,7 @@ export function DashboardContent({
                   <p className="truncate text-[11px] opacity-60">{headfi.brand ?? '—'}</p>
                   {headfi.purchase_date ? (
                     <div className={tileFooterClass}>
-                      <span className="text-[11px] opacity-60">구매</span>
-                      <span className={tileBadgeClass} style={tileBadgeStyle}>
+                      <span className="text-[11px] opacity-60">
                         {formatRelativeDay(headfi.purchase_date) ?? '-'}
                       </span>
                     </div>
