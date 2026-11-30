@@ -2,7 +2,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
-import { Disc } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { fetchAllRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
@@ -74,11 +73,10 @@ function RankBadge({ rank }: { rank: number }) {
   const highlight = rank <= 3;
   return (
     <span
-      className="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums"
+      className="flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums"
       style={{
-        background: highlight ? 'var(--foreground)' : 'var(--badge-bg)',
-        color: highlight ? 'var(--background)' : 'var(--foreground)',
-        opacity: highlight ? 1 : 0.75,
+        background: highlight ? 'var(--foreground)' : 'rgba(0, 0, 0, 0.55)',
+        color: highlight ? 'var(--background)' : '#F5F5F7',
       }}
     >
       {rank}
@@ -116,29 +114,31 @@ function AlbumRankCard({
       tabIndex={0}
       onClick={() => onAlbumClick(album)}
       onKeyDown={handleKeyDown}
-      className="flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border p-3 transition-opacity hover:opacity-90"
+      className="mx-auto flex w-full min-w-0 max-w-sm cursor-pointer flex-col gap-4 rounded-xl border p-4 transition-opacity hover:opacity-90 sm:max-w-none"
       style={{ borderColor: 'var(--border)', background: 'var(--card-bg)' }}
     >
-      <RankBadge rank={item.rank} />
       <div
-        className="relative size-16 shrink-0 overflow-hidden rounded-lg sm:size-[4.5rem]"
-        style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)' }}
+        className="relative aspect-square w-full overflow-hidden rounded-xl"
+        style={{ background: 'var(--badge-bg)', boxShadow: 'var(--shadow)' }}
       >
         {album.cover_image_url ? (
           <img
             src={album.cover_image_url}
             alt=""
             loading="lazy"
-            className="absolute inset-0 size-full object-cover"
+            className="size-full object-cover"
           />
         ) : (
-          <div className="flex size-full items-center justify-center">
-            <Disc className="size-[40%] opacity-40" strokeWidth={1.5} aria-hidden />
+          <div className="flex size-full items-center justify-center text-xs opacity-50">
+            No Cover
           </div>
         )}
+        <div className="absolute left-2 top-2 z-10">
+          <RankBadge rank={item.rank} />
+        </div>
       </div>
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="truncate text-sm font-bold leading-tight">{album.album_name}</p>
+      <div className="min-w-0 space-y-2">
+        <p className="line-clamp-2 text-base font-bold leading-tight">{album.album_name}</p>
         {artistName ? (
           <button
             type="button"
@@ -173,8 +173,8 @@ function AlbumRankCard({
             </span>
           ) : null}
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-1">
-          <span className="text-sm font-bold tabular-nums">{item.score}점</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-2 pt-1">
+          <span className="text-2xl font-bold leading-none tabular-nums">{item.score}점</span>
           {hasPhysical ? <PhysicalOwnedBadges album={album} /> : null}
         </div>
       </div>
@@ -427,7 +427,7 @@ export function AlbumsTopContent() {
       {loadError ? <p className="mb-4 text-sm opacity-70">{loadError}</p> : null}
 
       {ranking.length > 0 ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {ranking.map((item) => (
             <AlbumRankCard
               key={item.album.id}
