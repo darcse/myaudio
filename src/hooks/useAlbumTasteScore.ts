@@ -73,6 +73,7 @@ export function useAlbumTasteScore(
   return calcAlbumTasteScore({
     hasAllTime: albumHasAllTimeYear(album.year),
     listenCount: listen.count,
+    albumType: album.album_type,
     revisitMonths: listen.months,
     artistAllTimeCount: fetched.artistCount,
     isFavorite: fetched.isFavorite,

@@ -3,6 +3,7 @@ import { albumHasAllTimeYear, isClassicGenre } from '@/app/albums/utils';
 import {
   calcAlbumTasteScore,
   countListenMonths,
+  isTasteScoreEligibleAlbumType,
   isTasteScoreExcludedAlbumType,
 } from '@/lib/albumTasteScore';
 import { createClient } from '@/lib/supabase/client';
@@ -18,7 +19,7 @@ export function isTasteScoreExcludedAlbum(album: {
   album_type: string | null | undefined;
   genre1: string | null | undefined;
 }): boolean {
-  return isTasteScoreExcludedAlbumType(album.album_type) || isClassicGenre(album.genre1);
+  return !isTasteScoreEligibleAlbumType(album.album_type) || isClassicGenre(album.genre1);
 }
 
 export function countArtistAllTimeAlbums(
@@ -125,6 +126,7 @@ export function buildAlbumTasteScoreTotals(
     const score = calcAlbumTasteScore({
       hasAllTime: albumHasAllTimeYear(album.year),
       listenCount: listenDates.length,
+      albumType: album.album_type,
       revisitMonths: countListenMonths(listenDates),
       artistAllTimeCount: artist
         ? countArtistAllTimeAlbums(album.id, albumsByArtist.get(album.artist as string) ?? [])

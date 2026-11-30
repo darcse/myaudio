@@ -38,6 +38,12 @@ export const TASTE_SCORE_EXCLUDED_ALBUM_TYPES: readonly string[] = [
   '베스트/스페셜',
 ];
 
+export const TASTE_SCORE_ELIGIBLE_ALBUM_TYPES: readonly string[] = ['Album', 'EP', 'Single'];
+
+export const TASTE_SCORE_SHORT_FORMAT_ALBUM_TYPES: readonly string[] = ['EP', 'Single'];
+
+export const TASTE_SCORE_SHORT_FORMAT_LISTEN_SCALE = 1.5;
+
 export const TASTE_SCORE_FILTER_RANGES: readonly { label: string; min: number; max: number }[] = [
   { label: '~79', min: 0, max: 79 },
   { label: '80~89', min: 80, max: 89 },
@@ -55,6 +61,7 @@ export interface AlbumTasteScoreItem {
 export interface AlbumTasteScoreInput {
   hasAllTime: boolean;
   listenCount: number;
+  albumType?: string | null;
   revisitMonths: number;
   artistAllTimeCount: number;
   isFavorite?: boolean;
@@ -72,6 +79,22 @@ export interface AlbumTasteScore {
 export function isTasteScoreExcludedAlbumType(albumType: string | null | undefined): boolean {
   const type = albumType?.trim();
   return !!type && TASTE_SCORE_EXCLUDED_ALBUM_TYPES.includes(type);
+}
+
+export function isTasteScoreEligibleAlbumType(albumType: string | null | undefined): boolean {
+  const type = albumType?.trim();
+  return !!type && TASTE_SCORE_ELIGIBLE_ALBUM_TYPES.includes(type);
+}
+
+function listenTiersForAlbumType(
+  albumType: string | null | undefined,
+): readonly { min: number; points: number }[] {
+  const type = albumType?.trim();
+  if (!type || !TASTE_SCORE_SHORT_FORMAT_ALBUM_TYPES.includes(type)) return TASTE_SCORE_LISTEN_TIERS;
+  return TASTE_SCORE_LISTEN_TIERS.map((tier) => ({
+    min: Math.ceil(tier.min * TASTE_SCORE_SHORT_FORMAT_LISTEN_SCALE),
+    points: tier.points,
+  }));
 }
 
 export function tasteScoreMatchesFilter(total: number, filterLabel: string): boolean {
@@ -106,7 +129,7 @@ export function calcAlbumTasteScore(input: AlbumTasteScoreInput): AlbumTasteScor
     {
       key: 'listen',
       label: '청취',
-      points: pointsForTier(safeCount(input.listenCount), TASTE_SCORE_LISTEN_TIERS),
+      points: pointsForTier(safeCount(input.listenCount), listenTiersForAlbumType(input.albumType)),
     },
     {
       key: 'revisit',
