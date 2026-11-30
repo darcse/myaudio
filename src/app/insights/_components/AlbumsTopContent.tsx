@@ -193,7 +193,7 @@ function AlbumRankCard({
       </div>
       <div className={`min-w-0 ${isPodium ? 'space-y-2' : 'space-y-1.5'}`}>
         <p
-          className={`line-clamp-2 font-bold leading-tight ${isPodium ? 'text-base' : 'min-h-[2.5em] text-sm'}`}
+          className={`font-bold leading-tight ${isPodium ? 'line-clamp-2 text-base' : 'truncate text-sm'}`}
         >
           {album.album_name}
         </p>
