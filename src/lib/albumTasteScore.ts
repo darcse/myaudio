@@ -68,6 +68,12 @@ export function isTasteScoreExcludedAlbumType(albumType: string | null | undefin
   return !!type && TASTE_SCORE_EXCLUDED_ALBUM_TYPES.includes(type);
 }
 
+export function tasteScoreBarPercent(total: number): number {
+  if (!Number.isFinite(total)) return 0;
+  const ratio = (total - TASTE_SCORE_BASE_POINTS) / (TASTE_SCORE_MAX - TASTE_SCORE_BASE_POINTS);
+  return Math.min(1, Math.max(0, ratio)) * 100;
+}
+
 export function countListenMonths(listenedAtDates: readonly (string | null | undefined)[]): number {
   const months = new Set<string>();
   for (const date of listenedAtDates) {

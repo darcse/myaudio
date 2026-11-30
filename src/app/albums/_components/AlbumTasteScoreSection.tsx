@@ -1,7 +1,7 @@
 'use client';
 
 import type { Album } from '../types';
-import { TASTE_SCORE_BASE_POINTS } from '@/lib/albumTasteScore';
+import { TASTE_SCORE_BASE_POINTS, tasteScoreBarPercent } from '@/lib/albumTasteScore';
 import { useAlbumTasteScore, type AlbumListenStats } from '@/hooks/useAlbumTasteScore';
 
 interface AlbumTasteScoreSectionProps {
@@ -29,7 +29,7 @@ export function AlbumTasteScoreSection({ viewingItem, listenStats }: AlbumTasteS
       >
         <div
           className="h-full rounded-full"
-          style={{ width: `${score.total}%`, background: 'var(--accent)' }}
+          style={{ width: `${tasteScoreBarPercent(score.total)}%`, background: 'var(--accent)' }}
         />
       </div>
       <p className="text-xs tabular-nums opacity-60">{breakdown}</p>

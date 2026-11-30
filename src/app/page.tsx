@@ -6,11 +6,16 @@ import {
   buildWeeklyHotSnapshot,
   getRollingSevenDayRange,
 } from '@/lib/weeklyHot';
+import { TASTE_SCORE_EXCLUDED_ALBUM_TYPES } from '@/lib/albumTasteScore';
 import { DashboardContent } from './_components/DashboardContent';
 import type { TodayAlbum } from './_components/DashboardTodayAlbum';
 
 export const dynamic = 'force-dynamic';
 export const preferredRegion = 'icn1';
+
+const TODAY_ALBUM_CANDIDATE_FILTER = `album_type.is.null,album_type.not.in.(${TASTE_SCORE_EXCLUDED_ALBUM_TYPES.map(
+  (type) => `"${type}"`,
+).join(',')})`;
 
 function pad2(n: number) {
   return String(n).padStart(2, '0');
@@ -46,12 +51,17 @@ export default async function Home() {
 
   const [
     albumsCountRes,
+    todayCandidateCountRes,
     headfiCountRes,
     headfiCatsRes,
     listenCountRes,
     weeklyHistoryRes,
   ] = await Promise.all([
     supabase.from('album').select('*', { count: 'exact', head: true }),
+    supabase
+      .from('album')
+      .select('*', { count: 'exact', head: true })
+      .or(TODAY_ALBUM_CANDIDATE_FILTER),
     supabase.from('headfi').select('*', { count: 'exact', head: true }).eq('status2', '보유중'),
     fetchSmallTableRows<{ category: string | null; status2: string | null }>(({ countExact }) =>
       supabase
@@ -80,10 +90,10 @@ export default async function Home() {
     ),
   ];
 
-  const totalAlbumCount = albumsCountRes.count;
+  const todayCandidateCount = todayCandidateCountRes.count;
   const todayOffset =
-    totalAlbumCount && totalAlbumCount > 0
-      ? hashDateKey(seoulDateKey(now)) % totalAlbumCount
+    todayCandidateCount && todayCandidateCount > 0
+      ? hashDateKey(seoulDateKey(now)) % todayCandidateCount
       : null;
 
   const [weeklyAlbumsRes, todayAlbumRes] = await Promise.all([
@@ -100,6 +110,7 @@ export default async function Home() {
           .select(
             'id, album_name, artist, cover_image_url, genre1, genre2, release_date, album_type, year, owns_cd, owns_lp, owns_cassette, manual_recommended_headphone_ids, ai_recommended_headphone_ids, dominant_colors',
           )
+          .or(TODAY_ALBUM_CANDIDATE_FILTER)
           .order('id')
           .range(todayOffset, todayOffset),
   ]);
