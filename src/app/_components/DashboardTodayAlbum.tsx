@@ -6,7 +6,6 @@ import { Headphones } from 'lucide-react';
 import type { Album } from '@/app/albums/types';
 import { normalizeDominantColors } from '@/lib/albumCoverColors';
 import { useAlbumTasteScore } from '@/hooks/useAlbumTasteScore';
-import { tasteScoreBarPercent } from '@/lib/albumTasteScore';
 import { createClient } from '@/lib/supabase/client';
 
 export type TodayAlbum = Pick<
@@ -185,7 +184,7 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
           >
             <div
               className="h-full rounded-full"
-              style={{ width: `${tasteScoreBarPercent(tasteScore.total)}%`, background: 'var(--accent)' }}
+              style={{ width: `${tasteScore.total}%`, background: 'var(--accent)' }}
             />
           </div>
           <span className="shrink-0 text-sm font-bold tabular-nums">{tasteScore.total}</span>
