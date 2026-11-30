@@ -232,13 +232,13 @@ function AlbumRankCard({
                 {genre2}
               </span>
             ) : null}
+            {hasPhysical ? <PhysicalOwnedBadges album={album} /> : null}
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-3 pt-1">
             <span className="text-4xl font-bold leading-none tabular-nums">
               {item.score}
               <span className="ml-0.5 text-base font-semibold opacity-60">점</span>
             </span>
-            {hasPhysical ? <PhysicalOwnedBadges album={album} /> : null}
           </div>
           </>
         ) : (
