@@ -7,6 +7,7 @@ import {
   getRollingSevenDayRange,
 } from '@/lib/weeklyHot';
 import { DashboardContent } from './_components/DashboardContent';
+import type { TodayAlbum } from './_components/DashboardTodayAlbum';
 
 export const dynamic = 'force-dynamic';
 export const preferredRegion = 'icn1';
@@ -46,6 +47,23 @@ function pad2(n: number) {
 function localDateKey(ms: number) {
   const d = new Date(ms);
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function seoulDateKey(date: Date) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+function hashDateKey(key: string) {
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return hash;
 }
 
 export default async function Home() {
@@ -148,14 +166,30 @@ export default async function Home() {
     ),
   ];
 
-  let weeklyAlbums: Album[] = [];
-  if (weeklyAlbumIds.length > 0) {
-    const { data } = await supabase
-      .from('album')
-      .select('id, album_name, artist, cover_image_url, release_date')
-      .in('id', weeklyAlbumIds);
-    weeklyAlbums = (data ?? []) as Album[];
-  }
+  const totalAlbumCount = albumsCountRes.count;
+  const todayOffset =
+    totalAlbumCount && totalAlbumCount > 0
+      ? hashDateKey(seoulDateKey(now)) % totalAlbumCount
+      : null;
+
+  const [weeklyAlbumsRes, todayAlbumRes] = await Promise.all([
+    weeklyAlbumIds.length > 0
+      ? supabase
+          .from('album')
+          .select('id, album_name, artist, cover_image_url, release_date')
+          .in('id', weeklyAlbumIds)
+      : Promise.resolve({ data: null }),
+    todayOffset === null
+      ? Promise.resolve({ data: null })
+      : supabase
+          .from('album')
+          .select('id, album_name, artist, cover_image_url, genre1, genre2')
+          .order('id')
+          .range(todayOffset, todayOffset),
+  ]);
+
+  const weeklyAlbums = (weeklyAlbumsRes.data ?? []) as Album[];
+  const todayAlbum = ((todayAlbumRes.data ?? [])[0] ?? null) as TodayAlbum | null;
 
   const weeklyHot = buildWeeklyHotSnapshot(weeklyAlbums, weeklyHistoryRows, now, 3);
 
@@ -182,6 +216,7 @@ export default async function Home() {
       recentHeadfi={(recentHeadfiRes.data ?? []) as Headfi[]}
       weeklyHot={weeklyHot}
       weeklyHotArtistProfileUrl={weeklyHotArtistProfileUrl}
+      todayAlbum={todayAlbum}
     />
   );
 }

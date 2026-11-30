@@ -36,6 +36,7 @@ import { buildListenHistoryIndex } from '@/app/artists/utils';
 import type { ListenHistoryEntry } from '@/app/artists/types';
 import { DashboardMonthlyListenCarousel } from './DashboardMonthlyListenCarousel';
 import { DashboardThisWeekPanel } from './DashboardThisWeekPanel';
+import { DashboardTodayAlbum, type TodayAlbum } from './DashboardTodayAlbum';
 import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
 const AlbumDetailModal = dynamic(
@@ -89,6 +90,7 @@ type DashboardContentProps = {
   recentHeadfi: Headfi[];
   weeklyHot: WeeklyHotSnapshot;
   weeklyHotArtistProfileUrl: string | null;
+  todayAlbum: TodayAlbum | null;
 };
 
 const recentAlbumGridClass = 'grid grid-cols-2 gap-4 sm:gap-6';
@@ -150,6 +152,7 @@ export function DashboardContent({
   recentHeadfi,
   weeklyHot,
   weeklyHotArtistProfileUrl,
+  todayAlbum,
 }: DashboardContentProps) {
   const router = useRouter();
   const isAuthenticated = useAuthState();
@@ -634,6 +637,8 @@ export function DashboardContent({
           <span className="opacity-60">최근 청취</span> {monthlyListens}
         </span>
       </div>
+
+      <DashboardTodayAlbum album={todayAlbum} onAlbumClick={(albumId) => void openAlbumById(albumId)} />
 
       <div className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-stretch">
         <div className={summaryCardClass}>
