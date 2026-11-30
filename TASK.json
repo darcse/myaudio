@@ -1,24 +1,21 @@
 {
-  "id": "T-137",
-  "feature_id": "ALBUM-057",
-  "goal": "(1) 취향 점수가 '기본 60점 + 규칙 점수'(반올림·환산 없는 정수, 만점 100)로 표시되고, (2) 아티스트 상세에서 이름 앞의 하트(또는 별) 토글로 Favorite를 체크·해제할 수 있으며 Favorite 아티스트의 앨범에는 +5가 붙고, (3) 모달과 오늘의 앨범이 같은 점수 입력 조달 로직(청취 이력·아티스트 조회·Favorite 조회)을 공유한다.",
-  "context": "기획 합의 내용(feature_list ALBUM-054·ALBUM-057 참고). 현재 상태: T-136이 규칙 점수만(최대 35, 총점 = round(합계/35*100))으로 계산하도록 src/lib/albumTasteScore.ts를 개편했고, 입력 조달은 src/lib/albumTasteScoreInputs.ts(아티스트 All Time 장수)와 모달(AlbumListenHistorySection이 이력 행·개월 수 제공)·오늘의 앨범(DashboardTodayAlbum이 listened_at 조회+아티스트 조회)에 나뉘어 있다. 변경 1) 점수 체계: 표시 점수 = 60 + 규칙 점수 합계(최대 40, 정수 그대로, 반올림·환산 없음). 기본 60은 상수(예: TASTE_SCORE_BASE_POINTS)로 두고, 규칙 점수 항목은 항목별 점수 객체 배열(items) 구조를 유지하며 'favorite' 항목(+5, 라벨 'Favorite')을 추가한다. 규칙 점수 만점 상수는 40(=20+7+2+3+3+5), 표시 최대는 100으로 clamp한다. 모달 내역 줄은 '기본 60 · All Time 20 · 청취 1 · …' 형태(0점 항목은 생략, 기본 60은 항상 표시)로 바꾼다. 총점 큰 숫자·진행 바는 유지하되 바의 폭은 점수(0~100)를 그대로 쓰고 시각 조정이 필요하면 result에 제안만 한다. 변경 2) Favorite: DB에 artists.is_favorite boolean not null default false 컬럼이 이미 추가되어 있다(추가 DDL 금지). 아티스트 상세 화면(src/app/artists/_components/ArtistDetailPanel.tsx·ArtistDetailModal.tsx 쪽 헤더, 현재 이름 옆에 수정 연필 아이콘이 있다)의 아티스트 이름 앞에 작은 하트(또는 별) 토글 버튼을 둔다. 기존 아이콘 스타일(앱에 쓰이는 아이콘 세트·btn-apple 계열 톤)에 맞춰 하트와 별 중 어울리는 쪽을 고르고 이유를 result에 적는다. 누르면 채워진 모양+강조색으로 Favorite 체크, 다시 누르면 해제, aria-label·title은 'Favorite' 계열로 둔다. 저장은 src/app/artists/lib/ensureArtistRecord.ts로 artists 행을 보장(행이 없으면 생성)한 뒤 is_favorite을 update한다. 낙관적 갱신 후 실패하면 되돌리고 인라인 문구로 알린다(window.confirm/alert/prompt 금지). ArtistRecord 타입(src/app/artists/types.ts)에 is_favorite을 추가하고, 아티스트 목록·상세에서 select('*')가 아닌 컬럼 목록을 쓰는 곳은 필요한 곳만 새 컬럼을 포함시킨다. Favorite 대상은 album.artist 문자열이 artists.artist_name과 정확히 일치하는 경우이며 협업 표기('송소희 & 두번째 달')는 별개 아티스트다. 클래식 작곡가(composer)는 대상이 아니다. 변경 3) 입력 조달 통합: 모달과 오늘의 앨범이 따로 만들던 입력(청취 건수·재방문 개월 수·아티스트 All Time 장수·소장·All Time·Favorite)을 훅(예: useAlbumTasteScore) 또는 공용 함수 하나로 모아 중복을 없앤다. 조회는 최소 컬럼만, 앨범 1장당 쿼리 수가 늘지 않게(Favorite 조회는 artists에서 artist_name 일치 행의 is_favorite 1개). 모달은 이미 불러온 청취 이력 행을 재사용해 추가 쿼리를 만들지 않는다(그 연결이 어려우면 방법을 result에 보고). 로그인 전용·로딩 전/조회 실패 시 숨김·제외 유형(플레이리스트·Compilation·Live·베스트/스페셜)은 점수 미표시라는 T-133·T-136의 표시 정책을 그대로 유지한다. 모달에서 Favorite를 바꾼 직후의 점수 갱신(같은 아티스트의 앨범 모달을 다시 열면 반영됨)만 보장하면 되고, 열려 있는 다른 화면의 실시간 동기화는 필요 없다. 지시보다 나은 설계가 있으면 result에 제안한다.",
+  "id": "T-138",
+  "feature_id": "ALBUM-056",
+  "goal": "(1) 메인 오늘의 앨범 후보에서 album_type이 플레이리스트·Compilation·Live·베스트/스페셜인 앨범이 제외된다. (2) 취향 점수 진행 바가 60점(기본 점수)을 빈 막대로, 100점을 가득 찬 막대로 그려 점수 차이가 눈에 띈다.",
+  "context": "(1) 오늘의 앨범 제외: src/app/page.tsx에서 오늘의 앨범은 날짜 해시(hashDateKey(seoulDateKey(now)) % totalAlbumCount)로 정한 offset을 album 테이블 .order('id').range(todayOffset, todayOffset)로 1건 조회한다. 따라서 후보 수를 세는 totalAlbumCount 조회와 range 조회 양쪽에 같은 제외 조건을 걸어, offset이 제외 후 후보 목록 안에서의 위치가 되게 해야 한다(한쪽에만 걸면 인덱스가 어긋난다). 제외 유형 목록은 src/lib/albumTasteScore.ts의 TASTE_SCORE_EXCLUDED_ALBUM_TYPES를 재사용해 중복 정의하지 않는다. 주의: album_type이 NULL이거나 빈 문자열인 앨범은 제외 대상이 아니다. PostgREST의 not in 조건은 NULL 행까지 걸러내므로 NULL을 포함하는 조건(예: .or('album_type.is.null,album_type.not.in.(...)'))으로 써서 NULL·빈 문자열 앨범이 후보에 남는지 확인한다. 유형 값에 슬래시·공백이 있어('베스트/스페셜') 인용이 필요한지 실제 쿼리 결과로 확인한다. 같은 날짜에는 같은 앨범이 나오는 기존 동작은 유지한다. 후보가 0장이면 오늘의 앨범 영역이 빈 상태 문구로 보이거나 숨겨지는 기존 null 처리 경로를 따르고 오류가 나지 않아야 한다. 오늘의 앨범만 대상이며 랜덤 앨범 추천 모달(AlbumLotteryModal)·주간 핫 등 다른 추첨·집계는 바꾸지 않는다. (2) 진행 바: 취향 점수는 60(기본 점수)에서 100(만점)까지다. 바 폭을 (점수-60)/40 비율(0~100%로 clamp)로 바꾼다. 적용 위치는 앨범 상세 모달(src/app/albums/_components/AlbumTasteScoreSection.tsx)과 오늘의 앨범 카드(src/app/_components/DashboardTodayAlbum.tsx)의 취향 점수 바 두 곳이며, 60점(가점 없음)은 빈 바가 된다. 기본 점수 상수는 src/lib/albumTasteScore.ts의 TASTE_SCORE_BASE_POINTS·TASTE_SCORE_MAX를 재사용하고, 비율 계산은 한 곳(예: albumTasteScore.ts의 작은 함수)에서 공용으로 쓴다. 숫자 표기·내역 줄은 그대로 둔다. 빈 바가 '점수 없음'처럼 보이지 않도록 바 트랙(배경)은 항상 보이게 유지한다. 지시보다 나은 시각 안이 있으면(예: 60 지점 눈금) 적용하지 말고 result에 제안한다.",
   "scope": {
     "in": [
-      "src/lib/albumTasteScore.ts(기본 60·favorite 항목·만점 40·표시 최대 100)",
-      "src/lib/albumTasteScoreInputs.ts 및 입력 조달 통합 훅·함수(신규 파일 가능)",
-      "src/app/albums/_components/AlbumTasteScoreSection.tsx, AlbumDetailModal.tsx, AlbumListenHistorySection.tsx 중 점수 입력·표시에 필요한 최소 수정",
-      "src/app/_components/DashboardTodayAlbum.tsx(입력 조달 통합)",
-      "src/app/artists/types.ts(is_favorite 추가), 아티스트 상세 헤더에 Favorite 토글, 필요 시 src/app/artists/lib/ 아래 저장 헬퍼"
+      "src/app/page.tsx의 오늘의 앨범 후보 수 조회와 range 조회에 제외 조건 추가",
+      "src/lib/albumTasteScore.ts에 바 비율 계산 함수 추가",
+      "src/app/albums/_components/AlbumTasteScoreSection.tsx, src/app/_components/DashboardTodayAlbum.tsx의 바 폭 계산"
     ],
     "out": [
-      "DB 스키마 변경·SQL 실행 금지(artists.is_favorite은 이미 있음)",
-      "Favorite를 이용한 검색·필터·정렬·목록 표시 기능 추가 금지(후속)",
-      "작곡가(composer) Favorite 금지",
-      "오늘의 앨범 후보 선정·제외 필터 변경 금지(ALBUM-056)",
-      "점수 표시·아티스트 헤더의 Favorite 토글 외의 기존 UI·동작·문구 변경 금지",
+      "DB 스키마 변경·SQL 실행 금지",
+      "랜덤 앨범 추천 모달·주간 핫·다른 앨범 추첨/집계 변경 금지",
+      "취향 점수 계산 규칙·숫자 표기·내역 줄 변경 금지",
+      "바 외의 기존 모달·카드 UI·동작·문구 변경 금지",
       "새 의존성 금지, .env* 수정 금지",
-      "문서(CONVENTIONS.md 등) 수정 금지(보고만, Favorite·기본 60 관련 문서 갱신이 필요한 곳을 result에)",
+      "문서(CONVENTIONS.md 등) 수정 금지(오늘의 앨범 규칙 문서 갱신이 필요한 곳은 result에 보고)",
       "주석 추가 금지, 전체 파일 재작성 금지, 최소 수정",
       "git 쓰기 금지(커밋·푸시는 플래너가 한다)",
       "npm run dev 실행·서버 종료 금지, npm run build 금지",
@@ -26,13 +23,12 @@
     ]
   },
   "done": [
-    "계산 함수가 점수 = 60 + 규칙 점수 합계(최대 100, 반올림 없음)로 동작하고 favorite 항목 +5가 반영된다. 경계값 표(가점 없음 → 60, All Time만 → 80, 모든 가점 → 100, Favorite 유무 5점 차이)를 result에",
-    "아티스트 상세의 이름 앞에 하트(또는 별) 토글이 있고, 누르면 체크·해제되며 새로고침해도 유지된다(artists 행이 없는 아티스트는 행이 생성된다). 실패 시 되돌리고 인라인 문구가 나온다",
-    "Favorite 아티스트의 앨범은 모달과 오늘의 앨범에서 점수가 5점 더 높고(album.artist 정확 일치), 협업 표기 아티스트·작곡가에는 적용되지 않는다",
-    "모달과 오늘의 앨범의 점수 입력 조달이 한 곳으로 통합되어 중복 쿼리·중복 계산 코드가 없고, 모달 내역 줄에 '기본 60'과 0이 아닌 항목이 보인다",
-    "플레이리스트·Compilation·Live·베스트/스페셜 앨범은 점수가 숨겨지고, 청취 기록 0건·year·owns_* 빈 값에서도 60점부터 오류 없이 계산된다",
+    "오늘의 앨범 후보 수 조회와 range 조회에 같은 제외 조건이 적용되어, 제외 유형 앨범은 오늘의 앨범으로 선택될 수 없고 album_type이 NULL·빈 문자열인 앨범은 후보에 남는다(조건식과 NULL 처리 근거를 result에)",
+    "제외 유형은 TASTE_SCORE_EXCLUDED_ALBUM_TYPES를 재사용하며 목록이 중복 정의되지 않는다",
+    "후보가 0장이어도 오류 없이 기존 null 처리 경로로 동작한다(코드 경로로 확인)",
+    "취향 점수 바가 모달과 오늘의 앨범에서 (점수-60)/40 비율로 그려진다: 60점 → 빈 바, 80점 → 50%, 100점 → 가득(비율 함수 경계값 표를 result에)",
     "npx tsc --noEmit, npm run lint, npm run build:check 통과"
   ],
-  "status": "done",
-  "result": "변경 요약: (1) src/lib/albumTasteScore.ts: TASTE_SCORE_BASE_POINTS=60, TASTE_SCORE_RULE_MAX=40, TASTE_SCORE_MAX=100, TASTE_SCORE_FAVORITE_POINTS=5 추가, items에 'favorite'(라벨 Favorite, +5) 추가, 입력에 isFavorite 추가. total = min(100, 60 + min(40, 규칙합)), 반올림·환산 없음. (2) src/lib/albumTasteScoreInputs.ts: fetchArtistFavorite(artists에서 artist_name 정확 일치 1행의 is_favorite만 조회, 행 없음=false, 오류=null), fetchAlbumListenStats(listened_at만 조회) 추가. (3) 신규 src/hooks/useAlbumTasteScore.ts: 모달·오늘의 앨범 공용 입력 조달 훅(아티스트 All Time 장수+Favorite 병렬 조회, 청취 통계는 listenStats 인자가 undefined일 때만 자체 조회, null이면 로딩 대기). 제외 유형·미로그인(enabled=false)·로딩 전·조회 실패 시 null(숨김). (4) AlbumTasteScoreSection.tsx: 자체 조회 제거, 훅 사용, 내역 줄 '기본 60 · All Time 20 · …'(0점 항목 생략, 기본 60 항상 표시). AlbumDetailModal.tsx: 이미 불러온 이력의 count/months를 listenStats로 전달(추가 쿼리 없음), 이력 로딩 전엔 null을 넘겨 아티스트·Favorite 조회를 이력 조회와 병렬로 시작. (5) DashboardTodayAlbum.tsx: 청취·아티스트 조회 effect와 계산 코드를 제거하고 훅 1줄로 교체(canGenerate=enabled). 후보 선정·제외 필터 미변경. (6) 아티스트 Favorite: artists/types.ts에 is_favorite?: boolean, 신규 artists/lib/setArtistFavorite.ts(ensureArtistRecord로 행 보장 후 is_favorite update), 신규 artists/_components/ArtistFavoriteToggle.tsx(표시 전용 하트 버튼), ArtistDetailPanel.tsx 이름 앞에 토글 배치(작곡가 role·비로그인·record 로딩 전에는 숨김). 낙관적 갱신 후 실패하면 되돌리고 이름 아래 인라인 문구 'Favorite 저장에 실패했습니다.'(role=alert). aria-label·title='Favorite', aria-pressed. ArtistDetailPanel을 쓰는 Artists 화면과 ArtistDetailModal(Insights) 양쪽에 자동 적용. 아티스트 레코드 조회는 모두 select('*')라 컬럼 목록 수정은 불필요했다(is_favorite 자동 포함). 하트 vs 별: 하트 선택. 이유: 앱 accent가 로즈·버건디 계열(#7a2e3a / 다크 #d98b96)이라 채워진 하트가 톤에 어울리고, lucide 아이콘 세트(Pencil 등 stroke 2, size-4)와 같은 스타일이며 '좋아함'의 의미가 별(평점 연상)보다 분명하다. 프로필 배경(어두운 오버레이) 위에서는 체크 색을 #d98b96(다크 accent 값)으로 써서 대비를 확보했다.\n\n경계값 표(calcAlbumTasteScore, tsx로 실제 실행한 값): 가점 없음 → 규칙합 0, 총점 60 / All Time만 → 20, 80 / Favorite만 → 5, 65 / 모든 가점(All Time·청취50+·재방문4개월+·소장 2종·아티스트 4장+·Favorite) → 40, 100 / 같은 조건에서 Favorite 해제 → 35, 95(Favorite 유무 5점 차이) / listenCount NaN·owns null·undefined → 0, 60(오류 없음).\n\n건너뛴 항목: 없음. 점수 막대 폭은 점수(0~100)를 그대로 쓰도록 유지(코드 변경 없음). 시각 제안(변경하지 않음): 기본 60에서 시작하므로 막대가 항상 60% 이상 차 있어 점수 간 차이가 작게 보일 수 있다. 필요하면 (점수-60)/40 비율로 막대를 그리거나 60 지점에 눈금을 두는 방식을 후속으로 검토. 문서 갱신 필요(수정하지 않고 보고): CONVENTIONS.md의 DB 테이블 표 artists 행에 is_favorite 컬럼 설명 추가, 취향 점수(기본 60 + 규칙 점수 최대 40, Favorite +5)·useAlbumTasteScore 공용 훅·아티스트 상세 Favorite 하트 토글(작곡가 제외) 규칙 추가, 폴더 구조의 hooks/ 항목 갱신. feature_list ALBUM-054·ALBUM-057 steps의 점수 표기 갱신은 플래너 몫. 참고: Favorite 변경 후 이미 열려 있는 다른 화면(오늘의 앨범 등)의 점수는 새로고침·재진입 전까지 갱신되지 않음(요구 범위 밖). ArtistDetailPanel의 이름 블록이 모바일·데스크톱용으로 2번 렌더되므로 토글 상태는 Panel에서 한 번만 관리하도록 했다. 모달은 이미 불러온 이력 행을 그대로 재사용해 추가 쿼리가 없다. 앨범 1장당 쿼리: 모달 = 아티스트 앨범 1 + Favorite 1(이력은 기존 재사용), 오늘의 앨범 = 청취 1 + 아티스트 앨범 1 + Favorite 1(기존 2개에서 Favorite 1개만 증가). DB·SQL 변경 없음. 브라우저 수동 확인은 JW 몫: 아티스트 상세 하트 토글 후 새로고침 유지, Favorite 아티스트 앨범의 모달·오늘의 앨범 +5, 협업 표기·작곡가 미적용.\n\n검증: npx tsc --noEmit 통과, npm run lint 통과(경고 없음), npm run build:check 통과.\n\ngit diff --stat(추적 파일): DashboardTodayAlbum.tsx 68, AlbumDetailModal.tsx 9, AlbumTasteScoreSection.tsx 58, ArtistDetailPanel.tsx 41, artists/types.ts 1, albumTasteScore.ts 16, albumTasteScoreInputs.ts 28 — 7 files changed, 100 insertions(+), 121 deletions(-). 신규(untracked): src/hooks/useAlbumTasteScore.ts, src/app/artists/_components/ArtistFavoriteToggle.tsx, src/app/artists/lib/setArtistFavorite.ts."
+  "status": "todo",
+  "result": ""
 }
