@@ -1,0 +1,28 @@
+{
+  "id": "T-146",
+  "goal": "메인 하단 4개 카드(최근 청취 앨범·최근 등록 앨범·이달의 리시버·최근 구매 기기)의 항목을 안쪽 타일 카드(제목·부제·하단 배지 줄)로 바꾸고, .card-glass의 그라디언트·글로우를 육안으로 구분될 만큼 진하게 한다. T-145 결과가 이전과 거의 같아 보인다는 JW 피드백에 대한 후속이다.",
+  "context": "샘플 참고: ~/Library/Application Support/orca/chat-scratch/e4c199e619958ee9402149263cff0499/main-restyle-sample-c3.html 의 .al 타일(.cv 커버, 제목 b, 부제 span, 하단 .f 줄과 u 배지)과 .card 그라디언트·글로우. 샘플은 더미 목업이므로 데이터는 실제 코드의 값을 쓴다. 라이트·다크(theme-light/theme-dark 포함) 모두 토큰(--card-bg, --background, --foreground, --border, --accent, --badge-bg)만으로 구현하고 새 hex·새 포인트 색(인디고·앰버)을 넣지 않는다.\n\n(A) globals.css(@layer utilities, 이미 있는 .card-glass 근처): (1) .card-glass 강화 — 그라디언트가 카드 안에서 라이트·다크 모두 눈에 보이게 한다(시작과 끝 사이 명도 차 약 6~8% 이상, color-mix로). 우상단 글로우는 --accent 기반(예: color-mix(in srgb, var(--accent) 22%, transparent), 크기 약 180px, blur 약 44px)으로 키운다. 기존 ::before 구조(z-index -1, isolation, pointer-events none)와 hover border accent는 유지. (2) 새 클래스 .tile-glass — 카드 안쪽 타일용: background color-mix(in srgb, var(--foreground) 4%, transparent), border 1px solid var(--border), border-radius 16px, padding .625rem(sm 이상 .75rem), hover 시 border를 accent 40% color-mix로, transition border-color. 기존 .card-apple·.card-glass 외 클래스는 변경 금지.\n\n(B) DashboardContent.tsx 네 카드의 항목을 다음 구조로 바꾼다. 공통 구조: 바깥 button(기존 onClick·aria-label·접근성 유지) 자체를 .tile-glass로 하거나 button 안쪽 wrapper를 tile-glass로 한다. 안쪽은 [커버 정사각(기존 커버 스타일 유지, 내부 겹침 그림자는 border만으로 줄여도 됨)] → [제목 text-xs sm:text-[13px] font-semibold truncate] → [부제 text-[11px] opacity-60 truncate] → [하단 줄: mt-2 pt-2 border-t border-[var(--border)] flex justify-between items-center, 왼쪽 라벨 text-[11px] opacity-60, 오른쪽 배지 rounded-md px-1.5 py-0.5 text-[11px] font-bold tabular-nums, 배경 var(--badge-bg), 글자색 var(--accent)]. 항목별:\n- 최근 청취 앨범(3장): 제목=album_name, 부제=artist(없으면 줄 생략), 하단 줄 '청취' + '{listenCount}회'. 기존 커버 우하단 횟수 오버레이는 중복이므로 제거한다. title 속성은 유지.\n- 최근 등록 앨범(2장): 제목=album_name, 부제=artist, 하단 줄 '등록' + 상대 날짜 배지(오늘 / 어제 / N일 전, 30일 이상이면 M/D). created_at 기준.\n- 이달의 리시버(최대 3개): 제목=기존 modelLabel, 부제=item.brand(modelLabel에 브랜드가 이미 포함돼 중복이면 부제 생략), 하단 줄 '이번 달' + '{listenCount}회'. 기존 별도 '{n}회' 줄은 제거(하단 줄로 대체). 커버 좌상단에 순위 배지(원형, 이번 주 패널의 번호 배지와 같은 rgba(0,0,0,0.55) 배경·흰 숫자, 1·2·3)를 둔다.\n- 최근 구매 기기(2개): 제목=model, 부제=brand, purchase_date가 있으면 하단 줄 '구매' + 같은 상대 날짜 배지, 없으면 하단 줄 생략.\n상대 날짜 포맷 함수는 DashboardContent.tsx 안의 작은 로컬 함수 하나로 두고(날짜 차이는 로컬 날짜 기준 일 단위) 두 카드가 공유한다. 이미 있는 padMonthDay를 쓸 수 있다. 데이터 조회·훅(useDashboardBelowFold)은 created_at·purchase_date가 이미 select되므로 쿼리를 바꾸지 않는다(타입에 필드가 없을 때만 타입 단언 최소 수정).\n\n(C) 레이아웃: 타일에 패딩과 텍스트 줄이 생기므로 카드 높이가 커진다. 같은 행의 두 카드(청취/등록, 리시버/구매 기기)는 lg:items-stretch로 높이를 맞추되 내용이 content-center라 비어 보이지 않게 둔다. 청취 3열 타일과 등록 2열 타일의 폭 차이는 기존 수준(약 7px)을 유지해도 된다. 모바일 폭에서 3열 타일의 제목·배지가 줄바꿈으로 깨지면 truncate와 text 크기로 방지한다. 클라이언트 컴포넌트 구조·로딩 스켈레톤은 유지하되 스켈레톤 높이가 타일 높이와 어긋나 레이아웃이 크게 튀면 비슷하게 맞춘다.\n\n주석 추가 금지. 서버/클라이언트 경계 변경 금지. 요청 범위 밖 리팩터링 금지.",
+  "scope": {
+    "in": [
+      "src/app/globals.css (.card-glass 수정, .tile-glass 추가만)",
+      "src/app/_components/DashboardContent.tsx (하단 4개 카드 항목 마크업과 로컬 날짜 함수)",
+      "src/app/_components/useDashboardBelowFold.ts (타입 단언 최소 수정이 필요할 때만)"
+    ],
+    "out": [
+      ".card-apple 및 다른 페이지 스타일 변경 금지",
+      "상단 3열(보유 기기·이번 주·오늘의 앨범) 변경 금지(.card-glass 강화로 인한 시각 변화는 허용)",
+      "집계·순위·쿼리·Supabase·src/app/page.tsx 변경 금지",
+      "README.md, CONVENTIONS.md, feature_list, docs 수정 금지(플래너가 한다)",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git 쓰기 금지, passes 변경 금지"
+    ]
+  },
+  "done": [
+    "네 카드의 각 항목이 타일 카드(제목·부제·하단 라벨+배지 줄)로 표시되고 라이트·다크 모두 하드코딩 색 없이 자연스럽다",
+    ".card-glass의 그라디언트와 글로우가 이전보다 육안으로 구분된다(라이트·다크 둘 다)",
+    "최근 청취 횟수는 하단 배지로만 표시되고(오버레이 제거), 리시버에는 순위 배지 1·2·3이 있다",
+    "최근 등록·최근 구매 기기의 하단 배지가 오늘/어제/N일 전(30일 이상 M/D)으로 표시되고 구매일이 없으면 줄이 생략된다",
+    "npx tsc --noEmit, npm run lint, npm run build:check 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약: (1) globals.css .card-glass 그라디언트 끝색을 color-mix(foreground 9%, card-bg)로 바꿔 라이트·다크 모두 명도 차 확대, ::before 글로우를 180px·blur 44px·color-mix(accent 22%, transparent)로 강화(구조·hover 유지). .tile-glass 추가(foreground 4% 배경, border var(--border), radius 16px, padding .625rem/sm .75rem, hover accent 40% border). (2) DashboardContent.tsx 네 카드 항목을 button.tile-glass 구조(커버 → 제목 text-xs sm:text-[13px] → 부제 text-[11px] opacity-60 → 하단 라벨+배지 줄)로 교체. 청취: 커버 우하단 횟수 오버레이 제거, 부제 artist(없으면 생략), 하단 '청취'+'N회', title 속성 유지. 등록: 부제 artist, 하단 '등록'+상대 날짜. 리시버: 부제 brand(modelLabel에 브랜드 포함 시 생략), 하단 '이번 달'+'N회', 별도 N회 줄 제거, 커버 좌상단 순위 배지 1·2·3(rgba(0,0,0,0.55)·흰 숫자). 구매 기기: 부제 brand, purchase_date 있을 때만 하단 '구매'+상대 날짜. 로컬 함수 formatRelativeDay(로컬 날짜 기준 오늘/어제/N일 전, 30일 이상 M/D, YYYY-MM-DD는 로컬 날짜로 파싱)를 두 카드가 공유. 로딩 스켈레톤을 tile-glass 형태(커버 + 4.5rem 텍스트 영역)로 맞춤. 하단 줄 반복 클래스는 파일 상단 상수(tileFooterClass·tileBadgeClass·tileBadgeStyle)로 둠. 쿼리·훅·타입 변경 없음(useDashboardBelowFold.ts 미수정). 새 hex·포인트 색 없음. 건너뛴 항목: 없음. 참고: 행 높이 맞춤은 기존 lg:items-stretch·content-center 유지, 실제 브라우저 폭 390/800/1024/1440 확인은 JW 수동 확인 필요. 검증: npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과. git diff --stat: TASK.json, src/app/_components/DashboardContent.tsx(140줄 변경), src/app/globals.css(32줄 변경) 3개 파일(TASK.json은 T-146 작업 지시·결과 갱신 포함)."
+}

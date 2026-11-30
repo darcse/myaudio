@@ -718,7 +718,7 @@ export function DashboardContent({
                   <Link
                     key={cat}
                     href={`/headfi?category=${encodeURIComponent(cat)}&status=${encodeURIComponent('보유중')}`}
-                    className="flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--badge-bg)] p-1.5 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--border))]"
+                    className="flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] p-1.5 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--border))]"
                   >
                     <span className="shrink-0 [&_svg]:size-4" style={{ color: 'var(--foreground)', opacity: 0.7 }}>
                       {HEADFI_CATEGORY_ICON[cat] ?? <Package className="size-4" strokeWidth={1.5} />}
