@@ -20,7 +20,7 @@ JW 요청 → Claude(플래너)가 TASK.json 작성 → Cursor 구현 → "확�
 ```
 
 1. **JW** — 요구사항을 말한다.
-2. **Claude(플래너)** — 레포의 TASK.json에 작업 지시를 쓴다. 새 기능이면 feature_list에도 항목을 추가한다. SQL이 필요하면 JW가 Supabase에서 직접 실행한다.
+2. **Claude(플래너)** — 레포의 TASK.json에 작업 지시를 쓴다. 새 기능이면 feature_list에도 항목을 추가한다. SQL이 필요하면 Claude(플래너)가 작성·실행한다.
 3. **Cursor** — "TASK.json 읽고 구현해" 요청으로 구현하고 status/result만 갱신한다.
 4. **Claude(플래너)** — result와 git diff를 검토한다. scope 이탈, 중복·불필요한 복잡도, 죽은 코드를 본다.
 5. **JW** — 브라우저에서 동작을 직접 확인한다. (Playwright 사용 안 함)
