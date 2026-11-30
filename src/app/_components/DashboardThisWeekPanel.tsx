@@ -21,97 +21,32 @@ type DashboardThisWeekPanelProps = {
   onRandomClick: () => void;
 };
 
-const ALBUM_CARD_OVERLAY =
-  'linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.58) 38%, rgba(0,0,0,0.18) 68%, transparent 100%)';
-
-function HotAlbumTile({
-  item,
-  rank,
+function HotRow({
+  thumbnail,
+  title,
+  subtitle,
+  ariaLabel,
   onClick,
 }: {
-  item: AlbumListenRankItem;
-  rank: number;
+  thumbnail: React.ReactNode;
+  title: string;
+  subtitle: string;
+  ariaLabel: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="group relative aspect-square w-full overflow-hidden rounded-xl border text-left transition-opacity hover:opacity-90"
-      style={{ borderColor: 'var(--border)', background: 'var(--badge-bg)' }}
-      title={`${item.albumName} · ${item.listenCount}회`}
-      aria-label={`${item.albumName} 앨범 상세`}
+      title={`${title} · ${subtitle}`}
+      aria-label={ariaLabel}
+      className="flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-[var(--badge-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
     >
-      {item.coverImageUrl ? (
-        <img src={item.coverImageUrl} alt="" className="absolute inset-0 size-full object-cover" />
-      ) : (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <Disc className="size-5 opacity-40" strokeWidth={1.5} />
-        </div>
-      )}
-      <div className="absolute inset-0" style={{ background: ALBUM_CARD_OVERLAY }} aria-hidden />
-      <span
-        className="absolute left-1.5 top-1.5 z-[2] flex size-5 items-center justify-center rounded-full text-[10px] font-bold tabular-nums text-white"
-        style={{ background: 'rgba(0,0,0,0.55)' }}
-      >
-        {rank}
+      {thumbnail}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold">{title}</span>
+        <span className="block truncate text-xs opacity-60">{subtitle}</span>
       </span>
-      <div className="relative z-[1] flex h-full min-w-0 flex-col justify-end p-2 text-white sm:p-2.5">
-        <p className="truncate text-xs font-bold drop-shadow-sm">{item.albumName}</p>
-        <p className="mt-0.5 text-xs font-bold tabular-nums drop-shadow-sm">{item.listenCount}회</p>
-      </div>
-    </button>
-  );
-}
-
-function HotArtistTile({
-  artist,
-  profileImageUrl,
-  onClick,
-}: {
-  artist: WeeklyHotArtistItem;
-  profileImageUrl: string | null;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="relative aspect-square w-full cursor-pointer overflow-hidden rounded-xl border text-left transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-      style={{ borderColor: 'var(--border)', background: 'var(--badge-bg)' }}
-      title={`${artist.artistName} · ${artist.listenCount}회`}
-      aria-label={`${artist.artistName} 아티스트 상세`}
-    >
-      {profileImageUrl ? (
-        <img
-          src={profileImageUrl}
-          alt=""
-          className="absolute inset-0 size-full object-cover object-top"
-        />
-      ) : (
-        <div className="absolute inset-0 flex items-center justify-center" aria-hidden>
-          <UserCircle className="size-8 opacity-35" strokeWidth={1.25} />
-        </div>
-      )}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.28) 50%, rgba(0,0,0,0.35) 100%)',
-        }}
-        aria-hidden
-      />
-      <span
-        className="absolute left-1.5 top-1.5 z-[1] flex size-5 items-center justify-center rounded-full text-white"
-        style={{ background: 'rgba(0,0,0,0.55)' }}
-        aria-hidden
-      >
-        <Crown className="size-3" strokeWidth={1.75} />
-      </span>
-      <div className="relative z-[1] flex h-full flex-col justify-end p-2 text-white sm:p-2.5">
-        <p className="truncate text-xs font-bold drop-shadow-sm">{artist.artistName}</p>
-        <p className="mt-0.5 text-xs font-bold tabular-nums drop-shadow-sm">{artist.listenCount}회</p>
-      </div>
     </button>
   );
 }
@@ -162,25 +97,63 @@ export function DashboardThisWeekPanel({
 
       {hasData ? (
         <div className="flex min-h-0 flex-1 flex-col justify-center">
-          <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="flex w-full flex-col gap-1">
             {hotArtist ? (
-              <HotArtistTile
-                artist={hotArtist}
-                profileImageUrl={artistProfileUrl}
+              <HotRow
+                thumbnail={
+                  <span className="relative flex size-10 shrink-0 items-center justify-center">
+                    <span
+                      className="flex size-10 items-center justify-center overflow-hidden rounded-full"
+                      style={{ background: 'var(--badge-bg)' }}
+                    >
+                      {artistProfileUrl ? (
+                        <img src={artistProfileUrl} alt="" className="size-full object-cover object-top" />
+                      ) : (
+                        <UserCircle className="size-6 opacity-40" strokeWidth={1.25} aria-hidden />
+                      )}
+                    </span>
+                    <span
+                      className="absolute -left-1 -top-1 flex size-4 items-center justify-center rounded-full text-white"
+                      style={{ background: 'rgba(0,0,0,0.55)' }}
+                      aria-hidden
+                    >
+                      <Crown className="size-2.5" strokeWidth={1.75} />
+                    </span>
+                  </span>
+                }
+                title={hotArtist.artistName}
+                subtitle={`${hotArtist.listenCount}회`}
+                ariaLabel={`${hotArtist.artistName} 아티스트 상세`}
                 onClick={() => onArtistClick(hotArtist.artistName)}
               />
-            ) : (
-              <div
-                className="aspect-square rounded-xl"
-                style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)' }}
-                aria-hidden
-              />
-            )}
+            ) : null}
             {albums.map((item, index) => (
-              <HotAlbumTile
+              <HotRow
                 key={item.albumId}
-                item={item}
-                rank={index + 1}
+                thumbnail={
+                  <span className="relative flex size-10 shrink-0 items-center justify-center">
+                    <span
+                      className="flex size-10 items-center justify-center overflow-hidden rounded-lg"
+                      style={{ background: 'var(--badge-bg)' }}
+                    >
+                      {item.coverImageUrl ? (
+                        <img src={item.coverImageUrl} alt="" className="size-full object-cover" />
+                      ) : (
+                        <Disc className="size-5 opacity-40" strokeWidth={1.5} aria-hidden />
+                      )}
+                    </span>
+                    <span
+                      className="absolute -left-1 -top-1 flex size-4 items-center justify-center rounded-full text-[10px] font-bold tabular-nums text-white"
+                      style={{ background: 'rgba(0,0,0,0.55)' }}
+                      aria-hidden
+                    >
+                      {index + 1}
+                    </span>
+                  </span>
+                }
+                title={item.albumName}
+                subtitle={item.artist ? `${item.artist} · ${item.listenCount}회` : `${item.listenCount}회`}
+                ariaLabel={`${item.albumName} 앨범 상세`}
                 onClick={() => onAlbumClick(item.albumId)}
               />
             ))}

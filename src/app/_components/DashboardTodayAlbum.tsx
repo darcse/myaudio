@@ -1,8 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
+import { Headphones } from 'lucide-react';
 import type { Album } from '@/app/albums/types';
 import { normalizeDominantColors } from '@/lib/albumCoverColors';
+import { createClient } from '@/lib/supabase/client';
 
 export type TodayAlbum = Pick<
   Album,
@@ -16,18 +19,96 @@ export type TodayAlbum = Pick<
   | 'owns_cd'
   | 'owns_lp'
   | 'owns_cassette'
-  | 'album_intro'
+  | 'manual_recommended_headphone_ids'
+  | 'ai_recommended_headphone_ids'
   | 'dominant_colors'
 >;
 
 const TASTE_SCORE_DUMMY = 78;
 
+interface RecommendedReceiver {
+  id: number;
+  brand: string | null;
+  model: string | null;
+  image_url: string | null;
+}
+
 interface DashboardTodayAlbumProps {
   album: TodayAlbum | null;
+  canGenerate: boolean;
   onAlbumClick: (albumId: number) => void;
 }
 
-export function DashboardTodayAlbum({ album, onAlbumClick }: DashboardTodayAlbumProps) {
+export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: DashboardTodayAlbumProps) {
+  const albumId = album?.id ?? null;
+  const manualIds = album?.manual_recommended_headphone_ids ?? [];
+  const registeredIds = (manualIds.length > 0 ? manualIds : (album?.ai_recommended_headphone_ids ?? [])).slice(0, 2);
+  const [generated, setGenerated] = useState<{ albumId: number; ids: number[] } | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [fetched, setFetched] = useState<{ key: string; items: RecommendedReceiver[] } | null>(null);
+  const attemptedAlbumIdRef = useRef<number | null>(null);
+  const generatedIds = generated && generated.albumId === albumId ? generated.ids : [];
+  const receiverIds = registeredIds.length > 0 ? registeredIds : generatedIds;
+  const receiverKey = receiverIds.join(',');
+  const receiversLoading = receiverIds.length > 0 && fetched?.key !== receiverKey;
+  const receivers = fetched?.key === receiverKey ? fetched.items : [];
+  const hasRegistered = registeredIds.length > 0;
+
+  useEffect(() => {
+    if (albumId == null || hasRegistered || !canGenerate) return;
+    if (attemptedAlbumIdRef.current === albumId) return;
+    attemptedAlbumIdRef.current = albumId;
+    const storageKey = `today-album-recommend-${albumId}`;
+    try {
+      if (sessionStorage.getItem(storageKey)) return;
+      sessionStorage.setItem(storageKey, '1');
+    } catch {}
+    setGenerating(true);
+    void (async () => {
+      try {
+        const res = await fetch('/api/album-headphone-recommend', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ albumId }),
+        });
+        if (!res.ok) return;
+        const payload = (await res.json()) as { headphone_ids?: number[] };
+        const ids = (payload.headphone_ids ?? []).slice(0, 2);
+        if (ids.length > 0) setGenerated({ albumId, ids });
+      } catch {
+      } finally {
+        setGenerating(false);
+      }
+    })();
+  }, [albumId, hasRegistered, canGenerate]);
+
+  useEffect(() => {
+    if (!receiverKey) return;
+    let cancelled = false;
+    const key = receiverKey;
+    const ids = receiverKey.split(',').map(Number);
+    void (async () => {
+      try {
+        const { data, error } = await createClient()
+          .from('headfi')
+          .select('id, brand, model, image_url')
+          .in('id', ids);
+        if (cancelled) return;
+        const rows = error ? [] : ((data ?? []) as RecommendedReceiver[]);
+        const items = ids
+          .map((id) => rows.find((row) => row.id === id))
+          .filter((row): row is RecommendedReceiver => !!row);
+        setFetched({ key, items });
+      } catch {
+        if (!cancelled) setFetched({ key, items: [] });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [receiverKey]);
+
   if (!album) return null;
 
   const title = album.album_name?.trim() || '앨범';
@@ -41,8 +122,8 @@ export function DashboardTodayAlbum({ album, onAlbumClick }: DashboardTodayAlbum
     album.owns_cd ? 'CD' : null,
     album.owns_cassette ? 'Cassette' : null,
   ].filter((badge): badge is string => !!badge);
-  const intro = album.album_intro?.trim() || '';
-  const introFirstSentence = intro.match(/^[\s\S]*?[.?!](?=\s|$)/)?.[0] ?? intro;
+  const showReceivers =
+    receiverIds.length > 0 ? receiversLoading || receivers.length > 0 : generating;
   const tintColor = normalizeDominantColors(album.dominant_colors)[0];
 
   return (
@@ -104,10 +185,32 @@ export function DashboardTodayAlbum({ album, onAlbumClick }: DashboardTodayAlbum
         </div>
         <span className="shrink-0 text-sm font-bold tabular-nums">{TASTE_SCORE_DUMMY}</span>
       </div>
-      {introFirstSentence ? (
-        <div className="border-l-2 pl-3" style={{ borderColor: 'var(--accent)' }}>
-          <p className="line-clamp-2 text-sm">{introFirstSentence}</p>
-          <p className="mt-0.5 text-xs opacity-60">앨범 소개</p>
+      {showReceivers ? (
+        <div className="flex w-full flex-col gap-1.5">
+          <p className="text-xs opacity-60">추천 리시버</p>
+          {receiverIds.length === 0 ? (
+            <p className="flex h-6 items-center text-xs opacity-60">추천 리시버를 찾는 중…</p>
+          ) : receiversLoading ? (
+            receiverIds.map((id) => <div key={id} className="h-6" aria-hidden />)
+          ) : (
+            receivers.map((receiver) => (
+              <div key={receiver.id} className="flex h-6 min-w-0 items-center gap-2">
+                <div
+                  className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md"
+                  style={{ background: 'var(--badge-bg)' }}
+                >
+                  {receiver.image_url ? (
+                    <img src={receiver.image_url} alt="" className="size-full object-contain" />
+                  ) : (
+                    <Headphones className="size-3.5 opacity-40" strokeWidth={1.5} aria-hidden />
+                  )}
+                </div>
+                <p className="min-w-0 flex-1 truncate text-sm">
+                  {[receiver.brand, receiver.model].filter(Boolean).join(' ')}
+                </p>
+              </div>
+            ))
+          )}
         </div>
       ) : null}
     </button>

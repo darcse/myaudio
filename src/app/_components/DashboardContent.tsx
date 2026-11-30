@@ -698,7 +698,11 @@ export function DashboardContent({
 
         {todayAlbum ? (
           <div className="order-first lg:order-none">
-            <DashboardTodayAlbum album={todayAlbum} onAlbumClick={(albumId) => void openAlbumById(albumId)} />
+            <DashboardTodayAlbum
+              album={todayAlbum}
+              canGenerate={isAuthenticated === true}
+              onAlbumClick={(albumId) => void openAlbumById(albumId)}
+            />
           </div>
         ) : null}
       </div>
