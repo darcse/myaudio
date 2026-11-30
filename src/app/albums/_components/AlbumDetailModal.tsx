@@ -348,7 +348,11 @@ export function AlbumDetailModal({
               <div className="min-w-0 p-6 space-y-5">
                 <div className={activeTab === 'info' ? 'space-y-5' : 'hidden'} aria-hidden={activeTab !== 'info'}>
                   {isAuthenticated === true && listenHistoryLoaded ? (
-                    <AlbumTasteScoreSection viewingItem={viewingItem} listenCount={listenHistoryCount} />
+                    <AlbumTasteScoreSection
+                      viewingItem={viewingItem}
+                      listenCount={listenHistoryCount}
+                      onAlbumPatch={onAlbumPatch}
+                    />
                   ) : null}
                   <AlbumInfoSection
                     viewingItem={viewingItem}

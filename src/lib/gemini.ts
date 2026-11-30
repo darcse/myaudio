@@ -1,4 +1,4 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import {
   extractJsonArrayFromText,
   extractJsonObjectFromText,
@@ -12,7 +12,7 @@ import {
   type AlbumMoodGroupRow,
   type AlbumMoodUuidOptions,
 } from '@/lib/albumMoodRefs';
-import { resolveGeminiModel } from '@/lib/aiModels';
+import { resolveGeminiCriticModel, resolveGeminiModel } from '@/lib/aiModels';
 import { formatTraitAxisForPrompt } from '@/lib/headfiSoundScores';
 import { stripHeadphoneIdSuffixes } from '@/lib/utils';
 
@@ -27,11 +27,14 @@ const genAI = new GoogleGenAI({
 
 type GenerateGeminiTextOptions = {
   fnName: string;
+  model?: string;
   prompt: string;
   systemInstruction?: string;
   googleSearch?: boolean;
   maxOutputTokens?: number;
   temperature?: number;
+  timeoutMs?: number;
+  lowThinking?: boolean;
 };
 
 export type GeminiGroundingSource = {
@@ -39,9 +42,16 @@ export type GeminiGroundingSource = {
   url: string;
 };
 
+export type GeminiUsage = {
+  promptTokens: number | null;
+  outputTokens: number | null;
+  thoughtsTokens: number | null;
+};
+
 type GeminiTextResult = {
   text: string;
   sources: GeminiGroundingSource[];
+  usage: GeminiUsage;
 };
 
 function extractGeminiGroundingSources(response: {
@@ -78,20 +88,32 @@ async function generateGeminiText(options: GenerateGeminiTextOptions): Promise<G
   try {
     return await withRetry(async () => {
       const response = await genAI.models.generateContent({
-        model: resolveGeminiModel(),
+        model: options.model ?? resolveGeminiModel(),
         contents: options.prompt,
         config: {
           ...(options.systemInstruction ? { systemInstruction: options.systemInstruction } : {}),
           ...(options.googleSearch ? { tools: [{ googleSearch: {} }] } : {}),
           ...(options.maxOutputTokens != null ? { maxOutputTokens: options.maxOutputTokens } : {}),
           ...(options.temperature != null ? { temperature: options.temperature } : {}),
+          ...(options.timeoutMs != null ? { abortSignal: AbortSignal.timeout(options.timeoutMs) } : {}),
+          ...(options.lowThinking
+            ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+            : {}),
         },
       });
       const text = response.text?.trim() ?? '';
       if (!text) {
         throw new Error('Empty Gemini response text');
       }
-      return { text, sources: extractGeminiGroundingSources(response) };
+      return {
+        text,
+        sources: extractGeminiGroundingSources(response),
+        usage: {
+          promptTokens: response.usageMetadata?.promptTokenCount ?? null,
+          outputTokens: response.usageMetadata?.candidatesTokenCount ?? null,
+          thoughtsTokens: response.usageMetadata?.thoughtsTokenCount ?? null,
+        },
+      };
     });
   } catch (error) {
     logGeminiFailure(options.fnName, error);
@@ -210,6 +232,82 @@ album_intro 작성 시 반드시 지킬 것:
     return { audio_tags: tags, album_intro: intro };
   } catch {
     return null;
+  }
+}
+
+const CRITIC_SEARCH_TIMEOUT_MS = 90_000;
+const CRITIC_EXTRACT_TIMEOUT_MS = 30_000;
+
+export type AlbumCriticFetchResult =
+  | { ok: true; sources: unknown[]; grounding: GeminiGroundingSource[]; model: string }
+  | { ok: false; reason: 'no_grounding' | 'failed' };
+
+export async function fetchAlbumCriticRatings(album: {
+  artist: string | null;
+  album_name: string | null;
+  release_date: string | null;
+}): Promise<AlbumCriticFetchResult> {
+  const albumLabel = `"${album.artist || ''} - ${album.album_name || ''}" 앨범${album.release_date ? ` (${album.release_date.slice(0, 4)}년 발매)` : ''}`;
+  const searchPrompt = `Google Search로 ${albumLabel}을(를) 검색해서, Rate Your Music(5점 만점 평균 평점), Metacritic(Metascore, 100점 만점), AlbumOfTheYear(Critic Score, 100점 만점) 세 사이트에 실제로 나온 평점을 찾아 줘. Rate Your Music은 국내·인디 음반도 많으니 가장 먼저 검색해. 다른 사이트의 평점은 적지 마. 사이트별로 한 줄씩 "사이트명: 점수/만점 (표본 수)" 형식으로 적고, 찾지 못한 사이트는 적지 마. 동명 앨범이나 다른 에디션은 제외해.`;
+  const model = resolveGeminiCriticModel();
+  try {
+    const search = await generateGeminiText({
+      fnName: 'fetchAlbumCriticRatings.search',
+      model,
+      prompt: searchPrompt,
+      googleSearch: true,
+      maxOutputTokens: 2048,
+      temperature: 0.1,
+      timeoutMs: CRITIC_SEARCH_TIMEOUT_MS,
+      lowThinking: true,
+    });
+    if (search.sources.length === 0) return { ok: false, reason: 'no_grounding' };
+
+    const extractPrompt = `아래 텍스트는 ${albumLabel}의 평점을 웹 검색으로 정리한 내용이다.
+텍스트에 적힌 Rate Your Music, Metacritic, AlbumOfTheYear 세 출처의 평점 수치만 JSON으로 옮겨라.
+- 세 출처 외의 출처는 옮기지 마. 텍스트에 없는 출처나 수치를 만들어 내지 마. 점수를 추정하거나 새로 매기지 마.
+- score는 텍스트에 적힌 평점 숫자, scale은 그 평점의 만점(Rate Your Music 5, Metacritic 100, AlbumOfTheYear 100)이다. 둘 다 숫자로 써.
+- count는 표본 수가 적혀 있으면 그 숫자, 없으면 null.
+- 같은 출처는 한 번만 적어. 출처가 하나도 없으면 빈 배열.
+- 다른 텍스트 없이 JSON만 답해.
+
+{"sources":[{"name":"출처명","score":0,"scale":100,"count":null}]}
+
+[텍스트]
+${search.text}`;
+    const extracted = await generateGeminiText({
+      fnName: 'fetchAlbumCriticRatings.extract',
+      model,
+      prompt: extractPrompt,
+      maxOutputTokens: 1024,
+      temperature: 0,
+      timeoutMs: CRITIC_EXTRACT_TIMEOUT_MS,
+      lowThinking: true,
+    });
+    const arrayRaw = extractJsonArrayFromText(extracted.text);
+    if (!arrayRaw) return { ok: false, reason: 'failed' };
+    let sources: unknown;
+    try {
+      sources = JSON.parse(arrayRaw);
+    } catch {
+      console.error('[gemini]', {
+        fn: 'fetchAlbumCriticRatings.extract',
+        error: 'parse_failed',
+        raw: extracted.text.replace(/\s+/g, ' ').slice(0, 400),
+      });
+      return { ok: false, reason: 'failed' };
+    }
+    if (!Array.isArray(sources)) return { ok: false, reason: 'failed' };
+    return { ok: true, sources, grounding: search.sources, model };
+  } catch (error) {
+    const err = error as { message?: string };
+    console.error('[gemini]', {
+      fn: 'fetchAlbumCriticRatings',
+      error: (typeof err.message === 'string' && err.message ? err.message : String(error))
+        .replace(/\s+/g, ' ')
+        .slice(0, 300),
+    });
+    return { ok: false, reason: 'failed' };
   }
 }
 

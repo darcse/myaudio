@@ -26,6 +26,7 @@ export type TodayAlbum = Pick<
   | 'manual_recommended_headphone_ids'
   | 'ai_recommended_headphone_ids'
   | 'dominant_colors'
+  | 'score_critic'
 >;
 
 interface RecommendedReceiver {
@@ -156,6 +157,7 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
           ownsCd: album.owns_cd,
           ownsLp: album.owns_lp,
           ownsCassette: album.owns_cassette,
+          scoreCritic: album.score_critic,
         })
       : null;
 
