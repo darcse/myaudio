@@ -211,7 +211,9 @@ function AlbumRankCard({
         ) : (
           <p className="truncate text-xs opacity-60">-</p>
         )}
-        <div className="h-px w-full" style={{ background: 'var(--border)' }} aria-hidden />
+        <div className="py-1" aria-hidden>
+          <div className="h-px w-full" style={{ background: 'var(--border)' }} />
+        </div>
         {isPodium ? (
           <>
           <div className="flex min-w-0 flex-wrap items-center gap-1">
