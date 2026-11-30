@@ -1,23 +1,24 @@
 {
-  "id": "T-136",
-  "feature_id": "ALBUM-054",
-  "goal": "취향 점수가 외부 평가·AI 점수 없이 규칙 점수만으로 계산되고(만점 35, 표시는 총점/35×100), 재방문 개월 수·아티스트 호감·청취 3~9회 가점이 새로 반영된다. 신규 앨범 등록 시 외부 평가 자동 채점은 실행되지 않으며, 폐기된 외부 평가(ALBUM-055) 코드와 UI는 제거된다.",
-  "context": "기획 합의 내용. 배경: 외부 평가(Gemini 웹검색)·AI 채점 방식은 느리고 불안정하거나 정확도가 기준에 미달해 폐기했다(feature_list ALBUM-055 참고). 현재 main에는 T-134가 만든 외부 평가 코드가 올라가 있고 신규 앨범 등록 시 자동 채점이 실행되므로 먼저 이를 끊어야 한다. (1) 새 규칙 점수(최대 35): All Time +20 / 청취 횟수 3~9회 +1, 10~24회 +3, 25~49회 +5, 50회 이상 +7 (0~2회는 0) / 재방문 개월 수 2개월 이상 +1, 4개월 이상 +2 / 실물 소장 owns_cd·owns_lp·owns_cassette 중 1종 +1, 2종 이상 +3 / 아티스트 호감 +1(1장), +2(2~3장), +3(4장 이상). 표시값 = Math.round(합계 / 35 * 100). 만점과 구간은 src/lib/albumTasteScore.ts의 상수로 모아 한 곳에서 바꿀 수 있게 하고, 이후 작업(T-137, 아티스트 Favorite +5, 만점 40)이 항목을 쉽게 추가할 수 있는 구조로 만든다(예: 항목별 점수 객체 + 만점 상수). 지금은 Favorite를 구현하지 않는다. (2) 정의: 재방문 개월 수 = 해당 앨범의 album_listen_history.listened_at(date)이 속한 서로 다른 달(YYYY-MM)의 수. 아티스트 호감 = album 테이블에서 album.artist 문자열이 정확히 같은 다른 앨범(본인 제외) 중 All Time인 앨범의 수(All Time 판정은 src/app/albums/utils.ts의 albumHasAllTimeYear 재사용). 호감 산정에서 album_type이 플레이리스트·Compilation·Live·베스트/스페셜인 앨범은 세지 않는다. 점수 표시 제외 대상(위 4개 유형)은 기존 isTasteScoreExcludedAlbumType 그대로. (3) 입력 데이터 조달: 앨범 상세 모달은 AlbumListenHistorySection이 이미 불러온 이력 행(listened_at 포함)에서 건수와 개월 수를 모두 계산할 수 있다. 아티스트 호감은 클라이언트에 이미 있는 앨범 목록에서 같은 artist의 앨범을 세는 것이 가능하면 그것을 재사용하고, 어렵다면 album 테이블에서 같은 artist의 id·year·album_type만 조회한다(모달을 열 때 한 번). 메인 오늘의 앨범(DashboardTodayAlbum)은 표시 중인 앨범 1장의 listened_at 행과 같은 artist의 앨범(id·year·album_type) 조회로 충당한다. 조회는 최소 컬럼만, 앨범 1장당 쿼리 수를 늘리지 않도록 한다. 로그인 사용자 전용·로딩 전/실패 시 숨김 같은 T-133의 표시 정책은 그대로 유지한다. (4) 모달 UI(AlbumTasteScoreSection): 총점(큰 숫자)과 진행 바는 유지하고, 내역 줄을 'All Time 20 · 청취 3 · 재방문 1 · 소장 1 · 아티스트 2' 형태의 작은 글씨로 바꾼다(0점 항목은 생략해도 된다). 외부 평가 문구, 출처 목록, 재채점 아이콘 버튼과 관련 상태·핸들러는 모두 제거한다. (5) 외부 평가(ALBUM-055) 코드 제거: src/app/api/album-critic-score/ 라우트, src/lib/albumCriticScore.ts, scripts/backfill-album-critic-score.ts, src/lib/gemini.ts의 fetchAlbumCriticRatings와 그 전용 헬퍼·상수·타입, generateGeminiText에 T-134가 추가한 timeoutMs·lowThinking·usage 옵션 중 다른 호출이 쓰지 않는 것, src/lib/aiModels.ts의 geminiCritic·resolveGeminiCriticModel·GEMINI_3_8_FLASH 상수(다른 곳에서 쓰이지 않을 때), src/lib/albumEnrichment.ts의 runAlbumCriticScore·runNewAlbumCriticScore와 runNewAlbumEnrichment의 Promise.all 래핑(원래의 소개·무드 흐름으로 복원), albums/types.ts·page.tsx·DashboardTodayAlbum의 score_critic* 항목. 삭제 전에 각 심볼을 grep으로 확인해 다른 곳에서 쓰이는 것은 남긴다. 단, DB의 score_critic* 컬럼 4개는 그대로 둔다(스키마 변경·삭제 금지, 이미 저장된 값 6건은 무시). (6) 만들어 둔 .gitignore의 scripts/logs/ 줄은 그대로 둔다. 지시보다 나은 설계가 있으면 result에 제안한다.",
+  "id": "T-137",
+  "feature_id": "ALBUM-057",
+  "goal": "(1) 취향 점수가 '기본 60점 + 규칙 점수'(반올림·환산 없는 정수, 만점 100)로 표시되고, (2) 아티스트 상세에서 이름 앞의 하트(또는 별) 토글로 Favorite를 체크·해제할 수 있으며 Favorite 아티스트의 앨범에는 +5가 붙고, (3) 모달과 오늘의 앨범이 같은 점수 입력 조달 로직(청취 이력·아티스트 조회·Favorite 조회)을 공유한다.",
+  "context": "기획 합의 내용(feature_list ALBUM-054·ALBUM-057 참고). 현재 상태: T-136이 규칙 점수만(최대 35, 총점 = round(합계/35*100))으로 계산하도록 src/lib/albumTasteScore.ts를 개편했고, 입력 조달은 src/lib/albumTasteScoreInputs.ts(아티스트 All Time 장수)와 모달(AlbumListenHistorySection이 이력 행·개월 수 제공)·오늘의 앨범(DashboardTodayAlbum이 listened_at 조회+아티스트 조회)에 나뉘어 있다. 변경 1) 점수 체계: 표시 점수 = 60 + 규칙 점수 합계(최대 40, 정수 그대로, 반올림·환산 없음). 기본 60은 상수(예: TASTE_SCORE_BASE_POINTS)로 두고, 규칙 점수 항목은 항목별 점수 객체 배열(items) 구조를 유지하며 'favorite' 항목(+5, 라벨 'Favorite')을 추가한다. 규칙 점수 만점 상수는 40(=20+7+2+3+3+5), 표시 최대는 100으로 clamp한다. 모달 내역 줄은 '기본 60 · All Time 20 · 청취 1 · …' 형태(0점 항목은 생략, 기본 60은 항상 표시)로 바꾼다. 총점 큰 숫자·진행 바는 유지하되 바의 폭은 점수(0~100)를 그대로 쓰고 시각 조정이 필요하면 result에 제안만 한다. 변경 2) Favorite: DB에 artists.is_favorite boolean not null default false 컬럼이 이미 추가되어 있다(추가 DDL 금지). 아티스트 상세 화면(src/app/artists/_components/ArtistDetailPanel.tsx·ArtistDetailModal.tsx 쪽 헤더, 현재 이름 옆에 수정 연필 아이콘이 있다)의 아티스트 이름 앞에 작은 하트(또는 별) 토글 버튼을 둔다. 기존 아이콘 스타일(앱에 쓰이는 아이콘 세트·btn-apple 계열 톤)에 맞춰 하트와 별 중 어울리는 쪽을 고르고 이유를 result에 적는다. 누르면 채워진 모양+강조색으로 Favorite 체크, 다시 누르면 해제, aria-label·title은 'Favorite' 계열로 둔다. 저장은 src/app/artists/lib/ensureArtistRecord.ts로 artists 행을 보장(행이 없으면 생성)한 뒤 is_favorite을 update한다. 낙관적 갱신 후 실패하면 되돌리고 인라인 문구로 알린다(window.confirm/alert/prompt 금지). ArtistRecord 타입(src/app/artists/types.ts)에 is_favorite을 추가하고, 아티스트 목록·상세에서 select('*')가 아닌 컬럼 목록을 쓰는 곳은 필요한 곳만 새 컬럼을 포함시킨다. Favorite 대상은 album.artist 문자열이 artists.artist_name과 정확히 일치하는 경우이며 협업 표기('송소희 & 두번째 달')는 별개 아티스트다. 클래식 작곡가(composer)는 대상이 아니다. 변경 3) 입력 조달 통합: 모달과 오늘의 앨범이 따로 만들던 입력(청취 건수·재방문 개월 수·아티스트 All Time 장수·소장·All Time·Favorite)을 훅(예: useAlbumTasteScore) 또는 공용 함수 하나로 모아 중복을 없앤다. 조회는 최소 컬럼만, 앨범 1장당 쿼리 수가 늘지 않게(Favorite 조회는 artists에서 artist_name 일치 행의 is_favorite 1개). 모달은 이미 불러온 청취 이력 행을 재사용해 추가 쿼리를 만들지 않는다(그 연결이 어려우면 방법을 result에 보고). 로그인 전용·로딩 전/조회 실패 시 숨김·제외 유형(플레이리스트·Compilation·Live·베스트/스페셜)은 점수 미표시라는 T-133·T-136의 표시 정책을 그대로 유지한다. 모달에서 Favorite를 바꾼 직후의 점수 갱신(같은 아티스트의 앨범 모달을 다시 열면 반영됨)만 보장하면 되고, 열려 있는 다른 화면의 실시간 동기화는 필요 없다. 지시보다 나은 설계가 있으면 result에 제안한다.",
   "scope": {
     "in": [
-      "src/lib/albumTasteScore.ts(항목 추가·만점 35·구조 개편)",
+      "src/lib/albumTasteScore.ts(기본 60·favorite 항목·만점 40·표시 최대 100)",
+      "src/lib/albumTasteScoreInputs.ts 및 입력 조달 통합 훅·함수(신규 파일 가능)",
       "src/app/albums/_components/AlbumTasteScoreSection.tsx, AlbumDetailModal.tsx, AlbumListenHistorySection.tsx 중 점수 입력·표시에 필요한 최소 수정",
-      "src/app/_components/DashboardTodayAlbum.tsx(입력 조달·표시), src/app/page.tsx의 select에서 score_critic 제거",
-      "외부 평가 코드 제거: album-critic-score 라우트, albumCriticScore.ts, backfill-album-critic-score.ts, gemini.ts·aiModels.ts·albumEnrichment.ts·albums/types.ts의 관련 부분"
+      "src/app/_components/DashboardTodayAlbum.tsx(입력 조달 통합)",
+      "src/app/artists/types.ts(is_favorite 추가), 아티스트 상세 헤더에 Favorite 토글, 필요 시 src/app/artists/lib/ 아래 저장 헬퍼"
     ],
     "out": [
-      "DB 스키마 변경·SQL 실행·score_critic* 컬럼 삭제 금지",
-      "아티스트 Favorite 구현 금지(T-137), 아티스트 화면 변경 금지",
+      "DB 스키마 변경·SQL 실행 금지(artists.is_favorite은 이미 있음)",
+      "Favorite를 이용한 검색·필터·정렬·목록 표시 기능 추가 금지(후속)",
+      "작곡가(composer) Favorite 금지",
       "오늘의 앨범 후보 선정·제외 필터 변경 금지(ALBUM-056)",
-      "점수로 정렬·필터하는 기능 추가 금지",
-      "점수 표시 외의 기존 모달·카드 UI·동작·문구 변경 금지",
+      "점수 표시·아티스트 헤더의 Favorite 토글 외의 기존 UI·동작·문구 변경 금지",
       "새 의존성 금지, .env* 수정 금지",
-      "문서(CONVENTIONS.md 등) 수정 금지(보고만, 외부 평가 관련 문서 언급 목록을 result에)",
+      "문서(CONVENTIONS.md 등) 수정 금지(보고만, Favorite·기본 60 관련 문서 갱신이 필요한 곳을 result에)",
       "주석 추가 금지, 전체 파일 재작성 금지, 최소 수정",
       "git 쓰기 금지(커밋·푸시는 플래너가 한다)",
       "npm run dev 실행·서버 종료 금지, npm run build 금지",
@@ -25,13 +26,13 @@
     ]
   },
   "done": [
-    "계산 함수가 구간 경계(청취 2·3·9·10·24·25·49·50회, 재방문 1·2·3·4개월, 소장 0·1·2·3종, 아티스트 All Time 0·1·2·3·4장, All Time 유무)에서 위 규칙대로 값을 내고 만점이 35, 100점제 환산이 Math.round(합계/35*100)이다(경계값 표를 result에)",
-    "앨범 상세 모달과 메인 오늘의 앨범에 새 점수가 표시되고 모달에는 항목별 내역이 보인다. 아티스트 호감은 본인을 세지 않고 제외 유형 앨범을 세지 않는다",
-    "플레이리스트·Compilation·Live·베스트/스페셜 앨범은 점수가 숨겨지고, 청취 기록 0건·year·owns_* 빈 값에서도 오류가 나지 않는다",
-    "신규 앨범 등록 흐름(runNewAlbumEnrichment)에서 외부 평가 호출이 사라지고 소개·무드 흐름은 원래대로 동작한다(코드 경로 확인)",
-    "외부 평가 관련 파일·심볼이 제거되었고 src·scripts에 남은 참조가 없다(grep 결과를 result에, DB 컬럼 score_critic* 언급은 제외)",
+    "계산 함수가 점수 = 60 + 규칙 점수 합계(최대 100, 반올림 없음)로 동작하고 favorite 항목 +5가 반영된다. 경계값 표(가점 없음 → 60, All Time만 → 80, 모든 가점 → 100, Favorite 유무 5점 차이)를 result에",
+    "아티스트 상세의 이름 앞에 하트(또는 별) 토글이 있고, 누르면 체크·해제되며 새로고침해도 유지된다(artists 행이 없는 아티스트는 행이 생성된다). 실패 시 되돌리고 인라인 문구가 나온다",
+    "Favorite 아티스트의 앨범은 모달과 오늘의 앨범에서 점수가 5점 더 높고(album.artist 정확 일치), 협업 표기 아티스트·작곡가에는 적용되지 않는다",
+    "모달과 오늘의 앨범의 점수 입력 조달이 한 곳으로 통합되어 중복 쿼리·중복 계산 코드가 없고, 모달 내역 줄에 '기본 60'과 0이 아닌 항목이 보인다",
+    "플레이리스트·Compilation·Live·베스트/스페셜 앨범은 점수가 숨겨지고, 청취 기록 0건·year·owns_* 빈 값에서도 60점부터 오류 없이 계산된다",
     "npx tsc --noEmit, npm run lint, npm run build:check 통과"
   ],
-  "status": "done",
-  "result": "변경 요약\n- src/lib/albumTasteScore.ts: 만점 TASTE_SCORE_MAX=35, 구간 상수(ALL_TIME 20 / LISTEN 3·10·25·50 → 1·3·5·7 / REVISIT 2·4개월 → 1·2 / OWNED 1·2종 → 1·3 / ARTIST 1·2·4장 → 1·2·3)를 한 곳에 모음. calcAlbumTasteScore는 항목별 점수 객체 배열(items: key·label·points) + sum + total(=Math.round(sum/35*100))을 반환. 이후 Favorite(T-137)는 items에 항목 추가 + 상수 변경으로 붙일 수 있음. countListenMonths(listened_at 배열 → 서로 다른 YYYY-MM 수) 추가. 외부 평가 상수·필드 제거.\n- src/lib/albumTasteScoreInputs.ts(신규): countArtistAllTimeAlbums(본인 id 제외·제외 유형 제외·albumHasAllTimeYear 재사용), fetchArtistAllTimeCount(album 테이블에서 같은 artist의 id·year·album_type만 조회, 본인 제외, 실패 시 null).\n- AlbumTasteScoreSection.tsx: 총점·진행 바 유지, 내역 줄을 'All Time 20 · 청취 1 · 재방문 1 · 소장 1 · 아티스트 2' 형태(0점 항목 생략)로 교체. 외부 평가 문구·출처 목록·재채점 버튼과 관련 상태·핸들러·onAlbumPatch prop 제거. 아티스트 호감은 모달 마운트 시 1회 조회(로딩 중·실패 시 숨김, 제외 유형은 조회·표시 안 함).\n- AlbumListenHistorySection.tsx: 이미 불러온 이력 행에서 개월 수를 계산해 onHistoryMonthsChange로 전달(추가 쿼리 없음). AlbumDetailModal.tsx: 개월 수 state 추가·섹션에 전달, onAlbumPatch 전달 제거.\n- DashboardTodayAlbum.tsx: 청취 건수 head count 쿼리를 listened_at select(건수+개월 수 동시 산출)로 교체하고 같은 artist 조회 1회 추가. 두 값이 모두 준비되고 로그인 상태일 때만 표시. score_critic 항목 제거.\n- 외부 평가(ALBUM-055) 제거: src/app/api/album-critic-score/ 삭제, src/lib/albumCriticScore.ts 삭제, scripts/backfill-album-critic-score.ts 삭제. gemini.ts·aiModels.ts·albumEnrichment.ts·albums/types.ts·page.tsx는 외부 평가 도입 직전(커밋 a375fe4 부모) 내용으로 복원(해당 커밋 이후 이 파일들을 건드린 커밋 없음을 git diff a375fe4 HEAD로 확인). 그 결과 fetchAlbumCriticRatings와 전용 상수·타입, generateGeminiText의 model·timeoutMs·lowThinking·usage 옵션, ThinkingLevel import, geminiCritic·resolveGeminiCriticModel·GEMINI_3_8_FLASH, runAlbumCriticScore·runNewAlbumCriticScore, runNewAlbumEnrichment의 Promise.all 래핑(원래 소개·무드 흐름으로 복원), score_critic* 타입·select가 모두 제거됨. generateGeminiText의 옵션은 다른 호출이 쓰지 않는 것만 있었고(grep 확인) 복원본과 동일.\n- DB score_critic* 컬럼·.gitignore의 scripts/logs/ 줄은 그대로 둠. SQL 실행 없음.\n\n계산 함수 경계값 표(실행 확인, 만점 35)\n- 청취 횟수: 0→0, 2→0, 3→1, 9→1, 10→3, 24→3, 25→5, 49→5, 50→7, 100→7\n- 재방문 개월: 0→0, 1→0, 2→1, 3→1, 4→2, 5→2\n- 소장 종수: 0→0, 1→1, 2→3, 3→3\n- 아티스트 All Time 장수: 0→0, 1→1, 2→2, 3→2, 4→3, 10→3\n- All Time: 있음 20 / 없음 0\n- 합계: 만점 조합(All Time+청취50+재방문4+소장2+아티스트4)=35→100. All Time만 20→57, All Time+청취3=21→60, 1점→3, 2점→6. NaN 입력은 모두 0점 처리.\n- countListenMonths(['2026-01-05','2026-01-20','2026-02-01',null,''])=2, 빈 배열=0.\n\n외부 평가 참조 grep(src·scripts·package.json, 패턴: critic|fetchAlbumCriticRatings|GEMINI_3_8|geminiCritic|resolveGeminiCriticModel|lowThinking|timeoutMs|ThinkingLevel|GeminiUsage|album-critic|scoreCritic)\n- 남은 결과: src/lib/listenContextSnapshot.ts의 지오로케이션 용 timeoutMs 3줄뿐(무관). 외부 평가 관련 참조 0건.\n\n검증\n- npm run build:check: 통과(오래된 .next-buildcheck의 생성 타입이 삭제된 라우트를 가리켜 첫 tsc가 실패했으나 build:check가 재생성한 뒤 정상).\n- npx tsc --noEmit: 오류 없음. npm run lint: 이슈 없음.\n\ngit diff --stat(src·scripts, 신규 파일 제외)\n- 13 files changed, 154 insertions(+), 735 deletions(-). 신규 untracked: src/lib/albumTasteScoreInputs.ts. 삭제: scripts/backfill-album-critic-score.ts, src/app/api/album-critic-score/route.ts, src/lib/albumCriticScore.ts.\n\n건너뛴 항목·보고\n- 문서 수정 금지에 따라 문서는 건드리지 않음. 외부 평가 언급 문서: feature_list/ALBUM.json(ALBUM-055 폐기 기록, 플래너가 이미 작성)만 해당. CONVENTIONS.md·AGENTS.md·HARNESS.md에는 언급 없음. 로컬 .env.local에 GEMINI_CRITIC_MODEL이 있다면 이제 쓰이지 않으므로 JW가 정리 가능(.env* 미수정).\n- 아티스트 호감은 클라이언트 앨범 목록 캐시(catalogLibraryCache) 재사용 대신 최소 컬럼(id·year·album_type) 1회 조회를 택함. 모달이 여러 화면에서 쓰이고 캐시는 없거나 오래됐을 수 있어 정확도가 우선이라고 판단.\n- 브라우저 동작(모달·오늘의 앨범 표시)은 수동 확인 필요. 코드 경로상 확인한 것: 제외 유형은 모달에서 조회 없이 숨김, 청취 0건·year null·owns_* null에서 예외 없음, 신규 등록 흐름(runNewAlbumEnrichment)은 소개·무드만 호출.\n\n제안\n- 오늘의 앨범과 모달이 각각 같은 artist 조회·계산을 하므로 T-137(Favorite 추가) 때 입력 조달(청취 이력·아티스트 조회)을 훅 하나로 모으면 중복이 줄어듦. 이번 범위에서는 하지 않음."
+  "status": "todo",
+  "result": ""
 }
