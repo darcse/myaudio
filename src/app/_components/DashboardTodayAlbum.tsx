@@ -139,7 +139,13 @@ export function DashboardTodayAlbum({
       type="button"
       onClick={() => onAlbumClick(album.id)}
       className="card-glass flex h-full w-full cursor-pointer flex-col gap-3 p-4 text-left transition-opacity hover:opacity-90"
-      style={tintColor ? { background: `color-mix(in srgb, ${tintColor} 8%, var(--card-bg))` } : undefined}
+      style={
+        tintColor
+          ? {
+              backgroundImage: `linear-gradient(color-mix(in srgb, color-mix(in srgb, ${tintColor} 35%, black) 8%, transparent), color-mix(in srgb, color-mix(in srgb, ${tintColor} 35%, black) 8%, transparent)), linear-gradient(145deg, var(--card-bg) 0%, var(--glass-end) 100%)`,
+            }
+          : undefined
+      }
       aria-label={`오늘의 앨범 ${title}`}
     >
       <p className="pr-28 text-[15px] font-semibold opacity-80">오늘의 앨범</p>
