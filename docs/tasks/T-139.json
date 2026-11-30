@@ -1,0 +1,26 @@
+{
+  "id": "T-139",
+  "goal": "README.md가 2026-11-30에 추가·변경된 취향 점수, 아티스트 Favorite, 오늘의 앨범 변경 사항을 현재 코드 기준으로 정확히 반영한다.",
+  "context": "README.md는 프로젝트 명세서다(절 구조: 1 기술 스택 / 2 폴더 구조 / 3 DB 설계 / 4 핵심 기능 명세 4.1~4.10 / 5 API / 6 인증 / 7 실행 가이드). 직전 갱신은 커밋 c138808이며 같은 방식으로 필요한 부분만 최소 수정한다(전체 재작성 금지). 반영할 변경(모두 코드가 원본이므로 아래 파일을 직접 읽고 사실만 쓴다, 추측해서 쓰지 않는다): (1) 취향 점수(feature_list ALBUM-054): 앨범 상세 모달 정보 탭 상단(src/app/albums/_components/AlbumTasteScoreSection.tsx)과 메인 오늘의 앨범(src/app/_components/DashboardTodayAlbum.tsx)에 표시되는 점수. 점수 = 기본 60 + 규칙 점수(최대 40, 반올림 없음) = 만점 100. 규칙 점수 항목은 src/lib/albumTasteScore.ts의 상수(All Time, 청취 횟수 구간, 재방문 개월 수, 실물 소장, 아티스트 호감, Favorite)에서 값을 읽어 적는다. 입력 조달은 src/hooks/useAlbumTasteScore.ts와 src/lib/albumTasteScoreInputs.ts. 플레이리스트·Compilation·Live·베스트/스페셜 앨범과 비로그인 상태에서는 점수를 표시하지 않는다. 진행 바 폭은 점수(0~100) 그대로. 외부 평가·AI 점수는 쓰지 않으므로 README에 넣지 않는다(과거 시도했다 폐기된 내용은 적지 않는다). (2) 아티스트 Favorite(ALBUM-057): artists.is_favorite(boolean, 기본 false) 컬럼, 아티스트 상세 이름 앞 하트 토글(src/app/artists/_components/ArtistFavoriteToggle.tsx, 저장은 src/app/artists/lib/setArtistFavorite.ts, 작곡가 뷰 제외), Favorite 아티스트의 앨범(album.artist 정확 일치)은 취향 점수 +5. Favorite 검색·필터는 아직 없다. (3) 메인 오늘의 앨범(ALBUM-056 외): 후보에서 플레이리스트·Compilation·Live·베스트/스페셜 제외(src/app/page.tsx의 후보 수 조회와 offset 조회에 같은 조건), 추천 리시버는 수동 등록값이 아니라 AI 추천 리시버(album.ai_recommended_headphone_ids)를 표시하고 없으면 로그인 상태에서 /api/album-headphone-recommend로 생성·저장. 반영 위치 후보: 3.1 주요 테이블 명세(artists 행), 2 폴더 구조(새 파일 반영: src/hooks/useAlbumTasteScore.ts, src/lib/albumTasteScore.ts, src/lib/albumTasteScoreInputs.ts, src/app/albums/_components/AlbumTasteScoreSection.tsx, src/app/artists/_components/ArtistFavoriteToggle.tsx, src/app/artists/lib/setArtistFavorite.ts), 4.1 메인 대시보드(오늘의 앨범), 4.2 앨범 상세 모달(취향 점수), 4.5 아티스트 라이브러리(Favorite). 가장 알맞은 위치는 README의 기존 서술 방식을 보고 판단하되 같은 내용을 여러 곳에 중복해서 쓰지 않는다. 참고: CONVENTIONS.md의 '취향 점수' 절과 아티스트 메뉴 규칙에 이미 같은 내용이 요약되어 있으니 README와 모순되지 않게 한다(CONVENTIONS.md는 수정하지 않는다). README에 이미 있는 다른 기능 서술이 현재 코드와 어긋나 보여도 이번 범위가 아니면 고치지 말고 result에 목록으로만 보고한다.",
+  "scope": {
+    "in": [
+      "README.md의 위 변경 사항 반영(필요한 부분만 최소 수정)"
+    ],
+    "out": [
+      "README.md 외 모든 파일 수정 금지(CONVENTIONS.md, feature_list, 소스 코드 포함)",
+      "README 전체 재작성·구조 개편 금지, 이번 범위 밖 서술 수정 금지(어긋남은 result에 보고만)",
+      "폐기된 외부 평가(ALBUM-055)·AI 점수 시도에 대한 서술 추가 금지",
+      "코드 실행으로 DB 접근·쓰기 금지, npm run dev 실행·서버 종료 금지, npm run build 금지",
+      "git 쓰기 금지(커밋·푸시는 플래너가 한다)",
+      "passes 변경 금지"
+    ]
+  },
+  "done": [
+    "README에 취향 점수(기본 60, 규칙 점수 항목·값, 만점 100, 표시 위치, 표시 제외 조건)가 현재 코드의 상수와 일치하게 서술되어 있다(값을 읽은 파일을 result에)",
+    "README에 아티스트 Favorite(컬럼, 토글 위치, 작곡가 제외, 점수 +5)와 오늘의 앨범 변경(제외 유형, AI 추천 리시버 표시)이 반영되어 있다",
+    "README 폴더 구조와 DB 명세에 새 파일·컬럼(artists.is_favorite)이 반영되어 있고, README에 적은 모든 파일 경로가 실제로 존재한다(존재 확인 결과를 result에)",
+    "README.md 외 변경이 없다(git status 결과를 result에), 범위 밖에서 발견한 README의 어긋남 목록을 result에 적었다"
+  ],
+  "status": "done",
+  "result": "변경 요약: README.md에 2026-11-30 추가·변경 사항 최소 반영 (1) 2절 폴더 구조: page.tsx 주석에 오늘의 앨범 추가, albums/_components/AlbumTasteScoreSection.tsx·artists/_components/ArtistFavoriteToggle.tsx·artists/lib/setArtistFavorite.ts·hooks/useAlbumTasteScore.ts·lib/albumTasteScore.ts·lib/albumTasteScoreInputs.ts 반영 (2) 3.1절 artists 행: is_favorite(boolean, 기본 false) 컬럼 반영 (3) 4.1절 메인 대시보드: 오늘의 앨범(ALBUM-056) 제외 유형(플레이리스트/Compilation/Live/베스트·스페셜)·로그인 시 취향 점수 표시·AI 추천 리시버(album.ai_recommended_headphone_ids, 미등록 시 로그인 상태에서 /api/album-headphone-recommend 생성·저장) 반영 (4) 4.2절 앨범 상세 모달(앨범 정보): 취향 점수(ALBUM-054) 기본 60 + 규칙 점수(최대 40, 반올림 없음) = 만점 100, 항목·값(All Time +20, 청취 3~9/+1·10~24/+3·25~49/+5·50+/+7, 재방문 2~3개월/+1·4개월+/+2, 실물 소장 1종/+1·2종+/+3, 아티스트 호감 1장/+1·2~3장/+2·4장+/+3, Favorite +5), 진행 바 폭(0~100), 표시 위치(정보 탭 상단 및 오늘의 앨범) 및 제외 조건(제외 유형 4종·비로그인) 반영 (5) 4.5절 아티스트 라이브러리: Favorite 토글(ALBUM-057, 작곡가 뷰 제외, album.artist 정확 일치 시 취향 점수 +5, 검색·필터 미제공) 반영. 값을 읽은 파일 목록: src/lib/albumTasteScore.ts, src/lib/albumTasteScoreInputs.ts, src/hooks/useAlbumTasteScore.ts, src/app/albums/_components/AlbumTasteScoreSection.tsx, src/app/albums/_components/AlbumDetailModal.tsx, src/app/artists/_components/ArtistFavoriteToggle.tsx, src/app/artists/_components/ArtistDetailPanel.tsx, src/app/artists/lib/setArtistFavorite.ts, src/app/_components/DashboardTodayAlbum.tsx, src/app/page.tsx. 경로 존재 확인 결과: ls -la로 위 6개 신규/관련 파일 및 page.tsx, DashboardTodayAlbum.tsx 총 8개 경로 모두 실제 존재 확인. git status: M README.md, M TASK.json (16 insertions/deletions in README.md, 2 in TASK.json). 범위 밖 README 어긋남 목록: 범위 밖 소스 전수 조사는 수행하지 않았으며, 읽은 파일 범위 내에서 추가 어긋남은 확인되지 않음."
+}
