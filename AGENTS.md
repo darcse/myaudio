@@ -26,6 +26,7 @@ alwaysApply: true
 ## 절대 규칙
 
 - 브랜치 생성 금지 — main 직접 푸시
+- `HARNESS.md`·`AGENTS.md`·`CLAUDE.md`·`stacks/*.md`는 harness-template의 복사본이다. 프로젝트에서 수정하지 않는다. 이 프로젝트에만 해당하는 규칙은 `CONVENTIONS.md`에 쓰고, 공통 규칙 변경이 필요하면 JW에게 제안만 한다. 공통 파일은 `~/vibe/harness-template`에서 JW가 지시할 때만 바꾼다
 - worktree 사용 금지
 - feature 1개씩만 작업 — 범위 확장 금지
 - passes 변경은 Claude(플래너)만 한다 — Cursor는 건드리지 않는다

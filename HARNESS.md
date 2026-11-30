@@ -135,14 +135,14 @@ TASK.json의 done에 따른다. 로직이나 구조를 건드리는 작업은 �
 
 ## 규칙 문서 보강 (플래너)
 
-검토 중 같은 종류의 실수가 docs/tasks/의 최근 result에서 2회 이상 반복되면 AGENTS.md(스택 관련이면 해당 `stacks/*.md`)를 보강한다.
+검토 중 같은 종류의 실수가 docs/tasks/의 최근 result에서 2회 이상 반복되면 프로젝트에만 해당하는 규칙은 프로젝트의 `CONVENTIONS.md`에 보강하고, 공통 규칙이 필요하면 JW에게 harness-template 수정을 제안한다. 공통 파일(`HARNESS.md`·`AGENTS.md`·`CLAUDE.md`·`stacks/*.md`)은 프로젝트에서 직접 고치지 않는다.
 
 - 특정 API 응답 구조 오해
 - Supabase RLS·Auth 실수
 - 컴포넌트 구조 반복 오해
 - 같은 종류의 실수 (try/catch 누락, import 경로 오류 등)
 
-패턴이 없으면 규칙 문서를 수정하지 않는다.
+패턴이 없으면 규칙 문서를 수정하지 않는다. 헌법 파일 변경은 JW의 명시적 지시가 있을 때만 하고, 변경 전에 요지를 보여준다.
 
 ---
 
