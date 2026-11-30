@@ -22,7 +22,6 @@ export type TodayAlbum = Pick<
   | 'owns_cd'
   | 'owns_lp'
   | 'owns_cassette'
-  | 'manual_recommended_headphone_ids'
   | 'ai_recommended_headphone_ids'
   | 'dominant_colors'
 >;
@@ -42,8 +41,7 @@ interface DashboardTodayAlbumProps {
 
 export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: DashboardTodayAlbumProps) {
   const albumId = album?.id ?? null;
-  const manualIds = album?.manual_recommended_headphone_ids ?? [];
-  const registeredIds = (manualIds.length > 0 ? manualIds : (album?.ai_recommended_headphone_ids ?? [])).slice(0, 2);
+  const registeredIds = (album?.ai_recommended_headphone_ids ?? []).slice(0, 2);
   const [generated, setGenerated] = useState<{ albumId: number; ids: number[] } | null>(null);
   const [generating, setGenerating] = useState(false);
   const [fetched, setFetched] = useState<{ key: string; items: RecommendedReceiver[] } | null>(null);
