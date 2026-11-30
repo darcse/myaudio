@@ -69,14 +69,37 @@ const initialAlbumFormData: AlbumFormData = {
   tracks: [],
 };
 
+const RISE_CSS = `
+@media (prefers-reduced-motion: no-preference) {
+  .hof-rise { animation: hof-rise 400ms ease-out backwards; }
+}
+@keyframes hof-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+`;
+
+const RISE_STAGGER_MS = 60;
+
+const FIRST_PLACE_STYLE = {
+  borderColor: 'var(--accent)',
+  boxShadow:
+    '0 0 0 1px var(--accent), 0 0 28px color-mix(in srgb, var(--accent) 38%, transparent)',
+} as const;
+
 function RankBadge({ rank }: { rank: number }) {
-  const highlight = rank <= 3;
+  const background =
+    rank === 1
+      ? 'var(--accent)'
+      : rank <= 3
+        ? 'var(--foreground)'
+        : 'color-mix(in srgb, var(--foreground) 72%, transparent)';
   return (
     <span
       className="flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums"
       style={{
-        background: highlight ? 'var(--foreground)' : 'rgba(0, 0, 0, 0.55)',
-        color: highlight ? 'var(--background)' : '#F5F5F7',
+        background,
+        color: rank === 1 ? 'var(--accent-fg)' : 'var(--background)',
       }}
     >
       {rank}
@@ -84,12 +107,33 @@ function RankBadge({ rank }: { rank: number }) {
   );
 }
 
+function ScoreRing({ score }: { score: number }) {
+  const percent = Math.min(100, Math.max(0, score));
+  return (
+    <div
+      className="flex size-[52px] shrink-0 items-center justify-center rounded-full"
+      style={{
+        background: `conic-gradient(var(--accent) ${percent}%, var(--badge-bg) 0)`,
+      }}
+    >
+      <div
+        className="flex size-[42px] items-center justify-center rounded-full text-sm font-bold tabular-nums"
+        style={{ background: 'var(--card-bg)' }}
+      >
+        {score}
+      </div>
+    </div>
+  );
+}
+
 function AlbumRankCard({
   item,
+  index,
   onAlbumClick,
   onArtistClick,
 }: {
   item: RankedAlbum;
+  index: number;
   onAlbumClick: (album: Album) => void;
   onArtistClick: (name: string) => void;
 }) {
@@ -99,6 +143,7 @@ function AlbumRankCard({
   const genre1 = album.genre1?.trim() ?? '';
   const genre2 = album.genre2?.trim() ?? '';
   const hasPhysical = Boolean(album.owns_cd || album.owns_lp || album.owns_cassette);
+  const isPodium = item.rank <= 3;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
@@ -114,8 +159,13 @@ function AlbumRankCard({
       tabIndex={0}
       onClick={() => onAlbumClick(album)}
       onKeyDown={handleKeyDown}
-      className="mx-auto flex w-full min-w-0 max-w-sm cursor-pointer flex-col gap-4 rounded-xl border p-4 transition-opacity hover:opacity-90 sm:max-w-none"
-      style={{ borderColor: 'var(--border)', background: 'var(--card-bg)' }}
+      className="hof-rise mx-auto flex w-full min-w-0 max-w-sm cursor-pointer flex-col gap-4 rounded-xl border p-4 transition-opacity hover:opacity-90 sm:max-w-none"
+      style={{
+        borderColor: 'var(--border)',
+        background: 'var(--card-bg)',
+        animationDelay: `${index * RISE_STAGGER_MS}ms`,
+        ...(item.rank === 1 ? FIRST_PLACE_STYLE : null),
+      }}
     >
       <div
         className="relative aspect-square w-full overflow-hidden rounded-xl"
@@ -173,8 +223,15 @@ function AlbumRankCard({
             </span>
           ) : null}
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 pt-1">
-          <span className="text-2xl font-bold leading-none tabular-nums">{item.score}점</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-3 pt-1">
+          {isPodium ? (
+            <span className="text-4xl font-bold leading-none tabular-nums">
+              {item.score}
+              <span className="ml-0.5 text-base font-semibold opacity-60">점</span>
+            </span>
+          ) : (
+            <ScoreRing score={item.score} />
+          )}
           {hasPhysical ? <PhysicalOwnedBadges album={album} /> : null}
         </div>
       </div>
@@ -426,17 +483,46 @@ export function AlbumsTopContent() {
     <div className="relative min-w-0">
       {loadError ? <p className="mb-4 text-sm opacity-70">{loadError}</p> : null}
 
+      <style>{RISE_CSS}</style>
+      <header className="mb-8">
+        <h2 className="text-2xl font-bold">Hall of Fame</h2>
+        <p className="mt-1 text-sm opacity-60">취향 점수 Top 15</p>
+      </header>
+
       {ranking.length > 0 ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {ranking.map((item) => (
-            <AlbumRankCard
-              key={item.album.id}
-              item={item}
-              onAlbumClick={setViewingAlbum}
-              onArtistClick={setViewingArtistName}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {ranking.slice(0, 3).map((item, index) => (
+              <AlbumRankCard
+                key={item.album.id}
+                item={item}
+                index={index}
+                onAlbumClick={setViewingAlbum}
+                onArtistClick={setViewingArtistName}
+              />
+            ))}
+          </div>
+          {ranking.length > 3 ? (
+            <>
+              <div className="my-8 flex items-center gap-4" role="separator">
+                <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
+                <span className="text-xs tracking-[0.3em] opacity-60">4 – 15</span>
+                <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
+              </div>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {ranking.slice(3).map((item, index) => (
+                  <AlbumRankCard
+                    key={item.album.id}
+                    item={item}
+                    index={index + 3}
+                    onAlbumClick={setViewingAlbum}
+                    onArtistClick={setViewingArtistName}
+                  />
+                ))}
+              </div>
+            </>
+          ) : null}
+        </>
       ) : (
         <div
           className="rounded-xl border px-6 py-16 text-center"
