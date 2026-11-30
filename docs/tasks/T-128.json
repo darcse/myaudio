@@ -1,0 +1,36 @@
+{
+  "id": "T-128",
+  "feature_id": "UX-008",
+  "goal": "메인 대시보드 맨 위에 '오늘의 앨범' 카드를 추가한다. 날짜로 고정되는 랜덤 1장이고, 추가 비용은 서버 조회 1건뿐이다. 나머지 섹션 구성은 그대로 둔다.",
+  "context": "실행 에이전트: Cursor. 플래너: Claude Code. 이번 작업은 로딩 개선이 아니라 카드 추가다(로딩 개선은 후속 UX-009). 핵심 조건은 가볍고 빠르게 뜨는 것이다.\n\n현재 상태(플래너 확인):\n- src/app/page.tsx(서버 컴포넌트, force-dynamic): Promise.all 8건 조회 후 weeklyAlbums 조회와 아티스트 프로필 조회가 직렬로 이어진다. albumsCountRes.count가 이미 앨범 총 개수다.\n- src/app/_components/DashboardContent.tsx: 상단 Summary 제목과 앨범·기기·최근 청취 숫자 줄 다음에 '보유 기기'(1열)와 DashboardThisWeekPanel(2열) 그리드가 있다. 앨범 상세 열기는 openAlbumById(albumId) 콜백이 이미 있다(이번 주 Hot 앨범 클릭에서 사용).\n- src/app/_components/DashboardTodayAlbumCard.tsx는 어디서도 import하지 않는 기존 파일이다(전체 앨범을 불러와 추첨하는 방식). 이번 작업에서 수정·삭제·재사용하지 않는다. 새 컴포넌트는 별도 파일로 만든다.\n- 디자인 토큰은 UX-006·007에서 확정(globals.css). 카드는 card-apple, 뱃지는 badge-apple, 링크 색은 var(--accent)를 쓴다.\n\n요구사항:\n1) 날짜 고정 선택(서버, page.tsx): 한국 시간(Asia/Seoul) 기준 날짜 문자열(YYYY-MM-DD)을 만들고, 이 문자열의 간단한 해시(정수)를 앨범 총 개수로 나눈 나머지를 offset으로 쓴다. 같은 날에는 총 개수가 같은 한 항상 같은 앨범이다. 총 개수가 0이거나 count가 null이면 null.\n2) 조회: album 테이블에서 id, album_name, artist, cover_image_url, genre1, genre2만 select하고 order('id')로 정렬한 뒤 range(offset, offset)로 1건만 가져온다. 전체 앨범을 가져오는 방식 금지. 이 조회는 기존 weeklyAlbums 조회와 Promise.all로 묶어서 직렬 단계를 늘리지 않는다(weeklyAlbumIds가 비어 있어도 오늘의 앨범 조회는 실행).\n3) 컴포넌트: src/app/_components/DashboardTodayAlbum.tsx 신규(named export). props는 album(필요 필드만 Pick한 타입 또는 null)과 onAlbumClick(albumId: number). 서버 데이터만 쓰며 클라이언트 추가 조회·추첨 기능·그라디언트 추출(cover-dominant-gradient)·애니메이션을 넣지 않는다.\n4) 화면: card-apple 한 장. 왼쪽 정사각 표지(모바일 96px, sm 이상 128px 안팎, 표지가 없으면 'No Cover' 자리표시), 오른쪽에 작은 라벨 '오늘의 앨범'(기존 섹션 제목과 같은 text-[15px] font-semibold 계열), 앨범명(큰 글씨, 2줄 말줄임), 아티스트, genre1·genre2 뱃지(badge-apple, 있는 것만). 카드 전체가 button으로 클릭되며 onAlbumClick(album.id)를 호출한다. 표지 img에는 width·height 속성과 fetchPriority='high' 를 주고 loading은 기본(eager)으로 둔다. 기존 파일의 img 사용 방식(eslint 규칙 처리 포함)을 따른다. next/image와 새 의존성 추가 금지.\n5) 배치: DashboardContent에 todayAlbum prop을 추가하고, 숫자 요약 줄 바로 아래·'보유 기기' 그리드 위에 렌더링한다. todayAlbum이 null이면 아무것도 렌더링하지 않는다. 카드 클릭은 기존 openAlbumById(album.id)로 연결한다.\n6) 다른 섹션(보유 기기, 이번 주 Hot, 최근 청취, 최근 등록, 이달의 리시버, 최근 구매 기기)은 코드를 바꾸지 않는다.\n7) 지시와 다르게 판단한 부분은 result 앞부분에 쓴다.",
+  "scope": {
+    "in": [
+      "src/app/page.tsx 오늘의 앨범 조회 추가",
+      "src/app/_components/DashboardTodayAlbum.tsx 신규",
+      "src/app/_components/DashboardContent.tsx prop 추가와 렌더링 1곳"
+    ],
+    "out": [
+      "DashboardTodayAlbumCard.tsx 수정·삭제·재사용 금지",
+      "다른 섹션 변경 금지, 서버 조회 순서·로딩 방식 개선 금지(UX-009에서 한다)",
+      "전체 앨범 목록 조회·클라이언트 추첨 금지",
+      "새 의존성·next/image·애니메이션·그라디언트 추출 금지",
+      "색 토큰·globals.css 변경 금지(필요하면 기존 클래스와 토큰만 사용)",
+      "DB·스키마·API 변경 금지",
+      "주석 추가 금지",
+      "전체 파일 재작성 금지, 최소 수정",
+      "git 쓰기 금지(커밋·푸시는 플래너가 한다)",
+      "npm run dev 실행·서버 종료 금지, npm run build 금지",
+      "passes 변경 금지"
+    ]
+  },
+  "done": [
+    "대시보드 맨 위(숫자 요약 줄 아래)에 오늘의 앨범 카드가 보이고, 같은 날 새로고침해도 같은 앨범이다(날짜 해시 offset 방식, 코드로 확인)",
+    "오늘의 앨범 조회는 album 테이블 range(offset, offset) 1건이며 전체 앨범을 가져오지 않는다",
+    "오늘의 앨범 조회가 weeklyAlbums 조회와 Promise.all로 묶여 직렬 단계가 늘지 않았다",
+    "카드 클릭 시 기존 앨범 상세 모달이 열린다",
+    "다른 섹션의 코드가 바뀌지 않았다(git diff로 확인)",
+    "npx tsc --noEmit, npm run lint, npm run build:check 통과"
+  ],
+  "status": "done",
+  "result": "[지시와 다르게 판단한 부분] 없음. 다만 DashboardTodayAlbum.tsx 첫 줄에 기존 파일과 같이 eslint-disable(no-img-element)을 두고, onClick을 쓰므로 'use client'를 추가했다. 카드 하단 간격은 DashboardTodayAlbum 루트 button의 mb-8로 처리했다(DashboardContent에서는 렌더링 1줄만 추가).\n\n[변경 요약]\n- src/app/page.tsx: seoulDateKey(Asia/Seoul YYYY-MM-DD, Intl en-CA)와 hashDateKey(31 곱 누적 해시) 추가. albumsCountRes.count가 null/0이면 offset null, 아니면 hash % count. 기존 weeklyAlbums 조회를 Promise.all([weeklyAlbums, todayAlbum])로 묶었고(weeklyAlbumIds가 비어도 오늘의 앨범 조회는 실행), 오늘의 앨범은 album에서 id, album_name, artist, cover_image_url, genre1, genre2만 select + order('id') + range(offset, offset) 1건. 직렬 단계는 늘지 않음. DashboardContent에 todayAlbum prop 전달.\n- src/app/_components/DashboardTodayAlbum.tsx(신규): named export DashboardTodayAlbum, TodayAlbum 타입(Album Pick). card-apple button 한 장, 왼쪽 정사각 표지(모바일 size-24, sm 이상 size-32, 없으면 No Cover), 오른쪽 '오늘의 앨범' 라벨(text-[15px] font-semibold), 앨범명(line-clamp-2), 아티스트, genre1·genre2 badge-apple(있는 것만). img는 width/height 128, fetchPriority='high', loading 기본. album이 null이면 null 렌더링. 클릭 시 onAlbumClick(album.id).\n- src/app/_components/DashboardContent.tsx: import 1줄, props 타입·구조분해에 todayAlbum 추가, 숫자 요약 줄 아래·보유 기기 그리드 위에 <DashboardTodayAlbum ... onAlbumClick={(albumId) => void openAlbumById(albumId)} /> 1곳 렌더링. 다른 섹션 코드 변경 없음.\n\n[건너뛴 항목] 없음. scope.out 해당 수정 없음(DashboardTodayAlbumCard.tsx, globals.css, 다른 섹션, 조회 순서 개선 모두 손대지 않음).\n\n[검증] npx tsc --noEmit 통과, npm run lint 통과(이슈 없음), npm run build:check 통과. 브라우저 동작은 수동 확인 필요(카드 표시, 같은 날 새로고침 시 동일 앨범, 클릭 시 상세 모달).\n\n[git diff --stat] TASK.json | 2 +-(작업 시작 시점 기준, result 기록 전), src/app/_components/DashboardContent.tsx | 5 ++++, src/app/page.tsx | 51 +++++++++++++++++++++++++++-----, 3 files changed, 49 insertions(+), 9 deletions(-). 신규 untracked: src/app/_components/DashboardTodayAlbum.tsx (약 65줄). git add/commit/push 하지 않음."
+}
