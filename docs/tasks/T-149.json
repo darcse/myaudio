@@ -1,0 +1,27 @@
+{
+  "id": "T-149",
+  "goal": "메인 하단 영역을 개편한다: 이달의 리시버 카드를 제거하고, 최근 청취 앨범을 6장(PC 3열×2행, 모바일 2열×3행)으로 확장해 왼쪽 영역의 두 행에 걸쳐 배치하며, 타일 하단 줄의 라벨(청취·등록·구매)을 상대 날짜(오늘·어제·N일 전)로 바꾼다.",
+  "context": "샘플 참고: ~/Library/Application Support/orca/chat-scratch/e4c199e619958ee9402149263cff0499/main-restyle-sample-e5.html (더미 데이터 목업. 구조와 하단 줄 배치만 참고).\n\n(A) 레이아웃(src/app/_components/DashboardContent.tsx): 현재 하단은 bottomRowClass 그리드 두 개(1행: 최근 청취 lg:col-span-3 / 최근 등록 lg:col-span-2, 2행: 이달의 리시버 lg:col-span-3 / 최근 구매 기기 lg:col-span-2)다. 이를 하나의 그리드(grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-6, 기존 mb-8 유지)로 합친다. 항목 순서: 최근 청취 앨범(lg:col-span-3 lg:row-span-2), 최근 등록 앨범(lg:col-span-2), 최근 구매 기기(lg:col-span-2). lg 미만에서는 위 순서대로 세로로 쌓인다. 이달의 리시버 section과 그 로딩·빈 상태 마크업은 삭제한다.\n\n(B) 최근 청취 앨범 타일: 데이터는 monthlyListenAlbums.slice(0, 6). 그리드는 grid-cols-2 lg:grid-cols-3, gap은 기존 recentListenGridClass 수준(gap-4 sm:gap-6)을 유지한다. 2행 구조에서 카드 높이를 채우도록 타일이 세로로 균등 배치되게 한다(예: 컨테이너 flex-1 + content-between 또는 grid-rows-3/2 균등). 로딩 스켈레톤은 6칸으로 한다. 빈 상태 문구 유지. 타일 구조(.tile-glass, 커버, 제목, 아티스트)는 현재 코드를 따른다.\n\n(C) 하단 줄 라벨: 세 카드 모두 하단 줄 왼쪽 라벨을 상대 날짜 텍스트로 바꾼다(기존 DashboardContent.tsx의 formatRelativeDay 재사용). 최근 청취 타일: 왼쪽 = 해당 앨범의 마지막 청취일 상대 날짜, 오른쪽 배지 = 기존 '{listenCount}회' 유지. 최근 등록 앨범 타일: 왼쪽 = created_at 상대 날짜, 오른쪽 배지 없음(지금 오른쪽에 있던 날짜 배지를 왼쪽으로 옮긴다). 최근 구매 기기 타일: 왼쪽 = purchase_date 상대 날짜, 오른쪽 배지 없음, 구매일이 없으면 하단 줄 전체를 생략(기존 규칙 유지). 날짜 파싱 실패(null)일 때 배지/텍스트는 '-'. 왼쪽 텍스트는 기존 라벨과 같은 스타일(text-[11px] opacity-60)이다.\n\n(D) 마지막 청취일 데이터(src/app/_components/useDashboardBelowFold.ts, MonthlyListenAlbum 타입은 DashboardContent.tsx에 export돼 있다): MonthlyListenAlbum에 lastListenedAt: string | null을 추가한다. buildMonthlyListenAlbums는 album별 첫 번째(가장 최근 created_at 순서) row의 listened_at을 lastListenedAt으로 넣는다. 반환 개수 제한은 7에서 6으로 줄인다. 쿼리(select·limit 80)는 바꾸지 않는다(이미 listened_at을 조회한다). title 속성(툴팁)은 현재 형태를 유지한다.\n\n(E) 미사용 코드 정리: 이달의 리시버를 지우면 monthlyReceivers·monthlyReceiversLoading 상태, 해당 데이터를 불러오는 effect/함수(buildReceiverListenRankings 호출과 그 입력인 listen history·gear 조회, 약 310~360행 부근), 그리고 이로 인해 사용처가 없어진 import(buildReceiverListenRankings, GearListenHistoryRow, GearListenRankItem, GearSummary, formatListenHistoryOptionLabel 등)가 생긴다. 이번 변경이 만든 미사용만 정리한다. 다른 곳에서 여전히 쓰이는 항목(openHeadfiById 등)은 남긴다. 삭제 후 tsc·lint로 미사용 import가 없음을 확인한다. src/app/albums/stats/albumListenStats.ts의 함수 자체(Insights 공용)는 삭제 금지.\n\n(F) 모바일 폭(lg 미만)에서 청취 타일은 2열(3행)이다. 3열 고정이 아니다. 최근 등록·구매 카드의 2열 구조는 변경하지 않는다.\n\n주석 추가 금지. 서버/클라이언트 경계 변경 금지. 요청 범위 밖 리팩터링 금지.",
+  "scope": {
+    "in": [
+      "src/app/_components/DashboardContent.tsx",
+      "src/app/_components/useDashboardBelowFold.ts"
+    ],
+    "out": [
+      "src/app/albums/stats/albumListenStats.ts 및 Insights 페이지(공용 집계 함수 삭제·변경 금지)",
+      "globals.css, 상단 3열(보유 기기·이번 주·오늘의 앨범) 변경 금지",
+      "Supabase 쿼리 조건 변경 금지(select·limit·order 그대로)",
+      "README.md, CONVENTIONS.md, feature_list, docs 수정 금지(플래너가 한다)",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git 쓰기 금지, passes 변경 금지"
+    ]
+  },
+  "done": [
+    "이달의 리시버 카드가 없고, 최근 청취 앨범이 lg에서 3열×2행(6장), 모바일에서 2열×3행으로 표시되며 최근 등록·구매 카드와 한 그리드에서 두 행에 걸쳐 높이가 맞는다",
+    "최근 청취 타일은 왼쪽에 마지막 청취일(오늘·어제·N일 전·M/D), 오른쪽에 N회 배지를 보여준다",
+    "최근 등록·구매 기기 타일은 왼쪽에 상대 날짜만 보여준다(구매일 없으면 줄 생략)",
+    "이달의 리시버 관련 상태·조회·미사용 import가 제거되고 Insights 집계 함수는 그대로다",
+    "npx tsc --noEmit, npm run lint, npm run build:check 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- DashboardContent.tsx: 하단 두 그리드를 하나(grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-6, mb-8 유지)로 합침. 순서: 최근 청취(lg:col-span-3 lg:row-span-2) / 최근 등록(lg:col-span-2) / 최근 구매 기기(lg:col-span-2). 이달의 리시버 section(로딩·빈 상태 포함) 삭제.\n- 최근 청취: monthlyListenAlbums.slice(0, 6), 그리드 grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3, flex-1 + content-between로 세로 균등 배치, 스켈레톤 6칸. 하단 줄 왼쪽 = formatRelativeDay(lastListenedAt) ?? '-', 오른쪽 N회 배지 유지.\n- 최근 등록: 왼쪽에 formatRelativeDay(created_at) ?? '-' (text-[11px] opacity-60), 배지 제거. 최근 구매 기기: 왼쪽에 formatRelativeDay(purchase_date) ?? '-', 배지 제거, 구매일 없으면 줄 생략 유지.\n- MonthlyListenAlbum에 lastListenedAt: string | null 추가. useDashboardBelowFold.ts buildMonthlyListenAlbums: album별 첫 row의 listened_at을 lastListenedAt으로, 반환 개수 7 -> 6. 쿼리·title 속성은 그대로.\n- 미사용 정리: monthlyReceivers/monthlyReceiversLoading 상태, loadMonthlyReceivers effect, import(buildReceiverListenRankings, GearListenHistoryRow, GearListenRankItem, GearSummary, formatListenHistoryOptionLabel), padMonthDay 함수, 이번 변경으로 불필요해진 lg:items-stretch 제거. albumListenStats.ts는 변경 없음. fetchAllRows·selectCountOptions·openHeadfiById 등은 다른 곳에서 사용돼 유지.\n건너뛴 항목: 없음. scope.out 해당 수정 없음.\n참고(보고만): 최근 청취 타일 title(툴팁)은 지시대로 현재 형태 유지. CONVENTIONS.md '대시보드 구성' 문구(하단 2열 ①②, 이달의 리시버)는 이제 실제와 다르므로 플래너가 갱신 필요.\n검증: npx tsc --noEmit 통과, npm run lint 오류·경고 없음, npm run build:check 통과.\ngit diff --stat (src): DashboardContent.tsx 190줄 변경(+-), useDashboardBelowFold.ts 3줄 변경; 합계 2 files, 16 insertions(+), 177 deletions(-)."
+}

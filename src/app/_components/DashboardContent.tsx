@@ -2,7 +2,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BarChart3, Headphones, Package, RefreshCw } from 'lucide-react';
@@ -86,6 +86,11 @@ type DashboardContentProps = {
 
 const recentAlbumGridClass = 'grid grid-cols-2 gap-4 sm:gap-6';
 const recentListenGridClass = 'grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3';
+const recentListenDividerRowsClass = 'lg:grid-rows-[auto_1fr_auto]';
+const recentListenDividerClass = 'hidden h-px self-center lg:col-span-full lg:block';
+const recentListenDividerStyle = {
+  background: 'linear-gradient(90deg, transparent, var(--border), transparent)',
+};
 const recentHeadfiGridClass = 'grid grid-cols-2 gap-4 sm:gap-6';
 const summaryCardClass = 'card-glass flex flex-col overflow-hidden p-4';
 const bottomListenCarouselClass =
@@ -637,14 +642,14 @@ export function DashboardContent({
                   <Link
                     key={cat}
                     href={`/headfi?category=${encodeURIComponent(cat)}&status=${encodeURIComponent('보유중')}`}
-                    className="flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] p-1.5 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--border))]"
+                    className="flex min-h-[2.75rem] min-w-0 flex-row items-center justify-start gap-2 rounded-xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] px-2.5 py-2 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--border))]"
                   >
                     <span className="shrink-0 [&_svg]:size-4" style={{ color: 'var(--foreground)', opacity: 0.7 }}>
                       {HEADFI_CATEGORY_ICON[cat] ?? <Package className="size-4" strokeWidth={1.5} />}
                     </span>
-                    <span className="shrink-0 text-xs font-bold tabular-nums leading-none">{count}</span>
-                    <span className="w-full shrink-0 truncate text-center text-[10px] leading-tight opacity-60">
-                      {cat}
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="shrink-0 text-sm font-bold tabular-nums leading-none">{count}</span>
+                      <span className="min-w-0 truncate text-[10px] leading-tight opacity-60">{cat}</span>
                     </span>
                   </Link>
                 ))}
@@ -688,26 +693,41 @@ export function DashboardContent({
             </Link>
           </div>
           {!belowFoldLoaded ? (
-            <div className={`min-h-0 flex-1 content-between ${recentListenGridClass}`} aria-hidden>
+            <div
+              className={`min-h-0 flex-1 content-between ${recentListenGridClass} ${recentListenDividerRowsClass}`}
+              aria-hidden
+            >
               {[0, 1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="tile-glass">
-                  <div
-                    className="mb-2 aspect-square animate-pulse rounded-xl"
-                    style={{ background: 'var(--badge-bg)' }}
-                  />
-                  <div className="h-[4.5rem]" />
-                </div>
+                <Fragment key={i}>
+                  {i === 3 ? (
+                    <div className={recentListenDividerClass} style={recentListenDividerStyle} />
+                  ) : null}
+                  <div className="tile-glass">
+                    <div
+                      className="mb-2 aspect-square animate-pulse rounded-xl"
+                      style={{ background: 'var(--badge-bg)' }}
+                    />
+                    <div className="h-[4.5rem]" />
+                  </div>
+                </Fragment>
               ))}
             </div>
           ) : monthlyListenAlbums.length === 0 ? (
             <p className="flex flex-1 items-center text-sm opacity-60">최근 청취 기록이 없습니다.</p>
           ) : (
-            <div className={`min-h-0 flex-1 content-between ${recentListenGridClass}`}>
-              {monthlyListenAlbums.slice(0, 6).map((row) => {
+            <div
+              className={`min-h-0 flex-1 content-between ${recentListenGridClass} ${
+                monthlyListenAlbums.length >= 6 ? recentListenDividerRowsClass : ''
+              }`}
+            >
+              {monthlyListenAlbums.slice(0, 6).map((row, index) => {
                 const label = row.album_name?.trim() || '앨범';
                 return (
+                  <Fragment key={row.id}>
+                  {index === 3 ? (
+                    <div className={recentListenDividerClass} style={recentListenDividerStyle} />
+                  ) : null}
                   <button
-                    key={row.id}
                     type="button"
                     onClick={() => void openAlbumById(row.id)}
                     className="tile-glass group min-w-0 w-full cursor-pointer text-left"
@@ -748,6 +768,7 @@ export function DashboardContent({
                       </span>
                     </div>
                   </button>
+                  </Fragment>
                 );
               })}
             </div>
