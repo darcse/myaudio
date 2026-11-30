@@ -25,12 +25,6 @@ stacks/tailwind.md, stacks/supabase.md, stacks/ai-api.md
 
 ---
 
-## 커밋 경로
-
-src scripts (docs, feature_list, TASK.json은 항상 포함)
-
----
-
 ## 폴더 구조
 
 ```
