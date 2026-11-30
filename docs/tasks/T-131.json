@@ -1,0 +1,37 @@
+{
+  "id": "T-131",
+  "feature_id": "UX-009",
+  "goal": "대시보드 첫 로딩을 가볍게 한다. 서버에서는 첫 화면(숫자 요약, 보유 기기, 이번 주 Hot, 오늘의 앨범)에 필요한 데이터만 가져오고, 화면 아래쪽 섹션(최근 청취 앨범, 최근 등록 앨범, 이달의 리시버, 최근 구매 기기)은 스크롤로 가까워질 때 클라이언트에서 불러온다. 화면과 기능은 그대로다.",
+  "context": "실행 에이전트: Cursor. 플래너: Claude Code. UX-008까지 대시보드 구성은 확정됐다. 이번에는 데이터를 가져오는 시점만 바꾸고 보이는 모습·동작은 바꾸지 않는다.\n\n현재 상태(플래너 확인):\n- src/app/page.tsx(서버, force-dynamic): Promise.all 8건(앨범 count, 보유 기기 count, 기기 카테고리 rows, 청취 기록 count, recentListenRes(album_listen_history를 album 조인, created_at desc, limit 80), recentAlbumsRes(album 최신 2건), recentHeadfiRes(headfi 구매일 최신 2건), weeklyHistoryRes) 후, 주간 앨범·오늘의 앨범 조회(Promise.all), 아티스트 프로필 조회가 이어진다. recentListenRes 결과로 monthlyListenAlbums(최대 7개, 앨범별 청취 횟수 집계)를 서버에서 가공한다.\n- 첫 화면에 필요한 것: 앨범·기기·청취 count(숫자 요약), 기기 카테고리 rows(보유 기기), weeklyHistory·weeklyAlbums·아티스트 프로필(이번 주 Hot), 오늘의 앨범. 아래쪽 섹션 전용: recentListenRes→monthlyListenAlbums(최근 청취 앨범), recentAlbumsRes(최근 등록 앨범), recentHeadfiRes(최근 구매 기기).\n- src/app/_components/DashboardContent.tsx: props로 monthlyListenAlbums, recentAlbums, recentHeadfi를 받는다(타입 MonthlyListenAlbum은 이 파일에서 export). 이달의 리시버는 마운트하자마자 useEffect(loadMonthlyReceivers)로 클라이언트에서 이번 달 청취 기록 전체와 headfi를 조회한다. 아래쪽 4개 섹션은 숫자 요약·상단 3열 그리드 아래의 `mb-8 ${bottomRowClass}` 두 줄에 있다. 새로고침 버튼(handleSummaryRefresh)은 router.refresh()를 호출한다.\n- 아래쪽 섹션 이미지(<img>)에는 loading 속성이 없다.\n\n요구사항:\n1) page.tsx에서 recentListenRes, recentAlbumsRes, recentHeadfiRes 조회와 monthlyListenAlbums 가공 코드를 제거한다. 이 때문에 쓰이지 않게 된 타입·함수·import도 정리한다. monthlyListens(청취 count)는 숫자 요약용이므로 유지. DashboardContent에 넘기던 monthlyListenAlbums, recentAlbums, recentHeadfi props를 제거한다.\n2) 새 훅 src/app/_components/useDashboardBelowFold.ts(named export useDashboardBelowFold(enabled: boolean, refreshKey: number))를 만든다. enabled가 true가 되면 제거한 세 조회를 createClient()(클라이언트 supabase)로 Promise.all 실행하고, 서버에서 하던 것과 같은 정렬·집계·slice(7) 가공을 그대로 옮긴다. refreshKey가 바뀌면(enabled일 때) 다시 가져온다. 반환값: monthlyListenAlbums, recentAlbums, recentHeadfi, loaded(boolean, 첫 응답 전 false). 오류는 빈 배열로 처리한다(토스트 없음). 언마운트·재요청 시 이전 응답을 무시하는 cancelled 가드를 둔다.\n3) DashboardContent.tsx: 아래쪽 섹션 첫 줄 바로 위에 sentinel div(ref)를 두고 IntersectionObserver(rootMargin '400px 0px')가 처음 교차하면 belowFoldReady를 true로 하고 observer를 해제한다. IntersectionObserver가 없는 환경이면 즉시 true. 훅은 useDashboardBelowFold(belowFoldReady, refreshKey)로 호출한다. 새로고침 버튼 핸들러는 기존 router.refresh()에 더해 refreshKey를 증가시킨다(summaryRefreshing 동작 유지).\n4) 이달의 리시버: loadMonthlyReceivers effect가 belowFoldReady가 true일 때만 실행되도록 조건과 의존성을 추가한다(로직·표시는 그대로, 기존 스피너 로딩 표시 유지).\n5) 로딩 자리표시: 훅의 loaded가 false인 동안 최근 청취 앨범·최근 등록 앨범·최근 구매 기기 섹션은 기존 레이아웃과 같은 그리드/높이의 자리표시(var(--badge-bg) 배경의 정사각 블록, animate-pulse)를 보여 레이아웃이 크게 튀지 않게 한다. loaded가 된 뒤에는 기존처럼 목록 또는 빈 상태 문구('최근 청취 기록이 없습니다', '등록된 앨범이 없습니다.', '구매한 기기가 없습니다.')를 보여준다. 빈 상태 문구가 로딩 중에 잘못 먼저 나오지 않아야 한다.\n6) 이미지 지연 로딩: 아래쪽 섹션의 <img>(DashboardMonthlyListenCarousel의 표지, 최근 등록 앨범, 이달의 리시버, 최근 구매 기기)에 loading='lazy' decoding='async'를 추가한다. 첫 화면 이미지(오늘의 앨범, 이번 주 Hot, 보유 기기)는 건드리지 않는다.\n7) 마운트 시 실행되는 다른 effect(예: isAuthenticated일 때 보유 헤드폰 목록을 가져오는 effect 등)가 첫 화면과 무관한 모달·폼 전용 조회라면 변경하지 말고 result에 목록과 개선 제안만 쓴다.\n8) 지시와 다르게 판단한 부분은 result 앞부분에 쓴다.",
+  "scope": {
+    "in": [
+      "src/app/page.tsx 아래쪽 섹션용 조회·가공 제거",
+      "src/app/_components/useDashboardBelowFold.ts 신규",
+      "src/app/_components/DashboardContent.tsx sentinel·훅 연결·자리표시·이달의 리시버 조건",
+      "src/app/_components/DashboardMonthlyListenCarousel.tsx img 지연 로딩 속성"
+    ],
+    "out": [
+      "섹션의 내용·순서·링크·클릭 동작·문구 변경 금지(자리표시 추가 제외)",
+      "첫 화면 데이터(숫자 요약, 보유 기기, 이번 주 Hot, 오늘의 앨범) 조회·표시 변경 금지",
+      "DB·스키마·API·RLS 변경 금지, 새 의존성 금지",
+      "색 토큰·globals.css 변경 금지",
+      "마운트 시 실행되는 다른 effect 변경 금지(보고만)",
+      "주석 추가 금지, 전체 파일 재작성 금지, 최소 수정",
+      "git 쓰기 금지(커밋·푸시는 플래너가 한다)",
+      "npm run dev 실행·서버 종료 금지, npm run build 금지",
+      "passes 변경 금지"
+    ]
+  },
+  "done": [
+    "page.tsx의 첫 Promise.all이 5건(앨범 count, 보유 기기 count, 기기 카테고리 rows, 청취 count, weeklyHistory)으로 줄고 recentListen·recentAlbums·recentHeadfi 조회가 없다(git diff로 확인)",
+    "useDashboardBelowFold가 서버에서 하던 가공(정렬, 앨범별 청취 횟수 집계, 최대 7개)을 동일하게 수행한다",
+    "아래쪽 섹션과 이달의 리시버 조회는 sentinel이 가까워지기 전에는 실행되지 않는다(코드로 확인)",
+    "로딩 중에는 자리표시가 보이고 빈 상태 문구가 먼저 나오지 않으며, 로딩 후 화면 내용은 이전과 같다",
+    "새로고침 버튼이 아래쪽 섹션 데이터도 다시 가져온다",
+    "아래쪽 섹션 img에 loading='lazy', 첫 화면 img는 변경 없음",
+    "마운트 시 실행되는 다른 effect 점검 결과가 result에 있다",
+    "npx tsc --noEmit, npm run lint, npm run build:check 통과"
+  ],
+  "status": "done",
+  "result": "[지시와 다르게 판단한 부분]\n- 없음. 다만 이달의 리시버는 기존에도 router.refresh() 시 재조회되지 않았으므로(마운트 1회 effect) 요구사항 4)대로 belowFoldReady 조건만 추가하고 refreshKey 재조회는 붙이지 않았다(done '새로고침이 아래쪽 섹션 데이터도 다시 가져온다'는 훅이 담당하는 세 섹션 기준으로 충족, 리시버 갱신 동작은 기존과 동일).\n- 새로고침 시 훅은 refreshKey 변경 때 loaded를 false로 되돌리지 않고 이전 목록을 유지한 채 새 응답으로 교체한다(자리표시가 다시 깜박이지 않게 함).\n\n[변경 요약]\n- src/app/page.tsx: recentListenRes/recentAlbumsRes/recentHeadfiRes 조회, monthlyListenAlbums 가공, MonthlyListenJoinRow 타입, resolveJoinedAlbum 함수 제거. 첫 Promise.all 5건(앨범 count, 보유 기기 count, 기기 카테고리 rows, 청취 count, weeklyHistory). DashboardContent로 넘기던 monthlyListenAlbums/recentAlbums/recentHeadfi props 제거. Album/Headfi import는 다른 곳에서 계속 사용해 유지.\n- src/app/_components/useDashboardBelowFold.ts(신규): useDashboardBelowFold(enabled, refreshKey). enabled일 때 createClient()로 세 조회를 Promise.all 실행, 서버에서 하던 정렬(created_at 내림차순, 동률 album_id 내림차순)·앨범별 청취 횟수 집계·slice 대신 7개 제한 로직을 그대로 이전. 오류는 빈 배열 처리(토스트 없음), cancelled 가드 포함. 반환: monthlyListenAlbums, recentAlbums, recentHeadfi, loaded.\n- src/app/_components/DashboardContent.tsx: props에서 세 항목 제거, 훅 연결, 아래쪽 첫 줄 위 sentinel div + IntersectionObserver(rootMargin '400px 0px', 최초 교차 시 belowFoldReady=true 후 해제, 미지원 환경은 즉시 true). 새로고침 핸들러에 setRefreshKey 증가 추가. loadMonthlyReceivers effect를 belowFoldReady 조건·의존성으로 변경(스피너 로딩 표시 유지). loaded가 false인 동안 세 섹션에 var(--badge-bg) 정사각 animate-pulse 자리표시(같은 그리드 클래스 사용), loaded 후 기존 목록/빈 상태 문구. 최근 등록 앨범·이달의 리시버·최근 구매 기기 img에 loading=\"lazy\" decoding=\"async\".\n- src/app/_components/DashboardMonthlyListenCarousel.tsx: 표지 img에 loading=\"lazy\" decoding=\"async\".\n- 첫 화면 img(오늘의 앨범, 이번 주 Hot, 보유 기기)는 변경 없음.\n\n[마운트 시 실행되는 다른 effect 점검 (변경하지 않음, 보고만)]\n- DashboardContent: isAuthenticated일 때 보유 헤드폰/이어폰/기타 목록 조회 effect(headfi select, 앨범 수정 폼 AlbumForm·HeadfiForm 전용 headfiOwnedHeadphones/wirelessMatchingList). 첫 화면과 무관한 폼 전용 조회.\n- DashboardContent: useHeadfiComboOptions → useHeadfiComboData가 isAuthenticated일 때 headfi_combos와 headfi를 마운트 시 조회(HeadfiForm comboOptions, 기기 상세 getPairingComboLabel 전용). 첫 화면과 무관.\n- DashboardContent의 나머지 effect(viewingHeadfi/viewingAlbum 기반 조회, useHeadfiDacAmpMapLazyAnalysis)는 모달이 열릴 때만 동작해 마운트 시 네트워크 호출 없음.\n- DashboardTodayAlbum: 마운트 시 effect 2개(album-headphone-recommend fetch 가능성, headfi 조회). 오늘의 앨범 첫 화면 섹션 소속이라 건드리지 않음.\n- 개선 제안: 위 두 폼 전용 조회(보유 기기 목록, 콤보 목록)는 편집 모달을 처음 여는 시점에 지연 조회하거나 belowFoldReady/첫 사용 시점 이후로 미루면 로그인 상태 첫 로딩 요청을 줄일 수 있다. 별도 작업으로 제안.\n\n[건너뛴 항목]\n- 없음.\n\n[검증]\n- npx tsc --noEmit: 통과(오류 0)\n- npm run lint: 통과(경고·오류 없음)\n- npm run build:check: 통과\n- 브라우저 동작은 확인하지 않음(지시상 별도 에이전트 담당)\n\n[git diff --stat]\n- TASK.json | 2 +-(작업 시작 시 status 변경분 포함)\n- src/app/_components/DashboardContent.tsx | 85 ++++++++++++++++++---\n- src/app/_components/DashboardMonthlyListenCarousel.tsx | 8 +-\n- src/app/page.tsx | 89 ------\n- src/app/_components/useDashboardBelowFold.ts 신규(미추적)\n- 합계(추적 파일 기준) 82 insertions, 102 deletions\n"
+}
