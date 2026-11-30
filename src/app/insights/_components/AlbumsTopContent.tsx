@@ -191,7 +191,7 @@ function AlbumRankCard({
           </div>
         ) : null}
       </div>
-      <div className={`min-w-0 ${isPodium ? 'space-y-2' : 'space-y-1.5'}`}>
+      <div className={`min-w-0 ${isPodium ? 'space-y-2.5' : 'space-y-2'}`}>
         <p
           className={`font-bold leading-tight ${isPodium ? 'line-clamp-2 text-base' : 'truncate text-sm'}`}
         >
@@ -211,6 +211,7 @@ function AlbumRankCard({
         ) : (
           <p className="truncate text-xs opacity-60">-</p>
         )}
+        <div className="h-px w-full" style={{ background: 'var(--border)' }} aria-hidden />
         {isPodium ? (
           <>
           <div className="flex min-w-0 flex-wrap items-center gap-1">

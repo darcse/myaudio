@@ -628,7 +628,8 @@ export function DashboardContent({
             </Link>
             <Link
               href={ownedHeadfiListHref}
-              className="shrink-0 rounded-full bg-blue-500/10 px-3 py-1 text-sm font-bold text-blue-500 tabular-nums transition-opacity hover:opacity-90"
+              className="shrink-0 rounded-full px-3 py-1 text-sm font-bold tabular-nums transition-opacity hover:opacity-90"
+              style={{ background: 'var(--badge-bg)', color: 'var(--accent)' }}
             >
               {ownedHeadfiTotal}대
             </Link>
