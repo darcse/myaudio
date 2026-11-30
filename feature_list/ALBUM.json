@@ -954,6 +954,6 @@
           "엣지 케이스: Favorite이 하나도 없으면 'Favorite 아티스트가 없습니다.'가 보인다",
           "엣지 케이스: 작곡가 뷰에서는 버튼이 보이지 않는다"
         ],
-        "passes": false
+        "passes": true
       }
     ]
