@@ -111,13 +111,13 @@ function ScoreRing({ score }: { score: number }) {
   const percent = Math.min(100, Math.max(0, score));
   return (
     <div
-      className="flex size-[52px] shrink-0 items-center justify-center rounded-full"
+      className="flex size-[46px] shrink-0 items-center justify-center rounded-full"
       style={{
         background: `conic-gradient(var(--accent) ${percent}%, var(--badge-bg) 0)`,
       }}
     >
       <div
-        className="flex size-[42px] items-center justify-center rounded-full text-sm font-bold tabular-nums"
+        className="flex size-[36px] items-center justify-center rounded-full text-xs font-bold tabular-nums"
         style={{ background: 'var(--card-bg)' }}
       >
         {score}
@@ -159,7 +159,9 @@ function AlbumRankCard({
       tabIndex={0}
       onClick={() => onAlbumClick(album)}
       onKeyDown={handleKeyDown}
-      className="hof-rise mx-auto flex w-full min-w-0 max-w-sm cursor-pointer flex-col gap-4 rounded-xl border p-4 transition-opacity hover:opacity-90 sm:max-w-none"
+      className={`hof-rise flex w-full min-w-0 cursor-pointer flex-col rounded-xl border transition-opacity hover:opacity-90 ${
+        isPodium ? 'mx-auto max-w-sm gap-4 p-4 sm:max-w-none' : 'gap-3 p-3'
+      }`}
       style={{
         borderColor: 'var(--border)',
         background: 'var(--card-bg)',
@@ -183,12 +185,18 @@ function AlbumRankCard({
             No Cover
           </div>
         )}
-        <div className="absolute left-2 top-2 z-10">
-          <RankBadge rank={item.rank} />
-        </div>
+        {isPodium ? (
+          <div className="absolute left-2 top-2 z-10">
+            <RankBadge rank={item.rank} />
+          </div>
+        ) : null}
       </div>
-      <div className="min-w-0 space-y-2">
-        <p className="line-clamp-2 text-base font-bold leading-tight">{album.album_name}</p>
+      <div className={`min-w-0 ${isPodium ? 'space-y-2' : 'space-y-1.5'}`}>
+        <p
+          className={`line-clamp-2 font-bold leading-tight ${isPodium ? 'text-base' : 'text-sm'}`}
+        >
+          {album.album_name}
+        </p>
         {artistName ? (
           <button
             type="button"
@@ -211,19 +219,21 @@ function AlbumRankCard({
           ) : null}
           {genre1 ? (
             <span
-              className="rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide"
+              className="max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide"
               style={GENRE1_CHIP_STYLE}
             >
               {genre1.toUpperCase()}
             </span>
           ) : null}
           {genre2 ? (
-            <span className="rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide badge-apple">
+            <span className="max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide badge-apple">
               {genre2}
             </span>
           ) : null}
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-3 pt-1">
+        <div
+          className={`flex min-w-0 items-center pt-1 ${isPodium ? 'flex-wrap gap-3' : 'flex-nowrap gap-2'}`}
+        >
           {isPodium ? (
             <span className="text-4xl font-bold leading-none tabular-nums">
               {item.score}
@@ -509,7 +519,7 @@ export function AlbumsTopContent() {
                 <span className="text-xs tracking-[0.3em] opacity-60">4 – 15</span>
                 <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
               </div>
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 {ranking.slice(3).map((item, index) => (
                   <AlbumRankCard
                     key={item.album.id}
