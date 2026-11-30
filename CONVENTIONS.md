@@ -121,7 +121,7 @@ mylibrary / mybooks와 동일한 Supabase 인스턴스를 공유한다.
 | 테이블 | 용도 |
 |--------|------|
 | `album` | 음악 앨범 컬렉션 (`genre1`, `genre2`, `mood_name`, `mood_manually_set`, `artist_type`, 작곡가 4종 `composer` / `composer_country` / `composer_era` / `composer_wiki_url`, 재생 연결 `youtube_playlist_id` / `youtube_tracks` / `apple_music_url` 포함) |
-| `artists` | 아티스트 프로필 (`artist_name` UNIQUE, 보조이름 `name_alt`, 바이오, 프로필 이미지, 외부 링크). 아티스트 목록 자체는 `album.artist` 문자열로 묶고, 프로필 행은 상세 진입 시 생성 |
+| `artists` | 아티스트 프로필 (`artist_name` UNIQUE, Favorite 여부 `is_favorite`(boolean, 기본 false), 보조이름 `name_alt`, 바이오, 프로필 이미지, 외부 링크). 아티스트 목록 자체는 `album.artist` 문자열로 묶고, 프로필 행은 상세 진입 시 생성 |
 | `headfi` | 헤드파이 기기 컬렉션 (보유 상태 `status2`, 청음 평가, AI 분석, 외부 리뷰 요약, 포지션 좌표 포함) |
 | `headfi_accessories` | 독립 액세서리 (id uuid, 카테고리·이름·가격·구매일, `status`: `owned` / `released` / `transferred`) |
 | `headfi_accessory_links` | 기기 ↔ 액세서리 연결 (N:M). `headfi_id` int FK, `accessory_id` uuid FK, 둘 다 ON DELETE CASCADE, UNIQUE(headfi_id, accessory_id), user_id 기반 RLS |
@@ -200,6 +200,13 @@ mylibrary / mybooks와 동일한 Supabase 인스턴스를 공유한다.
 - 최상단 랜덤 추천 버튼은 모달만 연다. 자동 추첨하지 않는다.
 - 기간(기본: 기간 전체)과 태그(기본: 전체)를 선택하고 "추천 받기"로 추첨한다. "다시 추천"으로 같은 조건에서 재추첨한다.
 
+### 취향 점수
+
+- 점수 = 기본 60 + 규칙 점수(최대 40, 반올림 없음), 만점 100. 외부 평가·AI 점수는 쓰지 않는다(ALBUM-055 폐기, `album.score_critic*` 컬럼은 미사용).
+- 규칙 점수: All Time +20 / 청취 횟수 3~9회 +1·10~24회 +3·25~49회 +5·50회 이상 +7 / 재방문 개월 수(청취 기록이 있는 서로 다른 달) 2개월 +1·4개월 이상 +2 / 실물 소장 1종 +1·2종 이상 +3 / 아티스트 호감(같은 아티스트의 본인 제외 All Time 앨범 수) 1장 +1·2~3장 +2·4장 이상 +3 / Favorite 아티스트 +5.
+- 상수와 순수 계산 함수는 `src/lib/albumTasteScore.ts`, 입력 조달은 `src/hooks/useAlbumTasteScore.ts`가 맡는다. 앨범 상세 모달 정보 탭 상단과 메인 오늘의 앨범에 표시한다.
+- 플레이리스트·Compilation·Live·베스트/스페셜 앨범과 비로그인 상태에서는 점수를 표시하지 않는다.
+
 ### 앨범 등록/수정 폼 순서
 
 - 앨범명은 한 줄 전체 폭이다.
@@ -228,6 +235,7 @@ mylibrary / mybooks와 동일한 Supabase 인스턴스를 공유한다.
 - `/artists` 딥링크 진입점: 앨범 상세 모달의 아티스트명·작곡가명, Insights 아티스트 모달(`ArtistDetailModal`)의 아티스트명
 - 이름 변경·병합 시 `album.artist`와 `album.composer`를 함께 갱신한다. 이름 저장 후에는 URL을 새 이름으로 `replace`한다.
 - 작곡가 뷰의 바이오는 작곡가 기준으로 생성한다.
+- 아티스트 상세의 이름 앞 하트 토글로 Favorite를 체크·해제한다(`artists.is_favorite`, 작곡가 뷰 제외). Favorite 아티스트의 앨범(`album.artist` 정확 일치)은 취향 점수 +5를 받는다.
 
 ---
 
