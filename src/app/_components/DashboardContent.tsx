@@ -334,7 +334,7 @@ export function DashboardContent({
     return () => {
       cancelled = true;
     };
-  }, [belowFoldReady]);
+  }, [belowFoldReady, refreshKey]);
 
   useEffect(() => {
     if (!viewingHeadfi?.id) {
