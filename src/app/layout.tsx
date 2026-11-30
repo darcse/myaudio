@@ -38,7 +38,7 @@ export default function RootLayout({
         />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var m=localStorage.getItem('theme-mode');var r=document.documentElement;r.classList.remove('theme-light','theme-dark');if(m==='light')r.classList.add('theme-light');else if(m==='dark')r.classList.add('theme-dark');if(localStorage.getItem('palette-mode')==='indigo')r.dataset.palette='indigo';}catch(e){}})();`,
+            __html: `(function(){try{var m=localStorage.getItem('theme-mode');var r=document.documentElement;r.classList.remove('theme-light','theme-dark');if(m==='light')r.classList.add('theme-light');else if(m==='dark')r.classList.add('theme-dark');var p=localStorage.getItem('palette-mode');var i=p==='indigo';if(p!=='wine'&&!i){var f=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).split('-');i=Math.floor(Date.UTC(+f[0],+f[1]-1,+f[2])/86400000)%2===1;}if(i)r.dataset.palette='indigo';}catch(e){}})();`,
           }}
         />
         <link rel="manifest" href="/manifest.json" />

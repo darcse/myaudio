@@ -30,20 +30,37 @@ export function nextThemeMode(current: ThemeMode): ThemeMode {
   return CYCLE[(index + 1) % CYCLE.length];
 }
 
-export type PaletteMode = 'wine' | 'indigo';
+export type PaletteMode = 'auto' | 'wine' | 'indigo';
+export type ResolvedPalette = 'wine' | 'indigo';
 
 const PALETTE_STORAGE_KEY = 'palette-mode';
+const PALETTE_CYCLE: PaletteMode[] = ['auto', 'wine', 'indigo'];
 
 export function getStoredPaletteMode(): PaletteMode {
-  if (typeof window === 'undefined') return 'wine';
+  if (typeof window === 'undefined') return 'auto';
   const stored = window.localStorage.getItem(PALETTE_STORAGE_KEY);
-  return stored === 'indigo' ? 'indigo' : 'wine';
+  return stored === 'wine' || stored === 'indigo' ? stored : 'auto';
+}
+
+export function resolvePalette(mode: PaletteMode, now: Date = new Date()): ResolvedPalette {
+  if (mode !== 'auto') return mode;
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+    .format(now)
+    .split('-')
+    .map(Number);
+  const dayNumber = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  return dayNumber % 2 === 1 ? 'indigo' : 'wine';
 }
 
 export function applyPalette(mode: PaletteMode) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  if (mode === 'indigo') root.dataset.palette = 'indigo';
+  if (resolvePalette(mode) === 'indigo') root.dataset.palette = 'indigo';
   else delete root.dataset.palette;
   window.dispatchEvent(new Event('palette-mode-change'));
 }
@@ -55,5 +72,6 @@ export function persistPaletteMode(mode: PaletteMode) {
 }
 
 export function nextPaletteMode(current: PaletteMode): PaletteMode {
-  return current === 'wine' ? 'indigo' : 'wine';
+  const index = PALETTE_CYCLE.indexOf(current);
+  return PALETTE_CYCLE[(index + 1) % PALETTE_CYCLE.length];
 }
