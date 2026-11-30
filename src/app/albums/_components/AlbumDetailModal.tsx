@@ -99,6 +99,7 @@ export function AlbumDetailModal({
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<DetailTab>('info');
   const [listenHistoryCount, setListenHistoryCount] = useState(0);
+  const [listenHistoryMonths, setListenHistoryMonths] = useState(0);
   const [listenHistoryLoaded, setListenHistoryLoaded] = useState(false);
   const [hasLyricsTracks, setHasLyricsTracks] = useState(false);
   const [lyricsTracksForMatch, setLyricsTracksForMatch] = useState<LyricsTrackForMatch[]>([]);
@@ -114,6 +115,7 @@ export function AlbumDetailModal({
   useEffect(() => {
     setActiveTab('info');
     setListenHistoryCount(0);
+    setListenHistoryMonths(0);
     setListenHistoryLoaded(false);
     setHasLyricsTracks(false);
     setLyricsTracksForMatch([]);
@@ -351,7 +353,7 @@ export function AlbumDetailModal({
                     <AlbumTasteScoreSection
                       viewingItem={viewingItem}
                       listenCount={listenHistoryCount}
-                      onAlbumPatch={onAlbumPatch}
+                      revisitMonths={listenHistoryMonths}
                     />
                   ) : null}
                   <AlbumInfoSection
@@ -398,6 +400,7 @@ export function AlbumDetailModal({
                     variant="tab"
                     onHeadfiClick={onHeadfiClick}
                     onHistoryCountChange={setListenHistoryCount}
+                    onHistoryMonthsChange={setListenHistoryMonths}
                     onHistoryLoaded={handleListenHistoryLoaded}
                   />
                 </div>

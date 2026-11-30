@@ -1,9 +1,17 @@
+export const TASTE_SCORE_MAX = 35;
+
 export const TASTE_SCORE_ALL_TIME_POINTS = 20;
 
 export const TASTE_SCORE_LISTEN_TIERS: readonly { min: number; points: number }[] = [
   { min: 50, points: 7 },
   { min: 25, points: 5 },
   { min: 10, points: 3 },
+  { min: 3, points: 1 },
+];
+
+export const TASTE_SCORE_REVISIT_TIERS: readonly { min: number; points: number }[] = [
+  { min: 4, points: 2 },
+  { min: 2, points: 1 },
 ];
 
 export const TASTE_SCORE_OWNED_TIERS: readonly { min: number; points: number }[] = [
@@ -11,10 +19,11 @@ export const TASTE_SCORE_OWNED_TIERS: readonly { min: number; points: number }[]
   { min: 1, points: 1 },
 ];
 
-export const TASTE_SCORE_RULE_MAX = 30;
-export const TASTE_SCORE_CRITIC_MAX = 10;
-export const TASTE_SCORE_CRITIC_NEUTRAL = 5;
-export const TASTE_SCORE_TOTAL_MAX = TASTE_SCORE_RULE_MAX + TASTE_SCORE_CRITIC_MAX;
+export const TASTE_SCORE_ARTIST_TIERS: readonly { min: number; points: number }[] = [
+  { min: 4, points: 3 },
+  { min: 2, points: 2 },
+  { min: 1, points: 1 },
+];
 
 export const TASTE_SCORE_EXCLUDED_ALBUM_TYPES: readonly string[] = [
   '플레이리스트',
@@ -23,25 +32,46 @@ export const TASTE_SCORE_EXCLUDED_ALBUM_TYPES: readonly string[] = [
   '베스트/스페셜',
 ];
 
+export type AlbumTasteScoreItemKey = 'allTime' | 'listen' | 'revisit' | 'owned' | 'artist';
+
+export interface AlbumTasteScoreItem {
+  key: AlbumTasteScoreItemKey;
+  label: string;
+  points: number;
+}
+
 export interface AlbumTasteScoreInput {
   hasAllTime: boolean;
   listenCount: number;
+  revisitMonths: number;
+  artistAllTimeCount: number;
   ownsCd?: boolean | null;
   ownsLp?: boolean | null;
   ownsCassette?: boolean | null;
-  scoreCritic?: number | null;
 }
 
 export interface AlbumTasteScore {
-  rule: number;
-  critic: number;
-  criticIsNeutral: boolean;
+  items: AlbumTasteScoreItem[];
+  sum: number;
   total: number;
 }
 
 export function isTasteScoreExcludedAlbumType(albumType: string | null | undefined): boolean {
   const type = albumType?.trim();
   return !!type && TASTE_SCORE_EXCLUDED_ALBUM_TYPES.includes(type);
+}
+
+export function countListenMonths(listenedAtDates: readonly (string | null | undefined)[]): number {
+  const months = new Set<string>();
+  for (const date of listenedAtDates) {
+    const month = date?.trim().slice(0, 7);
+    if (month) months.add(month);
+  }
+  return months.size;
+}
+
+function safeCount(value: number): number {
+  return Number.isFinite(value) ? Math.max(0, value) : 0;
 }
 
 function pointsForTier(
@@ -52,22 +82,29 @@ function pointsForTier(
 }
 
 export function calcAlbumTasteScore(input: AlbumTasteScoreInput): AlbumTasteScore {
-  const listenCount = Number.isFinite(input.listenCount) ? Math.max(0, input.listenCount) : 0;
   const ownedCount = [input.ownsCd, input.ownsLp, input.ownsCassette].filter(Boolean).length;
-  const rule = Math.min(
-    TASTE_SCORE_RULE_MAX,
-    (input.hasAllTime ? TASTE_SCORE_ALL_TIME_POINTS : 0) +
-      pointsForTier(listenCount, TASTE_SCORE_LISTEN_TIERS) +
-      pointsForTier(ownedCount, TASTE_SCORE_OWNED_TIERS),
+  const items: AlbumTasteScoreItem[] = [
+    { key: 'allTime', label: 'All Time', points: input.hasAllTime ? TASTE_SCORE_ALL_TIME_POINTS : 0 },
+    {
+      key: 'listen',
+      label: '청취',
+      points: pointsForTier(safeCount(input.listenCount), TASTE_SCORE_LISTEN_TIERS),
+    },
+    {
+      key: 'revisit',
+      label: '재방문',
+      points: pointsForTier(safeCount(input.revisitMonths), TASTE_SCORE_REVISIT_TIERS),
+    },
+    { key: 'owned', label: '소장', points: pointsForTier(ownedCount, TASTE_SCORE_OWNED_TIERS) },
+    {
+      key: 'artist',
+      label: '아티스트',
+      points: pointsForTier(safeCount(input.artistAllTimeCount), TASTE_SCORE_ARTIST_TIERS),
+    },
+  ];
+  const sum = Math.min(
+    TASTE_SCORE_MAX,
+    items.reduce((acc, item) => acc + item.points, 0),
   );
-  const criticIsNeutral = input.scoreCritic == null || !Number.isFinite(input.scoreCritic);
-  const critic = criticIsNeutral
-    ? TASTE_SCORE_CRITIC_NEUTRAL
-    : Math.min(TASTE_SCORE_CRITIC_MAX, Math.max(0, input.scoreCritic as number));
-  return {
-    rule,
-    critic,
-    criticIsNeutral,
-    total: Math.round(((rule + critic) / TASTE_SCORE_TOTAL_MAX) * 100),
-  };
+  return { items, sum, total: Math.round((sum / TASTE_SCORE_MAX) * 100) };
 }

@@ -6,7 +6,12 @@ import { Headphones } from 'lucide-react';
 import type { Album } from '@/app/albums/types';
 import { albumHasAllTimeYear } from '@/app/albums/utils';
 import { normalizeDominantColors } from '@/lib/albumCoverColors';
-import { calcAlbumTasteScore, isTasteScoreExcludedAlbumType } from '@/lib/albumTasteScore';
+import {
+  calcAlbumTasteScore,
+  countListenMonths,
+  isTasteScoreExcludedAlbumType,
+} from '@/lib/albumTasteScore';
+import { fetchArtistAllTimeCount } from '@/lib/albumTasteScoreInputs';
 import { createClient } from '@/lib/supabase/client';
 
 export type TodayAlbum = Pick<
@@ -26,7 +31,6 @@ export type TodayAlbum = Pick<
   | 'manual_recommended_headphone_ids'
   | 'ai_recommended_headphone_ids'
   | 'dominant_colors'
-  | 'score_critic'
 >;
 
 interface RecommendedReceiver {
@@ -49,7 +53,12 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
   const [generated, setGenerated] = useState<{ albumId: number; ids: number[] } | null>(null);
   const [generating, setGenerating] = useState(false);
   const [fetched, setFetched] = useState<{ key: string; items: RecommendedReceiver[] } | null>(null);
-  const [listenCount, setListenCount] = useState<{ albumId: number; count: number } | null>(null);
+  const [listenStats, setListenStats] = useState<{
+    albumId: number;
+    count: number;
+    months: number;
+  } | null>(null);
+  const [artistAllTime, setArtistAllTime] = useState<{ albumId: number; count: number } | null>(null);
   const attemptedAlbumIdRef = useRef<number | null>(null);
   const generatedIds = generated && generated.albumId === albumId ? generated.ids : [];
   const receiverIds = registeredIds.length > 0 ? registeredIds : generatedIds;
@@ -92,18 +101,39 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
     let cancelled = false;
     void (async () => {
       try {
-        const { count, error } = await createClient()
+        const { data, error } = await createClient()
           .from('album_listen_history')
-          .select('id', { count: 'exact', head: true })
+          .select('listened_at')
           .eq('album_id', albumId);
-        if (cancelled || error || count == null) return;
-        setListenCount({ albumId, count });
+        if (cancelled || error || !data) return;
+        setListenStats({
+          albumId,
+          count: data.length,
+          months: countListenMonths(data.map((row) => row.listened_at as string | null)),
+        });
       } catch {}
     })();
     return () => {
       cancelled = true;
     };
   }, [albumId, canGenerate]);
+
+  const artistName = album?.artist ?? null;
+
+  useEffect(() => {
+    if (albumId == null || !canGenerate) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const count = await fetchArtistAllTimeCount({ id: albumId, artist: artistName });
+        if (cancelled || count == null) return;
+        setArtistAllTime({ albumId, count });
+      } catch {}
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [albumId, artistName, canGenerate]);
 
   useEffect(() => {
     if (!receiverKey) return;
@@ -150,14 +180,16 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
   const tasteScore =
     !isTasteScoreExcludedAlbumType(album.album_type) &&
     canGenerate &&
-    listenCount?.albumId === album.id
+    listenStats?.albumId === album.id &&
+    artistAllTime?.albumId === album.id
       ? calcAlbumTasteScore({
           hasAllTime: albumHasAllTimeYear(album.year),
-          listenCount: listenCount.count,
+          listenCount: listenStats.count,
+          revisitMonths: listenStats.months,
+          artistAllTimeCount: artistAllTime.count,
           ownsCd: album.owns_cd,
           ownsLp: album.owns_lp,
           ownsCassette: album.owns_cassette,
-          scoreCritic: album.score_critic,
         })
       : null;
 

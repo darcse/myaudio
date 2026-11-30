@@ -1,11 +1,5 @@
 import { isClassicGenre } from '@/app/albums/utils';
-import { buildCriticScoreSaved, type AlbumCriticScoreSaved } from '@/lib/albumCriticScore';
-import { isTasteScoreExcludedAlbumType } from '@/lib/albumTasteScore';
-import {
-  fetchAlbumCriticRatings,
-  generateAlbumIntroAndTags,
-  pickAlbumMoodGroupName,
-} from '@/lib/gemini';
+import { generateAlbumIntroAndTags, pickAlbumMoodGroupName } from '@/lib/gemini';
 import { moveAlbumBetweenMoodGroups } from '@/lib/albumMoodMembership';
 import { createClient } from '@/lib/supabase/server';
 
@@ -185,72 +179,7 @@ export async function setAlbumMoodManually(
   return { ok: true, mood_name: trimmed };
 }
 
-export async function runAlbumCriticScore(
-  albumId: number,
-): Promise<
-  { ok: true; skipped: true } | ({ ok: true; skipped?: false } & AlbumCriticScoreSaved) | { ok: false; error: string }
-> {
-  const supabase = await createClient();
-  const { data: album, error: albumError } = await supabase
-    .from('album')
-    .select('id, artist, album_name, album_type, release_date')
-    .eq('id', albumId)
-    .single();
-  if (albumError || !album) {
-    return { ok: false, error: 'Album not found' };
-  }
-
-  if (isTasteScoreExcludedAlbumType(album.album_type)) {
-    return { ok: true, skipped: true };
-  }
-
-  const fetched = await fetchAlbumCriticRatings(album);
-  if (!fetched.ok) {
-    return {
-      ok: false,
-      error: fetched.reason === 'no_grounding' ? 'No search grounding' : 'Generation failed',
-    };
-  }
-
-  const saved = buildCriticScoreSaved(fetched.sources, fetched.model, fetched.grounding);
-
-  const { error: updateError } = await supabase.from('album').update(saved).eq('id', albumId);
-  if (updateError) {
-    return { ok: false, error: 'Update failed' };
-  }
-
-  return { ok: true, ...saved };
-}
-
-async function runNewAlbumCriticScore(albumId: number): Promise<void> {
-  try {
-    const result = await runAlbumCriticScore(albumId);
-    if (!result.ok) {
-      console.error('[album-enrichment]', { step: 'critic_failed', albumId, error: result.error });
-      return;
-    }
-    console.log('[album-enrichment]', {
-      step: 'critic_ok',
-      albumId,
-      skipped: result.skipped === true,
-    });
-  } catch (error) {
-    const err = error as { message?: string };
-    console.error('[album-enrichment]', {
-      step: 'critic_failed',
-      albumId,
-      error: (typeof err.message === 'string' && err.message ? err.message : String(error))
-        .replace(/\s+/g, ' ')
-        .slice(0, 300),
-    });
-  }
-}
-
 export async function runNewAlbumEnrichment(albumId: number): Promise<void> {
-  await Promise.all([runNewAlbumIntroAndMood(albumId), runNewAlbumCriticScore(albumId)]);
-}
-
-async function runNewAlbumIntroAndMood(albumId: number): Promise<void> {
   const started = Date.now();
   console.log('[album-enrichment]', { step: 'start', albumId });
 

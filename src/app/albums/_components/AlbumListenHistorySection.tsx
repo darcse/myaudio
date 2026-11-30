@@ -5,6 +5,7 @@ import { ChevronDown, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { invalidateCatalogLibraryCache } from '@/lib/catalogLibraryCache';
+import { countListenMonths } from '@/lib/albumTasteScore';
 import { createListenCapturedAt, fetchListenWeatherContext, LISTEN_GEO_UNAVAILABLE_TOAST, type ListenWeatherContext } from '@/lib/listenContextSnapshot';
 import { listenContextError, listenContextLog, listenContextWarn } from '@/lib/listenContextDebug';
 import { formatListenContextMeta } from '@/lib/listenContextDisplay';
@@ -70,6 +71,7 @@ type AlbumListenHistorySectionProps = {
   variant?: 'accordion' | 'tab';
   onHeadfiClick?: (headfiId: number) => void;
   onHistoryCountChange?: (count: number) => void;
+  onHistoryMonthsChange?: (months: number) => void;
   onHistoryLoaded?: () => void;
 };
 
@@ -79,6 +81,7 @@ export function AlbumListenHistorySection({
   variant = 'accordion',
   onHeadfiClick,
   onHistoryCountChange,
+  onHistoryMonthsChange,
   onHistoryLoaded,
 }: AlbumListenHistorySectionProps) {
   const [listenHistory, setListenHistory] = useState<ListenHistoryRow[]>([]);
@@ -209,6 +212,10 @@ export function AlbumListenHistorySection({
   useEffect(() => {
     onHistoryCountChange?.(listenHistory.length);
   }, [listenHistory.length, onHistoryCountChange]);
+
+  useEffect(() => {
+    onHistoryMonthsChange?.(countListenMonths(listenHistory.map((row) => row.listened_at)));
+  }, [listenHistory, onHistoryMonthsChange]);
 
   useEffect(() => {
     resetFormFields();

@@ -1,5 +1,3 @@
-import type { AlbumCriticSourcesStored } from '@/lib/albumCriticScore';
-
 export type AlbumComposerStored = {
   name: string;
   country: string | null;
@@ -61,10 +59,6 @@ export interface Album {
   owns_cd?: boolean | null;
   owns_lp?: boolean | null;
   owns_cassette?: boolean | null;
-  score_critic?: number | null;
-  score_critic_sources?: AlbumCriticSourcesStored | null;
-  score_critic_at?: string | null;
-  score_critic_model?: string | null;
   [key: string]: unknown;
 }
 

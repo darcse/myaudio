@@ -98,7 +98,7 @@ export default async function Home() {
       : supabase
           .from('album')
           .select(
-            'id, album_name, artist, cover_image_url, genre1, genre2, release_date, album_type, year, owns_cd, owns_lp, owns_cassette, manual_recommended_headphone_ids, ai_recommended_headphone_ids, dominant_colors, score_critic',
+            'id, album_name, artist, cover_image_url, genre1, genre2, release_date, album_type, year, owns_cd, owns_lp, owns_cassette, manual_recommended_headphone_ids, ai_recommended_headphone_ids, dominant_colors',
           )
           .order('id')
           .range(todayOffset, todayOffset),
