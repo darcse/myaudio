@@ -23,6 +23,7 @@
   --match-score-gray-strong: color-mix(in srgb, #6f6760 58%, var(--card-bg));
   --match-score-gray-soft: color-mix(in srgb, #a39a92 28%, var(--card-bg));
   --glass-end: color-mix(in srgb, var(--card-bg) 94%, black);
+  --gold: #a9741f;
   --app-header-height: 3.5rem;
   --player-inset: 0px;
   --radar-score: #7a2e3a;
@@ -69,6 +70,7 @@
     --match-score-gray-strong: color-mix(in srgb, #000000 42%, var(--card-bg));
     --match-score-gray-soft: color-mix(in srgb, #d8cfc8 46%, var(--card-bg));
     --glass-end: color-mix(in srgb, var(--card-bg) 72%, black);
+    --gold: #e0b46a;
     --radar-score: #d98b96;
     --radar-tooltip-score: #f5f0ea;
   }
@@ -96,6 +98,7 @@
   --match-score-gray-strong: color-mix(in srgb, #6f6760 58%, var(--card-bg));
   --match-score-gray-soft: color-mix(in srgb, #a39a92 28%, var(--card-bg));
   --glass-end: color-mix(in srgb, var(--card-bg) 94%, black);
+  --gold: #a9741f;
   --radar-score: #7a2e3a;
   --radar-tooltip-score: #7a2e3a;
 }
@@ -121,6 +124,7 @@
   --match-score-gray-strong: color-mix(in srgb, #000000 42%, var(--card-bg));
   --match-score-gray-soft: color-mix(in srgb, #d8cfc8 46%, var(--card-bg));
   --glass-end: color-mix(in srgb, var(--card-bg) 72%, black);
+  --gold: #e0b46a;
   --radar-score: #d98b96;
   --radar-tooltip-score: #f5f0ea;
 }

@@ -175,44 +175,59 @@ export function DashboardTodayAlbum({
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 text-[15px] font-bold leading-tight">{title}</p>
           {artistLine ? <p className="mt-1 truncate text-sm opacity-70">{artistLine}</p> : null}
+          {badges.length > 0 ? (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {badges.map((badge) => (
+                <span
+                  key={badge}
+                  className="rounded-md border border-[var(--border)] bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] px-2 py-0.5 text-[10.5px] opacity-70"
+                >
+                  {badge}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
-      {badges.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5">
-          {badges.map((badge) => (
-            <span key={badge} className="badge-apple px-2 py-0.5 text-[11px] font-semibold">
-              {badge}
-            </span>
-          ))}
-        </div>
-      ) : null}
       {tasteScore ? (
-        <div className="flex w-full items-center gap-2">
-          <span className="shrink-0 text-xs opacity-70">취향 점수</span>
+        <div className="w-full rounded-2xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs opacity-60">취향 점수</span>
+            <span className="text-[15px] font-bold tabular-nums" style={{ color: 'var(--gold)' }}>
+              {tasteScore.total}
+              <span className="text-[10px] font-normal opacity-60"> / 100</span>
+            </span>
+          </div>
           <div
-            className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full"
-            style={{ background: 'var(--badge-bg)' }}
+            className="mt-2 h-1.5 w-full overflow-hidden rounded-full"
+            style={{ background: 'var(--border)' }}
           >
             <div
               className="h-full rounded-full"
-              style={{ width: `${tasteScore.total}%`, background: 'var(--accent)' }}
+              style={{
+                width: `${tasteScore.total}%`,
+                background: 'linear-gradient(90deg, var(--accent), var(--gold))',
+              }}
             />
           </div>
-          <span className="shrink-0 text-sm font-bold tabular-nums">{tasteScore.total}</span>
         </div>
       ) : null}
       {showReceivers ? (
-        <div className="flex w-full flex-col gap-1.5">
-          <p className="text-xs opacity-60">추천 리시버</p>
+        <div className="grid w-full grid-cols-2 gap-2">
           {receiverIds.length === 0 ? (
-            <p className="flex h-8 items-center text-xs opacity-60">추천 리시버를 찾는 중…</p>
+            <p className="col-span-2 flex h-[46px] items-center text-xs opacity-60">
+              추천 리시버를 찾는 중…
+            </p>
           ) : receiversLoading ? (
-            receiverIds.map((id) => <div key={id} className="h-8" aria-hidden />)
+            receiverIds.map((id) => <div key={id} className="h-[46px]" aria-hidden />)
           ) : (
             receivers.map((receiver) => (
-              <div key={receiver.id} className="flex h-8 min-w-0 items-center gap-2.5">
+              <div
+                key={receiver.id}
+                className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] p-2"
+              >
                 <div
-                  className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md"
+                  className="flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-lg"
                   style={{ background: 'var(--badge-bg)' }}
                 >
                   {receiver.image_url ? (
@@ -221,9 +236,14 @@ export function DashboardTodayAlbum({
                     <Headphones className="size-4 opacity-40" strokeWidth={1.5} aria-hidden />
                   )}
                 </div>
-                <p className="min-w-0 flex-1 truncate text-sm">
-                  {[receiver.brand, receiver.model].filter(Boolean).join(' ')}
-                </p>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold">
+                    {[receiver.brand, receiver.model].filter(Boolean).join(' ')}
+                  </p>
+                  <p className="text-[10.5px]" style={{ color: 'var(--accent)' }}>
+                    추천 리시버
+                  </p>
+                </div>
               </div>
             ))
           )}
@@ -233,8 +253,8 @@ export function DashboardTodayAlbum({
     <button
       type="button"
       onClick={onRandomClick}
-      className="absolute right-4 top-4 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-none transition-opacity hover:opacity-90"
-      style={{ borderColor: 'var(--border)', background: 'var(--badge-bg)', color: 'var(--foreground)' }}
+      className="absolute right-4 top-4 inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold leading-none transition-opacity hover:opacity-80"
+      style={{ color: 'var(--accent)' }}
       aria-label="랜덤 추천"
     >
       <Shuffle className="size-3.5 opacity-80" strokeWidth={1.75} aria-hidden />

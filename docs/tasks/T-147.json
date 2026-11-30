@@ -1,0 +1,27 @@
+{
+  "id": "T-147",
+  "goal": "다크 모드에서 메인 카드가 샘플보다 밝고 보랏빛으로 떠 보이는 문제를 고쳐, 샘플처럼 어둡고 차분한 톤(카드 그라디언트가 아래로 갈수록 어두워지고, 글로우는 은은하고, 칩·타일은 무채색 반투명)으로 맞춘다.",
+  "context": "원인(T-146 결과 스크린샷 비교): (1) globals.css .card-glass 그라디언트 끝색이 color-mix(in srgb, var(--foreground) 9%, var(--card-bg))라서 다크에서는 시작보다 오히려 밝아진다. 샘플은 시작 #1c1917(=--card-bg) → 끝 #141210으로 어두워진다. (2) .card-glass::before 글로우가 accent 22%·180px·blur 44px라서 카드 전체가 로즈빛 안개로 보인다. 샘플은 accent 약 16%·150px·blur 40px. (3) 보유 기기 칩의 배경이 var(--badge-bg)(로즈 틴트)라서 칩이 분홍 도는 밝은 회색으로 보인다. 샘플 칩은 무채색 반투명(foreground 약 5%).\n\n수정 내용: (A) 토큰 --glass-end를 추가한다. 라이트: color-mix(in srgb, var(--card-bg) 94%, black), 다크: color-mix(in srgb, var(--card-bg) 72%, black). :root 기본값, @media (prefers-color-scheme: dark) :root, :root.theme-light, :root.theme-dark 네 곳 모두에 선언해 시스템 다크와 수동 테마가 같은 결과를 내게 한다(기존 토큰 선언 방식을 따라간다). .card-glass의 그라디언트는 145deg, var(--card-bg) 0% → var(--glass-end) 100%로 한다. (B) .card-glass::before 글로우를 샘플 값으로 되돌린다: 크기 150px, 위치 right/top -50px, background color-mix(in srgb, var(--accent) 16%, transparent), blur 40px. (C) .tile-glass의 배경은 color-mix(in srgb, var(--foreground) 4%, transparent)를 유지한다(카드가 어두워지면 샘플과 같아진다). hover border도 유지. (D) DashboardContent.tsx 보유 기기 칩(grid-cols-3 안의 Link)의 배경을 bg-[var(--badge-bg)]에서 무채색 반투명 bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)]로 바꾼다. 나머지 클래스(border, hover, 크기)는 그대로. (E) 샘플과 같은 어두운 톤인지는 JW가 육안으로 확인한다. 새 hex·새 포인트 색 금지, 토큰만 쓴다.",
+  "scope": {
+    "in": [
+      "src/app/globals.css (--glass-end 토큰 추가, .card-glass 그라디언트·::before 값 수정)",
+      "src/app/_components/DashboardContent.tsx (보유 기기 칩 배경 클래스 1곳)"
+    ],
+    "out": [
+      ".card-apple, .tile-glass 구조, 다른 컴포넌트 변경 금지",
+      "라이트 테마의 시각적 큰 변화 금지(라이트는 기존처럼 옅은 음영 유지)",
+      "집계·쿼리·Supabase 변경 금지",
+      "README.md, CONVENTIONS.md, feature_list, docs 수정 금지(플래너가 한다)",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git 쓰기 금지, passes 변경 금지"
+    ]
+  },
+  "done": [
+    "다크에서 .card-glass 그라디언트가 위(좌상)에서 아래(우하)로 갈수록 어두워진다(--glass-end 사용, 시스템 다크와 theme-dark 모두)",
+    "글로우가 샘플 수준으로 은은하다(accent 16%, 150px, blur 40px)",
+    "보유 기기 칩이 무채색 반투명 배경이다",
+    "라이트 테마는 기존처럼 옅은 음영이고 hardcoded 새 색이 없다",
+    "npx tsc --noEmit, npm run lint, npm run build:check 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- globals.css: --glass-end 토큰을 :root(라이트 94%), prefers-color-scheme dark :root(72%), :root.theme-light(94%), :root.theme-dark(72%) 네 곳에 추가. .card-glass 그라디언트 끝색을 var(--glass-end)로 교체(145deg, card-bg 0% -> glass-end 100%). .card-glass::before 글로우를 150px, right/top -50px, accent 16%, blur 40px로 변경.\n- DashboardContent.tsx: 보유 기기 칩 Link 배경을 bg-[var(--badge-bg)]에서 bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)]로 변경(나머지 클래스 유지).\n- .tile-glass, .card-apple, 샘플 파일은 변경 없음. 새 hex 없음(black은 color-mix 키워드).\n건너뛴 항목: 없음. scope.out 해당 수정 필요 없었음.\n검증: npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과. 육안 톤 확인은 JW 몫.\ngit diff --stat: TASK.json, src/app/_components/DashboardContent.tsx (1줄), src/app/globals.css (+11/-7 내외). 커밋·푸시 안 함."
+}
