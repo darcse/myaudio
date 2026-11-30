@@ -1,0 +1,26 @@
+{
+  "id": "T-150",
+  "goal": "(1) 최근 청취 앨범 카드의 두 타일 행 사이 큰 빈 간격에 구분선을 넣어 덜 휑해 보이게 한다. (2) 보유 기기 칩을 가로 배치(아이콘 좌 / 숫자+카테고리명 우측 세로 쌓기)로 바꿔 행 높이를 줄이고, 같은 행의 이번 주·오늘의 앨범 카드 하단 여백을 최소화한다.",
+  "context": "대상: src/app/_components/DashboardContent.tsx. T-149 후 스크린샷에서 확인한 현상: (1) 최근 청취 앨범 카드(lg:col-span-3 lg:row-span-2)가 오른쪽 등록·구매 두 카드의 합친 높이에 맞춰 늘어나, 타일 1행(3장)과 2행(3장) 사이에 약 100~120px의 빈 간격이 생긴다(현재 컨테이너가 content-between). (2) 상단 3열 행의 높이를 보유 기기 카드가 결정한다(칩이 세로 쌓기 + min-h-[3.75rem] + auto-rows-fr 로 4행이 높다). 그 결과 이번 주 패널과 오늘의 앨범 카드 아래에 빈 공간이 크다.\n\n(A) 최근 청취 구분선: lg 이상에서 타일 컨테이너를 3행 그리드(예: lg:grid-rows-[auto_1fr_auto])로 만들어 [타일1~3] / [구분선] / [타일4~6] 구조로 한다. 구분선은 lg에서만 보이는 요소(hidden lg:block 또는 lg:flex)로, 컬럼 전체를 차지(col-span-full)하며 가운데 행 안에서 세로 가운데 정렬(self-center)한다. 모양: 높이 1px, 양끝이 투명해지는 가로 그라디언트(linear-gradient(90deg, transparent, var(--border), transparent)), 새 hex 금지. DOM에서 구분선 요소는 첫 3개 타일 다음, 나머지 3개 타일 앞에 둔다. lg 미만(모바일 2열×3행)에서는 구분선이 숨겨지고 타일이 기존처럼 흐른다(카드가 늘어나지 않으므로 간격이 크지 않다). 로딩 스켈레톤(6칸)에도 같은 구조를 적용해 로딩·완료 전환 시 레이아웃이 튀지 않게 한다. 6장 미만일 때(타일 3장 이하)는 구분선을 렌더링하지 않는다(타일이 3장 이하면 구분선 요소를 넣지 않는다).\n\n(B) 보유 기기 칩: 칩 Link의 내부 구조를 세로 쌓기(아이콘 위, 숫자, 카테고리명)에서 가로 배치로 바꾼다 — 왼쪽에 아이콘(기존 HEADFI_CATEGORY_ICON, size-4~5 유지, opacity 0.7), 오른쪽에 세로 두 줄: 윗줄 숫자(text-sm font-bold tabular-nums leading-none), 아랫줄 카테고리명(text-[10px] leading-tight opacity-60, truncate). 칩 클래스는 flex-row items-center justify-start gap-2 px-2.5 py-2로 하고, min-h를 줄인다(min-h-[3.75rem] → min-h-[2.75rem] 정도). 컨테이너(grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-2)와 hover(translate-y, accent border), 링크 href, 배경(무채색 반투명)은 그대로 둔다. auto-rows-fr 때문에 칩 행은 카드 높이를 채우며 늘어나므로, 상단 행 높이는 이제 이번 주·오늘의 앨범 중 큰 쪽이 결정해야 한다. 카테고리명이 길어 잘리는 폭(lg~xl, 상단 3열 중 카드가 좁은 구간)에서는 truncate로 처리하고, 숫자와 아이콘은 항상 보이게 한다.\n\n(C) 검증 폭: 1440px, 1024px, 390px에서 레이아웃이 깨지지 않는지 JW가 수동 확인한다. 워커는 코드로 가능한 범위에서만 확인한다.\n\n주석 추가 금지. 서버/클라이언트 경계 변경 금지. 요청 범위 밖 리팩터링 금지.",
+  "scope": {
+    "in": [
+      "src/app/_components/DashboardContent.tsx"
+    ],
+    "out": [
+      "globals.css 및 다른 컴포넌트 변경 금지",
+      "상단 이번 주 패널·오늘의 앨범 카드 내부 마크업 변경 금지(높이는 행 결정 요소만 바뀐다)",
+      "쿼리·훅·집계 변경 금지",
+      "README.md, CONVENTIONS.md, feature_list, docs 수정 금지(플래너가 한다)",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git 쓰기 금지, passes 변경 금지"
+    ]
+  },
+  "done": [
+    "lg 이상에서 최근 청취 타일 1~3행과 4~6행 사이에 양끝이 흐려지는 가로 구분선이 세로 가운데에 보이고, 모바일에서는 숨겨진다",
+    "구분선은 6장일 때만 렌더링되고 로딩 스켈레톤도 같은 구조다",
+    "보유 기기 칩이 아이콘(좌) + 숫자/카테고리명(우측 세로) 구조이고 이전보다 행 높이가 낮다",
+    "상단 3열 행의 높이가 줄어 이번 주·오늘의 앨범 하단 여백이 이전보다 줄어든다(보유 기기 칩은 카드 높이를 채움)",
+    "npx tsc --noEmit, npm run lint, npm run build:check 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약 (src/app/_components/DashboardContent.tsx만 수정):\n- 최근 청취 구분선: 상수 recentListenDividerRowsClass(lg:grid-rows-[auto_1fr_auto]), recentListenDividerClass(hidden h-px self-center lg:col-span-full lg:block), recentListenDividerStyle(linear-gradient(90deg, transparent, var(--border), transparent)) 추가. 타일 4번째(index 3) 앞에 구분선 요소를 Fragment로 삽입. 6장일 때만 3행 그리드 클래스 적용·구분선 렌더링(타일 5장 이하는 구분선·행 템플릿 없음). 로딩 스켈레톤(6칸)도 동일 구조(i===3 앞 구분선 + 3행 그리드). 모바일(lg 미만)은 hidden이라 기존대로 흐름.\n- 보유 기기 칩: Link 클래스를 flex min-h-[2.75rem] min-w-0 flex-row items-center justify-start gap-2 px-2.5 py-2로 변경(기존 border·배경·hover·href·auto-rows-fr 컨테이너 유지). 내부는 좌측 아이콘(size-4, opacity 0.7, shrink-0) + 우측 세로 2줄(숫자 text-sm font-bold tabular-nums leading-none / 카테고리명 text-[10px] leading-tight opacity-60 truncate).\n- 이번 주 패널·오늘의 앨범 마크업은 변경하지 않음.\n건너뛴 항목: 없음. 1440/1024/390 폭 시각 확인은 JW 수동 확인 항목(워커는 코드 확인만).\n참고: 새로 추가한 Fragment 내부 button의 들여쓰기는 Prettier 기준과 다르다(파일은 원래부터 prettier --check 경고 상태였고 diff 최소화를 위해 재들여쓰기 안 함).\n검증: npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과.\ngit diff --stat: src/app/_components/DashboardContent.tsx 53줄 변경(+약 38/-약 15), TASK.json(status/result)."
+}

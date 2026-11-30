@@ -1,26 +1,30 @@
 {
-  "id": "T-150",
-  "goal": "(1) 최근 청취 앨범 카드의 두 타일 행 사이 큰 빈 간격에 구분선을 넣어 덜 휑해 보이게 한다. (2) 보유 기기 칩을 가로 배치(아이콘 좌 / 숫자+카테고리명 우측 세로 쌓기)로 바꿔 행 높이를 줄이고, 같은 행의 이번 주·오늘의 앨범 카드 하단 여백을 최소화한다.",
-  "context": "대상: src/app/_components/DashboardContent.tsx. T-149 후 스크린샷에서 확인한 현상: (1) 최근 청취 앨범 카드(lg:col-span-3 lg:row-span-2)가 오른쪽 등록·구매 두 카드의 합친 높이에 맞춰 늘어나, 타일 1행(3장)과 2행(3장) 사이에 약 100~120px의 빈 간격이 생긴다(현재 컨테이너가 content-between). (2) 상단 3열 행의 높이를 보유 기기 카드가 결정한다(칩이 세로 쌓기 + min-h-[3.75rem] + auto-rows-fr 로 4행이 높다). 그 결과 이번 주 패널과 오늘의 앨범 카드 아래에 빈 공간이 크다.\n\n(A) 최근 청취 구분선: lg 이상에서 타일 컨테이너를 3행 그리드(예: lg:grid-rows-[auto_1fr_auto])로 만들어 [타일1~3] / [구분선] / [타일4~6] 구조로 한다. 구분선은 lg에서만 보이는 요소(hidden lg:block 또는 lg:flex)로, 컬럼 전체를 차지(col-span-full)하며 가운데 행 안에서 세로 가운데 정렬(self-center)한다. 모양: 높이 1px, 양끝이 투명해지는 가로 그라디언트(linear-gradient(90deg, transparent, var(--border), transparent)), 새 hex 금지. DOM에서 구분선 요소는 첫 3개 타일 다음, 나머지 3개 타일 앞에 둔다. lg 미만(모바일 2열×3행)에서는 구분선이 숨겨지고 타일이 기존처럼 흐른다(카드가 늘어나지 않으므로 간격이 크지 않다). 로딩 스켈레톤(6칸)에도 같은 구조를 적용해 로딩·완료 전환 시 레이아웃이 튀지 않게 한다. 6장 미만일 때(타일 3장 이하)는 구분선을 렌더링하지 않는다(타일이 3장 이하면 구분선 요소를 넣지 않는다).\n\n(B) 보유 기기 칩: 칩 Link의 내부 구조를 세로 쌓기(아이콘 위, 숫자, 카테고리명)에서 가로 배치로 바꾼다 — 왼쪽에 아이콘(기존 HEADFI_CATEGORY_ICON, size-4~5 유지, opacity 0.7), 오른쪽에 세로 두 줄: 윗줄 숫자(text-sm font-bold tabular-nums leading-none), 아랫줄 카테고리명(text-[10px] leading-tight opacity-60, truncate). 칩 클래스는 flex-row items-center justify-start gap-2 px-2.5 py-2로 하고, min-h를 줄인다(min-h-[3.75rem] → min-h-[2.75rem] 정도). 컨테이너(grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-2)와 hover(translate-y, accent border), 링크 href, 배경(무채색 반투명)은 그대로 둔다. auto-rows-fr 때문에 칩 행은 카드 높이를 채우며 늘어나므로, 상단 행 높이는 이제 이번 주·오늘의 앨범 중 큰 쪽이 결정해야 한다. 카테고리명이 길어 잘리는 폭(lg~xl, 상단 3열 중 카드가 좁은 구간)에서는 truncate로 처리하고, 숫자와 아이콘은 항상 보이게 한다.\n\n(C) 검증 폭: 1440px, 1024px, 390px에서 레이아웃이 깨지지 않는지 JW가 수동 확인한다. 워커는 코드로 가능한 범위에서만 확인한다.\n\n주석 추가 금지. 서버/클라이언트 경계 변경 금지. 요청 범위 밖 리팩터링 금지.",
+  "id": "T-151",
+  "goal": "다크 모드 전용 인디고·앰버 팔레트를 추가한다. 라이트는 기존 와인·로즈 그대로이고, 다크에서만 팔레트(와인·로즈 / 인디고·앰버)를 수동으로 전환할 수 있다. 이번 작업에는 날짜별 자동 교대는 넣지 않는다(다음 작업).",
+  "context": "배경: 앱의 색은 대부분 globals.css의 CSS 변수 토큰을 거친다. 다크는 두 경로로 적용된다: (1) @media (prefers-color-scheme: dark) { :root {...} }(시스템 다크), (2) :root.theme-dark {...}(수동 다크). 라이트는 :root 기본값과 :root.theme-light. 사전 조사에서 globals.css의 토큰 블록 밖에 로즈 계열 하드코딩은 없었고, Tailwind 팔레트 색 클래스는 text-red-500(에러 문구) 5곳뿐이라 이번에 바꾸지 않는다(에러색은 팔레트와 무관).\n\n(A) 팔레트 속성: <html data-palette=\"indigo\">일 때만 인디고·앰버가 적용되고, 속성이 없으면 기존 와인·로즈다. 라이트(theme-light, 또는 시스템 라이트)에서는 data-palette가 있어도 아무 영향이 없어야 한다. globals.css에 두 규칙 블록을 추가한다: ① :root.theme-dark[data-palette=\"indigo\"] { ... } ② @media (prefers-color-scheme: dark) { :root:not(.theme-light)[data-palette=\"indigo\"] { ... } } (시스템 다크에서 수동 라이트가 아닐 때). 두 블록의 토큰 값은 같다. 기존 토큰 블록(:root, @media dark :root, theme-light, theme-dark)은 변경하지 않는다. 특이성은 [data-palette]가 붙은 쪽이 이기도록 한다.\n\n(B) 인디고 다크 토큰 값(블록 안에서 덮어쓸 것만 선언): --background #08090d; --foreground #e2e8f0; --muted #94a3b8; --border rgba(255,255,255,0.08); --card-bg #131720; --shadow 0 10px 30px rgba(0,0,0,0.55); --badge-bg rgba(129,140,248,0.16); --surface-elevated rgba(255,255,255,0.12); --link #818cf8; --accent #818cf8; --accent-fg #0b0d1a; --lyrics-row-accent #a5b4fc; --gold #ff9838; --radar-score #818cf8; --radar-tooltip-score #e2e8f0. 덮어쓰지 않는 것: --danger*, --favorite-heart(즐겨찾기 하트는 로즈 유지), --glass-end(card-bg에서 계산되므로 자동), --match-score-gray-*(card-bg 혼합이라 자동), --shadow-tint(0,0,0 그대로), --radius*, 헤더 높이 등 레이아웃 토큰. 이 값들은 시안과 샘플(main-restyle-sample-e5.html 의 .mk.ia 토큰)에서 확정한 값이다.\n\n(C) 전환 로직(src/lib/theme.ts): PaletteMode = 'wine' | 'indigo' 타입, 저장 키 'palette-mode', getStoredPaletteMode()(기본 'wine'), applyPalette(mode)(indigo면 document.documentElement.dataset.palette = 'indigo', wine이면 속성 제거, window.dispatchEvent(new Event('palette-mode-change'))), persistPaletteMode(mode)(localStorage 저장 + 적용), nextPaletteMode(current). 기존 theme 함수는 변경하지 않는다.\n\n(D) 깜빡임 방지(src/app/layout.tsx): <head>의 기존 theme-mode 인라인 스크립트를 확장하거나 같은 위치에 한 줄을 추가해, localStorage 'palette-mode'가 'indigo'이면 첫 렌더 전에 document.documentElement.dataset.palette = 'indigo'를 설정한다. try/catch 유지. 기존 theme-light/dark 클래스 처리 로직은 그대로 둔다.\n\n(E) 수동 전환 UI: src/components/ThemeToggle.tsx 옆에 PaletteToggle 컴포넌트(src/components/PaletteToggle.tsx)를 새로 만들어 Navigation.tsx의 ThemeToggle이 렌더되는 두 곳(약 150행, 250행)에 나란히 둔다. 버튼은 ThemeToggle과 같은 크기·테두리 스타일(h-9 w-9, border, var(--border) 등)이고, 클릭하면 wine ↔ indigo를 전환한다. 아이콘은 lucide-react의 Palette. aria-label과 title은 현재 상태와 안내를 포함한다(예: '팔레트: 와인·로즈 (클릭 시 인디고·앰버, 다크 모드에서만 적용)'). 현재 상태가 시각적으로 구분되게 한다(예: indigo일 때 아이콘 색을 var(--accent)로). 라이트 모드에서도 버튼은 보이되 효과는 없다(안내 문구로 설명). 이 UI는 이후 작업에서 '매일 교대' 3단 설정으로 확장될 임시 형태다.\n\n(F) 확인: 와인(기본) 상태에서 모든 화면이 이전과 완전히 같아야 한다(회귀 없음). 인디고는 다크에서 카드·배지·링크·점수·레이더가 인디고·앰버로 바뀐다. data-palette가 있어도 theme-light에서는 와인 라이트 그대로여야 한다. 주석 추가 금지.",
   "scope": {
     "in": [
-      "src/app/_components/DashboardContent.tsx"
+      "src/app/globals.css (새 data-palette 블록 두 개 추가만, 기존 블록 변경 금지)",
+      "src/lib/theme.ts (팔레트 함수 추가만)",
+      "src/app/layout.tsx (인라인 스크립트 확장만)",
+      "src/components/PaletteToggle.tsx (신규)",
+      "src/components/Navigation.tsx (ThemeToggle 옆에 PaletteToggle 배치만)"
     ],
     "out": [
-      "globals.css 및 다른 컴포넌트 변경 금지",
-      "상단 이번 주 패널·오늘의 앨범 카드 내부 마크업 변경 금지(높이는 행 결정 요소만 바뀐다)",
-      "쿼리·훅·집계 변경 금지",
+      "기존 라이트·다크 와인 토큰 값 변경 금지",
+      "text-red-500 등 에러색 변경 금지, 컴포넌트별 색 수정 금지",
+      "날짜별 자동 교대 로직·3단 설정 UI(다음 작업)",
       "README.md, CONVENTIONS.md, feature_list, docs 수정 금지(플래너가 한다)",
       "npm run dev·npm run build 금지, 서버 종료 금지, git 쓰기 금지, passes 변경 금지"
     ]
   },
   "done": [
-    "lg 이상에서 최근 청취 타일 1~3행과 4~6행 사이에 양끝이 흐려지는 가로 구분선이 세로 가운데에 보이고, 모바일에서는 숨겨진다",
-    "구분선은 6장일 때만 렌더링되고 로딩 스켈레톤도 같은 구조다",
-    "보유 기기 칩이 아이콘(좌) + 숫자/카테고리명(우측 세로) 구조이고 이전보다 행 높이가 낮다",
-    "상단 3열 행의 높이가 줄어 이번 주·오늘의 앨범 하단 여백이 이전보다 줄어든다(보유 기기 칩은 카드 높이를 채움)",
+    "와인(기본) 상태에서 모든 화면이 이전과 같고, 라이트에서는 data-palette가 있어도 변화가 없다",
+    "다크(수동 theme-dark와 시스템 다크 둘 다)에서 인디고 선택 시 배경·카드·accent·링크·배지·점수·레이더가 인디고·앰버 값으로 바뀌고 즐겨찾기 하트·danger는 그대로다",
+    "새로고침해도 선택한 팔레트가 유지되고 첫 렌더에서 색이 깜빡이지 않는다(layout 인라인 스크립트)",
+    "헤더(데스크톱·모바일 메뉴 두 곳)에 PaletteToggle이 ThemeToggle 옆에 있고 클릭으로 wine ↔ indigo가 전환된다",
     "npx tsc --noEmit, npm run lint, npm run build:check 통과"
   ],
   "status": "done",
-  "result": "변경 요약 (src/app/_components/DashboardContent.tsx만 수정):\n- 최근 청취 구분선: 상수 recentListenDividerRowsClass(lg:grid-rows-[auto_1fr_auto]), recentListenDividerClass(hidden h-px self-center lg:col-span-full lg:block), recentListenDividerStyle(linear-gradient(90deg, transparent, var(--border), transparent)) 추가. 타일 4번째(index 3) 앞에 구분선 요소를 Fragment로 삽입. 6장일 때만 3행 그리드 클래스 적용·구분선 렌더링(타일 5장 이하는 구분선·행 템플릿 없음). 로딩 스켈레톤(6칸)도 동일 구조(i===3 앞 구분선 + 3행 그리드). 모바일(lg 미만)은 hidden이라 기존대로 흐름.\n- 보유 기기 칩: Link 클래스를 flex min-h-[2.75rem] min-w-0 flex-row items-center justify-start gap-2 px-2.5 py-2로 변경(기존 border·배경·hover·href·auto-rows-fr 컨테이너 유지). 내부는 좌측 아이콘(size-4, opacity 0.7, shrink-0) + 우측 세로 2줄(숫자 text-sm font-bold tabular-nums leading-none / 카테고리명 text-[10px] leading-tight opacity-60 truncate).\n- 이번 주 패널·오늘의 앨범 마크업은 변경하지 않음.\n건너뛴 항목: 없음. 1440/1024/390 폭 시각 확인은 JW 수동 확인 항목(워커는 코드 확인만).\n참고: 새로 추가한 Fragment 내부 button의 들여쓰기는 Prettier 기준과 다르다(파일은 원래부터 prettier --check 경고 상태였고 diff 최소화를 위해 재들여쓰기 안 함).\n검증: npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과.\ngit diff --stat: src/app/_components/DashboardContent.tsx 53줄 변경(+약 38/-약 15), TASK.json(status/result)."
+  "result": "변경 요약:\n- globals.css: 기존 블록은 건드리지 않고 :root.theme-dark[data-palette=\"indigo\"] 블록과 @media (prefers-color-scheme: dark) { :root:not(.theme-light)[data-palette=\"indigo\"] } 블록을 추가했다. 두 블록은 같은 15개 토큰만 덮어쓴다(danger*, favorite-heart, glass-end, match-score-gray-*, shadow-tint, 레이아웃 토큰은 미선언). 특이성은 (0,3,0)이라 기존 :root.theme-dark(0,2,0)보다 높다.\n- theme.ts: PaletteMode, getStoredPaletteMode, applyPalette, persistPaletteMode, nextPaletteMode를 추가했다. 기존 theme 함수는 그대로다.\n- layout.tsx: 기존 theme-mode 인라인 스크립트의 try 안에 localStorage 'palette-mode'가 'indigo'이면 dataset.palette='indigo'를 설정하는 코드를 추가했다.\n- PaletteToggle.tsx 신규: ThemeToggle과 같은 h-9 w-9 스타일, lucide Palette 아이콘, indigo일 때 아이콘 색 var(--accent), aria-label·title에 현재 상태와 안내 문구를 넣었다.\n- Navigation.tsx: ThemeToggle 두 곳(데스크톱 헤더, 모바일 메뉴) 바로 뒤에 PaletteToggle을 배치했다.\n건너뛴 항목: 없음. scope.out 해당 수정 없음.\n검증: npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과. 브라우저 동작은 JW 수동 확인 필요.\ngit diff --stat(src): globals.css +38, layout.tsx 1줄 수정, theme.ts +28, Navigation.tsx +3, PaletteToggle.tsx 신규(untracked)."
 }

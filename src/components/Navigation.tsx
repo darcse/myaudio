@@ -7,6 +7,7 @@ import { Home, LogIn, LogOut, Menu, RefreshCw, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthState } from '@/hooks/useAuthState';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { PaletteToggle } from '@/components/PaletteToggle';
 import { CATALOG_SCOPE_LABELS } from '@/lib/catalogScope';
 import { clearCatalogLibraryCache } from '@/lib/catalogLibraryCache';
 
@@ -148,6 +149,7 @@ export function Navigation() {
               </div>
 
               <ThemeToggle />
+              <PaletteToggle />
 
               {isAuthenticated !== null &&
                 (isAuthenticated ? (
@@ -248,6 +250,7 @@ export function Navigation() {
               >
                 <div className="flex items-center gap-2">
                   <ThemeToggle />
+                  <PaletteToggle />
                   <button
                     type="button"
                     onClick={() => {

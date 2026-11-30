@@ -29,3 +29,31 @@ export function nextThemeMode(current: ThemeMode): ThemeMode {
   const index = CYCLE.indexOf(current);
   return CYCLE[(index + 1) % CYCLE.length];
 }
+
+export type PaletteMode = 'wine' | 'indigo';
+
+const PALETTE_STORAGE_KEY = 'palette-mode';
+
+export function getStoredPaletteMode(): PaletteMode {
+  if (typeof window === 'undefined') return 'wine';
+  const stored = window.localStorage.getItem(PALETTE_STORAGE_KEY);
+  return stored === 'indigo' ? 'indigo' : 'wine';
+}
+
+export function applyPalette(mode: PaletteMode) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  if (mode === 'indigo') root.dataset.palette = 'indigo';
+  else delete root.dataset.palette;
+  window.dispatchEvent(new Event('palette-mode-change'));
+}
+
+export function persistPaletteMode(mode: PaletteMode) {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(PALETTE_STORAGE_KEY, mode);
+  applyPalette(mode);
+}
+
+export function nextPaletteMode(current: PaletteMode): PaletteMode {
+  return current === 'wine' ? 'indigo' : 'wine';
+}
