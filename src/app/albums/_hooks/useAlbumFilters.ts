@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Album } from '../types';
 import { matchesArtistNameSearch } from '@/app/artists/utils';
+import { useAlbumTasteScoreTotals } from '@/hooks/useAlbumTasteScore';
+import { tasteScoreMatchesFilter } from '@/lib/albumTasteScore';
 import {
   ALL_PERIOD_YEAR_FILTER,
   albumHasTag,
@@ -29,12 +31,16 @@ export function useAlbumFilters(
     enableLibraryTags?: boolean;
     enableTagFilter?: boolean;
     defaultYearToAllPeriod?: boolean;
+    enableScoreFilter?: boolean;
+    scoreSourceLibrary?: Album[];
   },
 ) {
   const disableYearGrouping = options?.disableYearGrouping ?? false;
   const enableLibraryTags = options?.enableLibraryTags ?? false;
   const enableTagFilter = options?.enableTagFilter ?? false;
   const defaultYearToAllPeriod = options?.defaultYearToAllPeriod ?? false;
+  const enableScoreFilter = options?.enableScoreFilter ?? false;
+  const scoreSourceLibrary = options?.scoreSourceLibrary ?? library;
   const [listSearchQuery, setListSearchQuery] = useState('');
   const [listYearFilter, setListYearFilter] = useState('');
   const [listLibraryTag, setListLibraryTagState] = useState<AlbumLibraryTag>('전체');
@@ -44,8 +50,16 @@ export function useAlbumFilters(
   const [listCountryFilter, setListCountryFilter] = useState('전체');
   const [listTagFilter, setListTagFilter] = useState('전체');
   const [listMediaFilter, setListMediaFilter] = useState<AlbumMediaFilter>('all');
+  const [listScoreFilterValue, setListScoreFilter] = useState('전체');
   const [listSortOrder, setListSortOrder] = useState('release_desc');
   const [listCurrentPage, setListCurrentPage] = useState(1);
+
+  const listScoreFilter = enableScoreFilter ? listScoreFilterValue : '전체';
+  const scoreFilterActive = listScoreFilter !== '전체';
+  const { totals: scoreTotals, pending: scoreFilterPending } = useAlbumTasteScoreTotals(
+    scoreSourceLibrary,
+    scoreFilterActive,
+  );
 
   const setListLibraryTag = useCallback((value: AlbumLibraryTag | string) => {
     setListLibraryTagState(parseAlbumLibraryTag(value));
@@ -88,6 +102,7 @@ export function useAlbumFilters(
     listCountryFilter,
     listTagFilter,
     listMediaFilter,
+    listScoreFilter,
     listSortOrder,
   ]);
 
@@ -155,10 +170,18 @@ export function useAlbumFilters(
           disableYearGrouping ||
           (enableLibraryTags && listLibraryTag === 'All Time') ||
           albumMatchesYearFilter(item, listYearFilter);
-        return matchesTag && matchesYear && listFilterCommon(item);
+        const matchesScore =
+          !scoreFilterActive ||
+          !scoreTotals ||
+          (scoreTotals.has(item.id) &&
+            tasteScoreMatchesFilter(scoreTotals.get(item.id) as number, listScoreFilter));
+        return matchesTag && matchesYear && matchesScore && listFilterCommon(item);
       }),
     [
       library,
+      scoreFilterActive,
+      scoreTotals,
+      listScoreFilter,
       disableYearGrouping,
       enableLibraryTags,
       listLibraryTag,
@@ -211,6 +234,9 @@ export function useAlbumFilters(
     setListTagFilter,
     listMediaFilter,
     setListMediaFilter,
+    listScoreFilter,
+    setListScoreFilter,
+    scoreFilterPending,
     listSortOrder,
     setListSortOrder,
     listCurrentPage,

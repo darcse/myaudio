@@ -16,6 +16,7 @@ import {
   isClassicFormOption,
 } from '../constants';
 import type { Album } from '../types';
+import { TASTE_SCORE_FILTER_RANGES } from '@/lib/albumTasteScore';
 import { isIndividualYearFilter, LIBRARY_TAGS, type AlbumTagFilterOption } from '../utils';
 import { AlbumLotteryModal } from './AlbumLotteryModal';
 import { AlbumTagFilterPopover } from './AlbumTagFilterPopover';
@@ -63,6 +64,9 @@ interface AlbumListProps {
   variant?: 'albums' | 'recordshelf';
   listMediaFilter?: AlbumMediaFilter;
   setListMediaFilter?: (v: AlbumMediaFilter) => void;
+  listScoreFilter?: string;
+  setListScoreFilter?: (v: string) => void;
+  scoreFilterPending?: boolean;
   hideClassicGenreOption?: boolean;
   classicCardTags?: boolean;
   countryFilterSource?: Album[];
@@ -105,6 +109,9 @@ export function AlbumList({
   variant = 'albums',
   listMediaFilter = 'all',
   setListMediaFilter,
+  listScoreFilter = '전체',
+  setListScoreFilter,
+  scoreFilterPending = false,
   hideClassicGenreOption = false,
   classicCardTags = false,
   countryFilterSource,
@@ -136,6 +143,7 @@ export function AlbumList({
   const genreSelectOptions = hideClassicGenreOption
     ? genreOptions.filter((genre) => genre !== 'Classic')
     : genreOptions;
+  const showScoreFilter = !isRecordshelf && !classicCardTags && !!setListScoreFilter;
   const showPopGenre2Filter = !isRecordshelf && !classicCardTags;
   const popGenre2Options = showPopGenre2Filter
     ? genre2OptionsForGenre1(listGenreFilter)
@@ -188,6 +196,11 @@ export function AlbumList({
       key: 'tag',
       label: `태그: ${listTagFilter}`,
       reset: () => setListTagFilter?.('전체'),
+    },
+    showScoreFilter && listScoreFilter !== '전체' && {
+      key: 'score',
+      label: `점수: ${listScoreFilter}${scoreFilterPending ? ' …' : ''}`,
+      reset: () => setListScoreFilter?.('전체'),
     },
   ].filter(Boolean) as { key: string; label: string; reset: () => void }[];
 
@@ -307,6 +320,21 @@ export function AlbumList({
           options={tagSelectOptions}
           onChange={setListTagFilter}
         />
+      ) : null}
+      {showScoreFilter ? (
+        <select
+          className="select-apple px-3 py-2 text-sm h-[38px]"
+          value={listScoreFilter}
+          onChange={(e) => setListScoreFilter?.(e.target.value)}
+          aria-label="취향 점수 필터"
+        >
+          <option value="전체">점수: 전체</option>
+          {TASTE_SCORE_FILTER_RANGES.map((range) => (
+            <option key={range.label} value={range.label}>
+              {range.label}
+            </option>
+          ))}
+        </select>
       ) : null}
       <select
         className="select-apple px-3 py-2 text-sm h-[38px]"

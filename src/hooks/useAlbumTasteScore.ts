@@ -1,22 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Album } from '@/app/albums/types';
 import { albumHasAllTimeYear } from '@/app/albums/utils';
+import { calcAlbumTasteScore, type AlbumTasteScore } from '@/lib/albumTasteScore';
 import {
-  calcAlbumTasteScore,
-  isTasteScoreExcludedAlbumType,
-  type AlbumTasteScore,
-} from '@/lib/albumTasteScore';
-import {
+  buildAlbumTasteScoreTotals,
   fetchAlbumListenStats,
   fetchArtistAllTimeCount,
   fetchArtistFavorite,
+  fetchTasteScoreBatchInputs,
+  isTasteScoreExcludedAlbum,
+  type TasteScoreBatchInputs,
 } from '@/lib/albumTasteScoreInputs';
 
 export type AlbumTasteScoreAlbum = Pick<
   Album,
-  'id' | 'artist' | 'album_type' | 'year' | 'owns_cd' | 'owns_lp' | 'owns_cassette'
+  'id' | 'artist' | 'genre1' | 'album_type' | 'year' | 'owns_cd' | 'owns_lp' | 'owns_cassette'
 >;
 
 export interface AlbumListenStats {
@@ -42,7 +42,7 @@ export function useAlbumTasteScore(
 ): AlbumTasteScore | null {
   const albumId = album?.id ?? null;
   const artist = album?.artist ?? null;
-  const excluded = album ? isTasteScoreExcludedAlbumType(album.album_type) : true;
+  const excluded = album ? isTasteScoreExcludedAlbum(album) : true;
   const active = enabled && albumId != null && !excluded;
   const fetchListen = listenStats === undefined;
   const key = `${albumId}:${artist ?? ''}`;
@@ -80,4 +80,36 @@ export function useAlbumTasteScore(
     ownsLp: album.owns_lp,
     ownsCassette: album.owns_cassette,
   });
+}
+
+export function useAlbumTasteScoreTotals(
+  library: readonly Album[],
+  active: boolean,
+): { totals: Map<number, number> | null; pending: boolean } {
+  const [inputs, setInputs] = useState<TasteScoreBatchInputs | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const next = await fetchTasteScoreBatchInputs();
+        if (cancelled) return;
+        setInputs(next);
+        setFailed(next == null);
+      } catch {
+        if (!cancelled) setFailed(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [active]);
+
+  const totals = useMemo(
+    () => (active && inputs ? buildAlbumTasteScoreTotals(library, inputs) : null),
+    [active, inputs, library],
+  );
+  return { totals, pending: active && !inputs && !failed };
 }

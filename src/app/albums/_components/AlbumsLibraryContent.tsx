@@ -93,6 +93,7 @@ export function AlbumsLibraryContent({
   const [isLoading, setIsLoading] = useState(true);
   const isClassicScope = !physicalOwnedOnly && catalogScope === 'classic';
   const albumsBasePath = physicalOwnedOnly ? '/recordshelf' : catalogAlbumsPath(catalogScope);
+  const showScoreFilter = isAuthenticated === true && !physicalOwnedOnly && !isClassicScope;
   const scopedLibrary = useMemo(() => {
     if (physicalOwnedOnly) return library;
     return filterAlbumsByScope(library, catalogScope);
@@ -116,6 +117,9 @@ export function AlbumsLibraryContent({
     setListTagFilter,
     listMediaFilter,
     setListMediaFilter,
+    listScoreFilter,
+    setListScoreFilter,
+    scoreFilterPending,
     listSortOrder,
     setListSortOrder,
     listCurrentPage,
@@ -131,6 +135,8 @@ export function AlbumsLibraryContent({
     enableLibraryTags: !physicalOwnedOnly && !isClassicScope,
     enableTagFilter: !physicalOwnedOnly && !isClassicScope,
     defaultYearToAllPeriod: isClassicScope,
+    enableScoreFilter: showScoreFilter,
+    scoreSourceLibrary: library,
   });
 
   const [selectedItem, setSelectedItem] = useState<SelectedAlbum | null>(null);
@@ -654,6 +660,9 @@ export function AlbumsLibraryContent({
               countryFilterSource={scopedLibrary}
               listMediaFilter={listMediaFilter}
               setListMediaFilter={setListMediaFilter}
+              listScoreFilter={showScoreFilter ? listScoreFilter : undefined}
+              setListScoreFilter={showScoreFilter ? setListScoreFilter : undefined}
+              scoreFilterPending={scoreFilterPending}
               listSortOrder={listSortOrder}
               setListSortOrder={setListSortOrder}
               listCurrentPage={listCurrentPage}

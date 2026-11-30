@@ -38,6 +38,12 @@ export const TASTE_SCORE_EXCLUDED_ALBUM_TYPES: readonly string[] = [
   '베스트/스페셜',
 ];
 
+export const TASTE_SCORE_FILTER_RANGES: readonly { label: string; min: number; max: number }[] = [
+  { label: '~79', min: 0, max: 79 },
+  { label: '80~89', min: 80, max: 89 },
+  { label: '90~100', min: 90, max: TASTE_SCORE_MAX },
+];
+
 export type AlbumTasteScoreItemKey = 'allTime' | 'listen' | 'revisit' | 'owned' | 'artist' | 'favorite';
 
 export interface AlbumTasteScoreItem {
@@ -66,6 +72,11 @@ export interface AlbumTasteScore {
 export function isTasteScoreExcludedAlbumType(albumType: string | null | undefined): boolean {
   const type = albumType?.trim();
   return !!type && TASTE_SCORE_EXCLUDED_ALBUM_TYPES.includes(type);
+}
+
+export function tasteScoreMatchesFilter(total: number, filterLabel: string): boolean {
+  const range = TASTE_SCORE_FILTER_RANGES.find((item) => item.label === filterLabel);
+  return !!range && total >= range.min && total <= range.max;
 }
 
 export function countListenMonths(listenedAtDates: readonly (string | null | undefined)[]): number {
