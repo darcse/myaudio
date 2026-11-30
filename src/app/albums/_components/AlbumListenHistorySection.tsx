@@ -70,6 +70,7 @@ type AlbumListenHistorySectionProps = {
   variant?: 'accordion' | 'tab';
   onHeadfiClick?: (headfiId: number) => void;
   onHistoryCountChange?: (count: number) => void;
+  onHistoryLoaded?: () => void;
 };
 
 export function AlbumListenHistorySection({
@@ -78,6 +79,7 @@ export function AlbumListenHistorySection({
   variant = 'accordion',
   onHeadfiClick,
   onHistoryCountChange,
+  onHistoryLoaded,
 }: AlbumListenHistorySectionProps) {
   const [listenHistory, setListenHistory] = useState<ListenHistoryRow[]>([]);
   const [listenLoading, setListenLoading] = useState(false);
@@ -195,12 +197,14 @@ export function AlbumListenHistorySection({
     let cancelled = false;
     setListenLoading(true);
     void loadListenHistory().finally(() => {
-      if (!cancelled) setListenLoading(false);
+      if (cancelled) return;
+      setListenLoading(false);
+      onHistoryLoaded?.();
     });
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, albumId, loadListenHistory]);
+  }, [isAuthenticated, albumId, loadListenHistory, onHistoryLoaded]);
 
   useEffect(() => {
     onHistoryCountChange?.(listenHistory.length);

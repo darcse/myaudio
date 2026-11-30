@@ -4,7 +4,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Headphones } from 'lucide-react';
 import type { Album } from '@/app/albums/types';
+import { albumHasAllTimeYear } from '@/app/albums/utils';
 import { normalizeDominantColors } from '@/lib/albumCoverColors';
+import { calcAlbumTasteScore, isTasteScoreExcludedAlbumType } from '@/lib/albumTasteScore';
 import { createClient } from '@/lib/supabase/client';
 
 export type TodayAlbum = Pick<
@@ -16,6 +18,8 @@ export type TodayAlbum = Pick<
   | 'genre1'
   | 'genre2'
   | 'release_date'
+  | 'album_type'
+  | 'year'
   | 'owns_cd'
   | 'owns_lp'
   | 'owns_cassette'
@@ -23,8 +27,6 @@ export type TodayAlbum = Pick<
   | 'ai_recommended_headphone_ids'
   | 'dominant_colors'
 >;
-
-const TASTE_SCORE_DUMMY = 78;
 
 interface RecommendedReceiver {
   id: number;
@@ -46,6 +48,7 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
   const [generated, setGenerated] = useState<{ albumId: number; ids: number[] } | null>(null);
   const [generating, setGenerating] = useState(false);
   const [fetched, setFetched] = useState<{ key: string; items: RecommendedReceiver[] } | null>(null);
+  const [listenCount, setListenCount] = useState<{ albumId: number; count: number } | null>(null);
   const attemptedAlbumIdRef = useRef<number | null>(null);
   const generatedIds = generated && generated.albumId === albumId ? generated.ids : [];
   const receiverIds = registeredIds.length > 0 ? registeredIds : generatedIds;
@@ -82,6 +85,24 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
       }
     })();
   }, [albumId, hasRegistered, canGenerate]);
+
+  useEffect(() => {
+    if (albumId == null || !canGenerate) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { count, error } = await createClient()
+          .from('album_listen_history')
+          .select('id', { count: 'exact', head: true })
+          .eq('album_id', albumId);
+        if (cancelled || error || count == null) return;
+        setListenCount({ albumId, count });
+      } catch {}
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [albumId, canGenerate]);
 
   useEffect(() => {
     if (!receiverKey) return;
@@ -125,6 +146,18 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
   const showReceivers =
     receiverIds.length > 0 ? receiversLoading || receivers.length > 0 : generating;
   const tintColor = normalizeDominantColors(album.dominant_colors)[0];
+  const tasteScore =
+    !isTasteScoreExcludedAlbumType(album.album_type) &&
+    canGenerate &&
+    listenCount?.albumId === album.id
+      ? calcAlbumTasteScore({
+          hasAllTime: albumHasAllTimeYear(album.year),
+          listenCount: listenCount.count,
+          ownsCd: album.owns_cd,
+          ownsLp: album.owns_lp,
+          ownsCassette: album.owns_cassette,
+        })
+      : null;
 
   return (
     <button
@@ -172,19 +205,21 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
           ))}
         </div>
       ) : null}
-      <div className="flex w-full items-center gap-2" title="임시 값">
-        <span className="shrink-0 text-xs opacity-70">취향 일치</span>
-        <div
-          className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full"
-          style={{ background: 'var(--badge-bg)' }}
-        >
+      {tasteScore ? (
+        <div className="flex w-full items-center gap-2">
+          <span className="shrink-0 text-xs opacity-70">취향 점수</span>
           <div
-            className="h-full rounded-full"
-            style={{ width: `${TASTE_SCORE_DUMMY}%`, background: 'var(--accent)' }}
-          />
+            className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full"
+            style={{ background: 'var(--badge-bg)' }}
+          >
+            <div
+              className="h-full rounded-full"
+              style={{ width: `${tasteScore.total}%`, background: 'var(--accent)' }}
+            />
+          </div>
+          <span className="shrink-0 text-sm font-bold tabular-nums">{tasteScore.total}</span>
         </div>
-        <span className="shrink-0 text-sm font-bold tabular-nums">{TASTE_SCORE_DUMMY}</span>
-      </div>
+      ) : null}
       {showReceivers ? (
         <div className="flex w-full flex-col gap-1.5">
           <p className="text-xs opacity-60">추천 리시버</p>

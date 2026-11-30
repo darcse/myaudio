@@ -18,6 +18,7 @@ import {
 import { normalizeAlbumTracksFromDb } from '../utils';
 import { AlbumInfoHeroSection, AlbumInfoSection } from './AlbumInfoSection';
 import { AlbumIntroSection } from './AlbumIntroSection';
+import { AlbumTasteScoreSection } from './AlbumTasteScoreSection';
 import { AlbumRecommendedGearSection } from './AlbumRecommendedGearSection';
 import { AlbumListenHistorySection } from './AlbumListenHistorySection';
 import { AlbumDetailTracksSection } from './AlbumDetailTracksSection';
@@ -98,6 +99,7 @@ export function AlbumDetailModal({
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<DetailTab>('info');
   const [listenHistoryCount, setListenHistoryCount] = useState(0);
+  const [listenHistoryLoaded, setListenHistoryLoaded] = useState(false);
   const [hasLyricsTracks, setHasLyricsTracks] = useState(false);
   const [lyricsTracksForMatch, setLyricsTracksForMatch] = useState<LyricsTrackForMatch[]>([]);
   const tracksCount = normalizeAlbumTracksFromDb(viewingItem.tracks).length;
@@ -112,6 +114,7 @@ export function AlbumDetailModal({
   useEffect(() => {
     setActiveTab('info');
     setListenHistoryCount(0);
+    setListenHistoryLoaded(false);
     setHasLyricsTracks(false);
     setLyricsTracksForMatch([]);
   }, [viewingItem.id]);
@@ -217,6 +220,8 @@ export function AlbumDetailModal({
         setLocalAiHeadphones(ordered);
       });
   }, [viewingItem.id, viewingItem.ai_recommended_headphone_ids, aiRecommendedHeadphones]);
+
+  const handleListenHistoryLoaded = useCallback(() => setListenHistoryLoaded(true), []);
 
   const handleRefreshAiRecommend = useCallback(async () => {
     if (isAuthenticated !== true || !onAlbumPatch) return;
@@ -342,6 +347,9 @@ export function AlbumDetailModal({
             <div className="scrollbar-hide min-h-0 flex-1 overscroll-y-contain" style={modalBodyScrollStyle}>
               <div className="min-w-0 p-6 space-y-5">
                 <div className={activeTab === 'info' ? 'space-y-5' : 'hidden'} aria-hidden={activeTab !== 'info'}>
+                  {isAuthenticated === true && listenHistoryLoaded ? (
+                    <AlbumTasteScoreSection viewingItem={viewingItem} listenCount={listenHistoryCount} />
+                  ) : null}
                   <AlbumInfoSection
                     viewingItem={viewingItem}
                     isAuthenticated={isAuthenticated}
@@ -386,6 +394,7 @@ export function AlbumDetailModal({
                     variant="tab"
                     onHeadfiClick={onHeadfiClick}
                     onHistoryCountChange={setListenHistoryCount}
+                    onHistoryLoaded={handleListenHistoryLoaded}
                   />
                 </div>
 
