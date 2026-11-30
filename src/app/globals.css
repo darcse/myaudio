@@ -7,6 +7,7 @@
   --border: rgba(70, 45, 35, 0.12);
   --card-bg: #fffdf9;
   --shadow: 0 12px 28px rgba(80, 50, 40, 0.09);
+  --shadow-tint: 80, 50, 40;
   --radius: 12px;
   --radius-lg: 24px;
   --badge-bg: rgba(122, 46, 58, 0.09);
@@ -15,6 +16,7 @@
   --accent: #7a2e3a;
   --accent-fg: #ffffff;
   --danger: #c2352b;
+  --danger-fg: #ffffff;
   --danger-bg: rgba(194, 53, 43, 0.1);
   --lyrics-row-accent: #5c2f36;
   --favorite-heart: #a8283a;
@@ -36,6 +38,14 @@
   --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 }
 
+@theme {
+  --shadow-sm: 0 1px 3px 0 rgba(var(--shadow-tint), 0.1), 0 1px 2px -1px rgba(var(--shadow-tint), 0.1);
+  --shadow-md: 0 4px 6px -1px rgba(var(--shadow-tint), 0.1), 0 2px 4px -2px rgba(var(--shadow-tint), 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(var(--shadow-tint), 0.1), 0 4px 6px -4px rgba(var(--shadow-tint), 0.1);
+  --shadow-xl: 0 20px 25px -5px rgba(var(--shadow-tint), 0.1), 0 8px 10px -6px rgba(var(--shadow-tint), 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgba(var(--shadow-tint), 0.25);
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0f0d0c;
@@ -44,12 +54,14 @@
     --border: rgba(255, 240, 230, 0.1);
     --card-bg: #1c1917;
     --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    --shadow-tint: 0, 0, 0;
     --badge-bg: rgba(217, 139, 150, 0.16);
     --surface-elevated: rgba(255, 240, 230, 0.14);
     --link: #d98b96;
     --accent: #d98b96;
     --accent-fg: #240c11;
     --danger: #f0645a;
+    --danger-fg: #240c11;
     --danger-bg: rgba(240, 100, 90, 0.16);
     --lyrics-row-accent: #b8a0a6;
     --favorite-heart: #f08a98;
@@ -67,6 +79,7 @@
   --border: rgba(70, 45, 35, 0.12);
   --card-bg: #fffdf9;
   --shadow: 0 12px 28px rgba(80, 50, 40, 0.09);
+  --shadow-tint: 80, 50, 40;
   --radius-lg: 24px;
   --badge-bg: rgba(122, 46, 58, 0.09);
   --surface-elevated: rgba(70, 45, 35, 0.08);
@@ -74,6 +87,7 @@
   --accent: #7a2e3a;
   --accent-fg: #ffffff;
   --danger: #c2352b;
+  --danger-fg: #ffffff;
   --danger-bg: rgba(194, 53, 43, 0.1);
   --lyrics-row-accent: #5c2f36;
   --favorite-heart: #a8283a;
@@ -90,12 +104,14 @@
   --border: rgba(255, 240, 230, 0.1);
   --card-bg: #1c1917;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  --shadow-tint: 0, 0, 0;
   --badge-bg: rgba(217, 139, 150, 0.16);
   --surface-elevated: rgba(255, 240, 230, 0.14);
   --link: #d98b96;
   --accent: #d98b96;
   --accent-fg: #240c11;
   --danger: #f0645a;
+  --danger-fg: #240c11;
   --danger-bg: rgba(240, 100, 90, 0.16);
   --lyrics-row-accent: #b8a0a6;
   --favorite-heart: #f08a98;
@@ -120,10 +136,15 @@ body {
 }
 
 .btn-apple {
-  border-radius: 12px;
+  border-radius: var(--radius);
   font-weight: 600;
   font-size: 14px;
-  transition: opacity 0.2s ease, transform 0.15s ease;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    opacity 0.2s ease,
+    transform 0.15s ease;
 }
 
 .btn-apple:active {
@@ -184,16 +205,16 @@ body {
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 24px 48px rgba(var(--shadow-tint), 0.12);
 }
 
 :root.theme-dark .modal-panel-apple {
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 24px 48px rgba(var(--shadow-tint), 0.4);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not(.theme-light):not(.theme-dark) .modal-panel-apple {
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 24px 48px rgba(var(--shadow-tint), 0.4);
   }
 }
 
@@ -201,7 +222,7 @@ body {
 .select-apple {
   background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   color: var(--foreground);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -238,7 +259,7 @@ body {
 .link-apple {
   color: var(--link);
   font-weight: 500;
-  transition: opacity 0.2s ease;
+  transition: color 0.2s ease, opacity 0.2s ease;
 }
 
 .link-apple:hover {
@@ -254,7 +275,7 @@ body {
 
 :root.theme-light .album-mood-card {
   border-color: rgba(0, 0, 0, 0.08);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 24px rgba(var(--shadow-tint), 0.12), 0 2px 8px rgba(var(--shadow-tint), 0.08);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
@@ -263,13 +284,13 @@ body {
 
 :root.theme-light .album-mood-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16), 0 4px 14px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 14px 36px rgba(var(--shadow-tint), 0.16), 0 4px 14px rgba(var(--shadow-tint), 0.1);
 }
 
 @media (prefers-color-scheme: light) {
   :root:not(.theme-dark):not(.theme-light) .album-mood-card {
     border-color: rgba(0, 0, 0, 0.08);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 8px 24px rgba(var(--shadow-tint), 0.12), 0 2px 8px rgba(var(--shadow-tint), 0.08);
     transition:
       transform 0.2s ease,
       box-shadow 0.2s ease,
@@ -278,7 +299,7 @@ body {
 
   :root:not(.theme-dark):not(.theme-light) .album-mood-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16), 0 4px 14px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 14px 36px rgba(var(--shadow-tint), 0.16), 0 4px 14px rgba(var(--shadow-tint), 0.1);
   }
 }
 
@@ -433,5 +454,26 @@ input.lyrics-player-volume[type='range']::-moz-range-thumb {
   textarea,
   select {
     font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+
+  *:not(.animate-spin):not(.animate-pulse),
+  *:not(.animate-spin):not(.animate-pulse)::before,
+  *:not(.animate-spin):not(.animate-pulse)::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .btn-apple:active {
+    transform: none;
   }
 }

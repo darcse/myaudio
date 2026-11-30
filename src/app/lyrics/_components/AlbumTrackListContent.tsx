@@ -802,7 +802,7 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
             <button
               type="button"
               className="btn-apple h-[34px] px-3 text-sm"
-              style={{ background: 'var(--danger)', color: '#fff' }}
+              style={{ background: 'var(--danger)', color: 'var(--danger-fg)' }}
               onClick={() => void handleRemoveFromLyrics()}
               disabled={removingAlbum}
             >
@@ -1063,7 +1063,7 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
                 <button
                   type="button"
                   className="btn-apple h-[34px] px-3 text-sm"
-                  style={{ background: 'var(--danger)', color: '#fff' }}
+                  style={{ background: 'var(--danger)', color: 'var(--danger-fg)' }}
                   onClick={handleConfirmDeleteTrack}
                   disabled={savingEdits}
                 >

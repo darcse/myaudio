@@ -12,13 +12,13 @@ export type LibraryViewMode = 'list' | 'moodboard' | 'genreboard';
 const coverBadgeStyle = {
   background: '#2F3440',
   color: '#EAEAF0',
-  boxShadow: '0 6px 18px rgba(0, 0, 0, 0.18)',
+  boxShadow: '0 6px 18px rgba(var(--shadow-tint), 0.18)',
 } as const;
 
 const allTimeCrownBadgeStyle = {
   background: '#1A1A1A',
   color: '#F5F5F7',
-  boxShadow: '0 6px 18px rgba(0, 0, 0, 0.28)',
+  boxShadow: '0 6px 18px rgba(var(--shadow-tint), 0.28)',
 } as const satisfies CSSProperties;
 
 export function albumCoverBadges(album: Album): string[] {
