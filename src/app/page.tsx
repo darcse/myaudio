@@ -17,6 +17,8 @@ const TODAY_ALBUM_CANDIDATE_FILTER = `album_type.is.null,album_type.not.in.(${TA
   (type) => `"${type}"`,
 ).join(',')})`;
 
+const TODAY_ALBUM_NOT_CLASSIC_FILTER = 'genre1.is.null,genre1.neq.Classic';
+
 function pad2(n: number) {
   return String(n).padStart(2, '0');
 }
@@ -61,7 +63,8 @@ export default async function Home() {
     supabase
       .from('album')
       .select('*', { count: 'exact', head: true })
-      .or(TODAY_ALBUM_CANDIDATE_FILTER),
+      .or(TODAY_ALBUM_CANDIDATE_FILTER)
+      .or(TODAY_ALBUM_NOT_CLASSIC_FILTER),
     supabase.from('headfi').select('*', { count: 'exact', head: true }).eq('status2', '보유중'),
     fetchSmallTableRows<{ category: string | null; status2: string | null }>(({ countExact }) =>
       supabase
@@ -111,6 +114,7 @@ export default async function Home() {
             'id, album_name, artist, cover_image_url, genre1, genre2, release_date, album_type, year, owns_cd, owns_lp, owns_cassette, ai_recommended_headphone_ids, dominant_colors',
           )
           .or(TODAY_ALBUM_CANDIDATE_FILTER)
+          .or(TODAY_ALBUM_NOT_CLASSIC_FILTER)
           .order('id')
           .range(todayOffset, todayOffset),
   ]);

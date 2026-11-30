@@ -720,7 +720,6 @@ export function DashboardContent({
             artistProfileUrl={weeklyHotArtistProfileUrl}
             onAlbumClick={(albumId) => void openAlbumById(albumId)}
             onArtistClick={(artistName) => void openArtistByName(artistName)}
-            onRandomClick={() => setRandomLotteryOpen(true)}
           />
         </div>
 
@@ -730,6 +729,7 @@ export function DashboardContent({
               album={todayAlbum}
               canGenerate={isAuthenticated === true}
               onAlbumClick={(albumId) => void openAlbumById(albumId)}
+              onRandomClick={() => setRandomLotteryOpen(true)}
             />
           </div>
         ) : null}

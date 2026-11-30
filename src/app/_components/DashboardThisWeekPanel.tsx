@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { Crown, Disc, Flame, Shuffle, UserCircle } from 'lucide-react';
+import { Crown, Disc, Flame, UserCircle } from 'lucide-react';
 import type { AlbumListenRankItem } from '@/app/albums/stats/albumListenStats';
 import {
   formatWeekRangeLabel,
@@ -18,7 +18,6 @@ type DashboardThisWeekPanelProps = {
   artistProfileUrl: string | null;
   onAlbumClick: (albumId: number) => void;
   onArtistClick: (artistName: string) => void;
-  onRandomClick: () => void;
 };
 
 function HotRow({
@@ -59,7 +58,6 @@ export function DashboardThisWeekPanel({
   artistProfileUrl,
   onAlbumClick,
   onArtistClick,
-  onRandomClick,
 }: DashboardThisWeekPanelProps) {
   const hasData = stats.listenCount > 0;
   const albums = hotAlbums.slice(0, 3);
@@ -82,16 +80,6 @@ export function DashboardThisWeekPanel({
               아티스트 {stats.artistCount}명 · 앨범 {stats.albumCount}장 · 청취 {stats.listenCount}회
             </p>
           ) : null}
-          <button
-            type="button"
-            onClick={onRandomClick}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-none transition-opacity hover:opacity-90"
-            style={{ borderColor: 'var(--border)', background: 'var(--badge-bg)', color: 'var(--foreground)' }}
-            aria-label="랜덤 추천"
-          >
-            <Shuffle className="size-3.5 opacity-80" strokeWidth={1.75} aria-hidden />
-            랜덤 추천
-          </button>
         </div>
       </div>
 

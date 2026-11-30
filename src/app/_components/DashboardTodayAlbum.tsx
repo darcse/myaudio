@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Headphones } from 'lucide-react';
+import { Headphones, Shuffle } from 'lucide-react';
 import type { Album } from '@/app/albums/types';
 import { normalizeDominantColors } from '@/lib/albumCoverColors';
 import { useAlbumTasteScore } from '@/hooks/useAlbumTasteScore';
@@ -37,9 +37,15 @@ interface DashboardTodayAlbumProps {
   album: TodayAlbum | null;
   canGenerate: boolean;
   onAlbumClick: (albumId: number) => void;
+  onRandomClick: () => void;
 }
 
-export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: DashboardTodayAlbumProps) {
+export function DashboardTodayAlbum({
+  album,
+  canGenerate,
+  onAlbumClick,
+  onRandomClick,
+}: DashboardTodayAlbumProps) {
   const albumId = album?.id ?? null;
   const registeredIds = (album?.ai_recommended_headphone_ids ?? []).slice(0, 2);
   const [generated, setGenerated] = useState<{ albumId: number; ids: number[] } | null>(null);
@@ -128,6 +134,7 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
   const tintColor = normalizeDominantColors(album.dominant_colors)[0];
 
   return (
+    <div className="relative h-full">
     <button
       type="button"
       onClick={() => onAlbumClick(album.id)}
@@ -135,7 +142,7 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
       style={tintColor ? { background: `color-mix(in srgb, ${tintColor} 8%, var(--card-bg))` } : undefined}
       aria-label={`오늘의 앨범 ${title}`}
     >
-      <p className="text-[15px] font-semibold opacity-80">오늘의 앨범</p>
+      <p className="pr-28 text-[15px] font-semibold opacity-80">오늘의 앨범</p>
       <div className="flex w-full items-center gap-3">
         <div
           className="relative size-20 shrink-0 overflow-hidden rounded-xl"
@@ -217,5 +224,16 @@ export function DashboardTodayAlbum({ album, canGenerate, onAlbumClick }: Dashbo
         </div>
       ) : null}
     </button>
+    <button
+      type="button"
+      onClick={onRandomClick}
+      className="absolute right-4 top-4 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-none transition-opacity hover:opacity-90"
+      style={{ borderColor: 'var(--border)', background: 'var(--badge-bg)', color: 'var(--foreground)' }}
+      aria-label="랜덤 추천"
+    >
+      <Shuffle className="size-3.5 opacity-80" strokeWidth={1.75} aria-hidden />
+      랜덤 추천
+    </button>
+    </div>
   );
 }
