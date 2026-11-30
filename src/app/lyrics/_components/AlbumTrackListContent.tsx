@@ -802,7 +802,7 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
             <button
               type="button"
               className="btn-apple h-[34px] px-3 text-sm"
-              style={{ background: '#ff3b30', color: '#fff' }}
+              style={{ background: 'var(--danger)', color: '#fff' }}
               onClick={() => void handleRemoveFromLyrics()}
               disabled={removingAlbum}
             >
@@ -953,10 +953,10 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
                         className="rounded-lg px-3 py-2 text-sm"
                         style={{
                           background: row.hasTranslation
-                            ? 'rgba(10,132,255,0.12)'
+                            ? 'color-mix(in srgb, var(--accent) 12%, transparent)'
                             : 'var(--badge-bg)',
                           border: row.hasTranslation
-                            ? '1px solid rgba(10,132,255,0.35)'
+                            ? '1px solid color-mix(in srgb, var(--accent) 35%, transparent)'
                             : '1px solid var(--border)',
                           opacity: row.excluded ? 0.55 : 1,
                         }}
@@ -970,7 +970,7 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
                               <span className="font-semibold">{row.to}</span>
                             </p>
                             {row.hasTranslation ? (
-                              <p className="mt-1 text-[11px] font-semibold" style={{ color: '#0a84ff' }}>
+                              <p className="mt-1 text-[11px] font-semibold" style={{ color: 'var(--accent)' }}>
                                 가사 있는 트랙 — 번호가 어긋나면 다른 곡 제목에 붙을 수 있습니다
                               </p>
                             ) : null}
@@ -1036,7 +1036,7 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
             </div>
           ) : null}
           {editError ? (
-            <p className="rounded-lg px-3 py-2 text-sm" style={{ background: 'rgba(255,59,48,0.12)', color: '#ff3b30' }}>
+            <p className="rounded-lg px-3 py-2 text-sm" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>
               {editError}
             </p>
           ) : null}
@@ -1063,7 +1063,7 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
                 <button
                   type="button"
                   className="btn-apple h-[34px] px-3 text-sm"
-                  style={{ background: '#ff3b30', color: '#fff' }}
+                  style={{ background: 'var(--danger)', color: '#fff' }}
                   onClick={handleConfirmDeleteTrack}
                   disabled={savingEdits}
                 >
@@ -1104,7 +1104,7 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
                 />
                 <div className="flex shrink-0 items-center gap-2">
                   {draft.hasTranslation ? (
-                    <span className="text-[11px] font-semibold" style={{ color: '#0a84ff' }}>
+                    <span className="text-[11px] font-semibold" style={{ color: 'var(--accent)' }}>
                       가사있음
                     </span>
                   ) : !draft.id ? (
@@ -1113,7 +1113,7 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
                   <button
                     type="button"
                     className="rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
-                    style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)', color: '#ff3b30' }}
+                    style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)', color: 'var(--danger)' }}
                     disabled={savingEdits}
                     onClick={() => {
                       setEditError(null);
@@ -1179,7 +1179,7 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
                     onClick={() => router.push(`/lyrics/${albumId}/${track.id}`)}
                   >
                     <p className="truncate text-sm font-semibold">{track.track_title}</p>
-                    <span className="mt-0.5 inline-block text-[11px] font-semibold" style={{ color: '#0a84ff' }}>
+                    <span className="mt-0.5 inline-block text-[11px] font-semibold" style={{ color: 'var(--accent)' }}>
                       등록됨
                     </span>
                   </button>

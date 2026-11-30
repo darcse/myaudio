@@ -4,8 +4,8 @@
   "description": "개인 음악·헤드파이 라이브러리",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fbfbfd",
-  "theme_color": "#1d1d1f",
+  "background_color": "#faf7f2",
+  "theme_color": "#1c1917",
   "icons": [
     {
       "src": "/icon-192.png",

@@ -1,38 +1,34 @@
 {
-  "id": "T-125",
-  "feature_id": "GEAR-053",
-  "goal": "조합은 매체가 필수이고 소스만으로도 만들 수 있다. 감상 기록에서 조합을 고르면 감상 매체가 자동으로 맞춰지고(수정 가능), 조합 목록은 가나다순으로 보인다.",
-  "context": "실행 에이전트: Claude Code.\n\n현재 상태(플래너 확인):\n- src/app/headfi/actions.ts mapHeadfiComboData: select1 없으면 '기기 1을 선택해 주세요.' 오류. source_media·source_link는 source가 있을 때만 저장(없으면 null). updateHeadfiComboLinksInDB도 같은 규칙.\n- src/app/headfi/headfiComboUtils.ts COMBO_SOURCE_MEDIA_OPTIONS = 스트리밍, 로컬 파일, CD, SACD, LP, Cassette. formatComboDevicesLabel은 select1이 없으면 '알 수 없는 기기'를 출력.\n- HeadfiComboManageSection(/headfi/combos): 매체·소스 연결은 소스 선택 시 활성, 기기 연결은 기기1 선택 시 활성.\n- DB headfi_combos.select1_id는 이미 nullable(스키마 변경 불필요). 활성 조합 18개 중 매체 없는 5개(모두 소스 없는 조합). SACD 사용 조합 0개.\n- 감상 기록 매체: src/lib/listenHistoryGear.ts LISTEN_HISTORY_MEDIA_OPTIONS(Apple Music, Spotify, YouTube Music, Stage+, CD, LP, Cassette, FLAC, 기타). 감상 기록 조합 선택: src/app/albums/_hooks/useListenHistoryGearForm.ts(applySelectedCombo, selectedMedia), useListenHistoryComboOptions.ts(selectableOptions), src/lib/listenHistoryCombo.ts(fillListenHistoryFromCombo).\n\n요구사항 A (조합):\n1) 조합 저장 조건: 소스 또는 기기1 중 최소 하나 + 매체 필수. 기기2는 기기1이 있을 때만(현행). 서버 검증(mapHeadfiComboData)과 폼 버튼 활성 조건을 함께 맞춘다.\n2) 매체는 소스 유무와 무관하게 저장·수정 가능(항상 활성, 필수 표시). 소스 연결은 소스가 있을 때만, 기기 연결은 기기2가 있을 때만 저장(현행 유지).\n3) 연결 수정(updateHeadfiComboLinksInDB)에서도 매체 필수. 매체 없는 기존 5개는 데이터 그대로 두고, 수정 저장 시에만 입력을 요구.\n4) COMBO_SOURCE_MEDIA_OPTIONS에서 SACD 제거.\n5) 소스 단독 조합(select1 없음): 라벨은 소스만(예: 'iPhone Air', 감상 기록 짧은 라벨·조합 관리·매칭기기 표시 모두 '알 수 없는 기기'가 나오지 않게). 매칭 제외는 스피커 조합과 같은 방식(매칭 체크 비활성+사유, 매칭맵 열·일괄 채점 제외). API는 이미 select1 없으면 400. 헤드폰 매칭기기(pairing) 선택 목록에서도 소스 단독 조합 제외.\n6) fillListenHistoryFromCombo: 소스 단독이면 소스 칸만 채움(현행 로직으로 되는지 확인).\n\n요구사항 B (감상 기록):\n7) 조합 선택 시 매체 자동 선택: 스트리밍→Apple Music, 로컬 파일→FLAC, CD→CD, LP→LP, Cassette→Cassette. 매핑은 한 곳(상수/함수)에서 정의. 조합 매체가 없거나 매핑이 없으면 매체를 건드리지 않음.\n8) 매체를 직접 바꿔도 조합 선택은 해제하지 않는다(기기 변경 시 해제 규칙은 현행 유지). 기존 기록을 열 때(loadGearFields)는 저장된 매체를 그대로 보여주고 자동 선택하지 않는다.\n9) 감상 기록 조합 select 목록을 라벨 기준 가나다순 정렬(localeCompare 'ko'). 다른 화면(조합 관리·매칭맵) 정렬은 바꾸지 않는다.\n\n10) 매칭 프롬프트: SACD 제거 외 문자열 변경 금지. 확인 방법: npm run snapshot:prompt로 before/after 생성 → SACD가 포함된 케이스가 빠진 것 외에 남은 케이스는 diff 0(케이스 수 변화와 함께 result에 기록).\n11) 지시와 다르게 판단한 부분은 result 앞부분에.",
+  "id": "T-126",
+  "feature_id": "UX-006",
+  "goal": "앱 전체 색을 Apple 기본 톤에서 페이퍼 & 와인으로 바꾼다. 색은 globals.css 토큰 한 곳에서 정의하고, 코드에 박힌 파랑·빨강 hex를 토큰으로 바꾼다. 라이트·다크 동시. (1차: 토큰 교체. 그림자·모서리·전환 등 디테일은 2차)",
+  "context": "실행 에이전트: Claude Code. 승인된 시안은 A안(페이퍼 & 와인).\n\n토큰 값(라이트 / 다크):\n- --background #faf7f2 / #0f0d0c\n- --card-bg #fffdf9 / #1c1917\n- --foreground #1c1917 / #f5f0ea\n- --muted #6f6760 / #a39a92\n- --border rgba(70,45,35,.12) / rgba(255,240,230,.10)\n- --shadow 0 12px 28px rgba(80,50,40,.09) / 0 10px 30px rgba(0,0,0,.5)\n- --badge-bg rgba(122,46,58,.09) / rgba(217,139,150,.16)\n- --surface-elevated 라이트 rgba(70,45,35,.08) / 다크 rgba(255,240,230,.14)\n- --link와 신규 --accent #7a2e3a / #d98b96, 신규 --accent-fg(포인트 위 글자) #ffffff / #240c11\n- 신규 --danger #c2352b / #f0645a, --danger-bg rgba(194,53,43,.10) / rgba(240,100,90,.16)\n- --favorite-heart #a8283a / #f08a98\n- --lyrics-row-accent 현행 유지(이미 와인 계열)\n- --radar-score, --radar-tooltip-score는 포인트색 기준(라이트 #7a2e3a, 다크 --radar-score #d98b96 / tooltip #f5f0ea)\n- --match-score-gray-*는 웜 그레이 기준으로 조정(라이트 #6f6760·#a39a92 계열, 다크 현행 구조 유지)\n\n현재 상태(플래너 확인):\n- src/app/globals.css: :root, @media dark, :root.theme-light, :root.theme-dark 4곳에 같은 토큰이 중복 정의돼 있다. 네 곳 모두 같은 값으로 맞춘다.\n- .btn-apple-primary는 foreground/background 반전(검정 버튼). A안에서는 --accent 배경 + --accent-fg 글자. .btn-apple-danger는 #ff3b30/#ff453a 하드코딩 → --danger, --danger-bg.\n- .input-apple:focus 테두리는 foreground. A안에서는 --accent 테두리. 포커스 링 *:focus-visible도 --accent.\n- 코드에 박힌 색(src): #ff3b30 약 17곳(오류 문구·삭제 버튼 배경), #005bc1·#0a84ff(선택 상태·점·링크 색) 약 19곳. 대표 파일: lyrics/_components/AlbumTrackListContent.tsx, albums/_components/AlbumForm.tsx, AlbumList.tsx, MoodRecommendModal.tsx, MusicTasteModal.tsx, headfi/_components/HeadfiList.tsx, works/_components/LyricsList.tsx·LyricsPlayerBar.tsx, components/GlobalAlbumPlayer.tsx. (grep으로 전수 확인)\n- #e5a100(매칭맵 점수 강조)은 파랑 대체 대상이 아니다. 의미색이므로 변경하지 않는다.\n- 스트리밍 서비스 브랜드색(#FC3C44, #1DB954 등)은 그대로 둔다.\n- layout.tsx viewport.themeColor와 public/manifest.json의 theme_color·background_color(#1d1d1f, #fbfbfd)는 새 톤(#1c1917, #faf7f2)으로 맞춘다.\n\n치환 규칙: 파랑 계열(#005bc1, #0a84ff, #2997ff) → var(--accent) (포인트 배경 위 글자는 --accent-fg). 빨강 #ff3b30·#ff453a → var(--danger) (배경이 위험색이면 글자는 #fff 유지 가능). 인라인 style의 색은 var(...)로, Tailwind 임의값(text-[#005bc1])은 text-[var(--accent)]로 바꾼다. 문맥상 어느 토큰이 맞는지 애매한 곳은 result에 적는다.",
   "scope": {
     "in": [
-      "조합 저장 조건(소스 또는 기기1, 매체 필수)",
-      "매체 항상 활성·필수",
-      "SACD 제거",
-      "소스 단독 조합 라벨·매칭 제외",
-      "감상 기록 매체 자동 선택",
-      "감상 기록 조합 목록 가나다순"
+      "src/app/globals.css 색 토큰·공용 클래스의 색",
+      "하드코딩된 파랑·빨강 hex → 토큰 치환",
+      "layout.tsx themeColor, public/manifest.json 색",
+      "btn-apple-primary 포인트색 적용"
     ],
     "out": [
-      "DB 스키마·기존 조합 데이터 변경 절대 금지(매체 없는 5개 일괄 채우기 금지)",
-      "기존 감상 기록 데이터 변경 금지",
-      "매칭 프롬프트 문구 변경 금지(SACD 케이스 제거 외)",
-      "감상 기록 매체 옵션(LISTEN_HISTORY_MEDIA_OPTIONS) 변경 금지",
-      "조합 관리·매칭맵 정렬 변경 금지",
-      "window.confirm / alert / prompt 금지",
+      "레이아웃·간격·크기·폰트 변경 금지",
+      "그림자·모서리·전환 등 디테일 정리(2차)",
+      "컴포넌트 구조·로직 변경 금지",
+      "스트리밍 브랜드색, #e5a100 의미색 변경 금지",
+      "DB·API 변경 금지",
+      "주석 추가 금지",
       "전체 파일 재작성 금지, 최소 수정",
-      "result에 '커밋 승인' 줄 작성 금지",
-      "git 쓰기 금지(auto_commit=false). 커밋 여부를 묻지 말고 대기"
+      "git 쓰기는 플래너가 검토 후 한다",
+      "npm run dev 실행·서버 종료 금지, npm run build 금지"
     ]
   },
   "done": [
-    "소스+매체만으로 조합이 저장되고, 소스·기기1이 둘 다 없거나 매체가 없으면 저장이 막힌다(폼·서버 모두)",
-    "SACD 옵션이 없고, 소스 단독 조합이 '알 수 없는 기기' 없이 표시되며 매칭 대상에서 빠진다",
-    "감상 기록에서 조합 선택 시 매체가 매핑대로 자동 선택되고, 직접 바꿔도 조합이 유지되며, 기존 기록 매체는 그대로 열린다",
-    "감상 기록 조합 목록이 가나다순이다",
-    "프롬프트 스냅샷에서 SACD 케이스 외 diff 0이고, npx tsc --noEmit 과 npm run lint 통과"
+    "globals.css 네 곳의 토큰 값이 위 표와 일치하고 --accent·--accent-fg·--danger·--danger-bg가 추가되었다",
+    "src에서 #005bc1, #0a84ff, #2997ff, #ff3b30, #ff453a 하드코딩이 남아 있지 않다(grep으로 확인, 예외는 result에 근거와 함께 기록)",
+    "btn-apple-primary가 포인트색, input 포커스와 focus-visible이 포인트색이다",
+    "layout.tsx와 manifest.json의 색이 새 톤이다",
+    "npx tsc --noEmit 과 npm run lint 통과"
   ],
-  "auto_commit": false,
-  "commit_message": "(feat): 조합 매체 필수·소스 단독 조합, 감상 기록 매체 자동 선택·조합 가나다순",
   "status": "done",
-  "result": "[지시와 다르게 판단한 부분]\n- 조합 관리 폼 기기2 select는 기기1이 없으면 disabled 처리(기기2는 기기1이 있을 때만 — 기존 useEffect로 select1 해제 시 select2·deviceLink도 초기화).\n- 조합 추가 버튼 활성 조건: (소스 또는 기기1) && 매체. 기존 '기기1 필수' 조건을 완화했다.\n- 폼 기기1 라벨은 '기기 1 (소스 없으면 필수)'로 변경. 폼 매체 라벨은 '매체 (필수)', placeholder '선택하세요'.\n- 조합 관리 빈 상태 안내 문구는 Source 포함 목록으로 변경하고, 소스·기기1 목록이 모두 비었을 때만 노출.\n- 연결 저장 버튼은 매체가 비어 있으면 disabled. 매체 없는 기존 5개는 수정 저장 시에만 매체를 요구(데이터 일괄 변경 없음).\n- 소스 단독 조합의 매칭 체크 비활성 사유 문구만 '소스 단독 조합은 헤드폰 매칭 대상이 아닙니다'로 분리(스피커 문구는 그대로).\n- 기존 'ComboOptionSelect'에 emptyLabel prop(기본값 '비워두기')을 추가해 매체 placeholder만 '선택하세요'로 표시.\n\n[구현 요약]\n- headfiComboUtils.ts: COMBO_SOURCE_MEDIA_OPTIONS에서 SACD 제거, isSourceOnlyCombo / isMatchExcludedCombo 추가, formatComboWithOptionalSource에서 소스 단독 조합은 소스 라벨만 출력.\n- actions.ts: mapHeadfiComboData — 기기2는 기기1 필수, 소스 또는 기기1 필수, 매체 필수. sourceLink는 소스가 있을 때, deviceLink는 기기2가 있을 때만 저장. updateHeadfiComboLinksInDB도 매체 필수, 같은 규칙.\n- listenHistoryCombo.ts: listenHistoryMediaForCombo 매핑(스트리밍→Apple Music, 로컬 파일→FLAC, CD→CD, LP→LP, Cassette→Cassette) 한 곳 정의. 매핑 없으면 null.\n- useListenHistoryGearForm.ts applySelectedCombo: 조합 선택 시 매핑된 매체로 setSelectedMedia (매핑 없으면 미변경). 매체 직접 변경 시 조합 선택 유지. 기존 기록 로드(loadGearFields)에서는 자동 선택하지 않음.\n- useListenHistoryComboOptions.ts: 조합 옵션 라벨 기준 localeCompare(…, 'ko') 정렬.\n- useHeadfiComboOptions.ts, HeadfiLibraryContent.tsx: 페어링(헤드폰 매칭기기) 조합 목록에서 소스 단독 조합 제외.\n- HeadfiMapContent.tsx, MatchMapTab.tsx: isSpeakerCombo → isMatchExcludedCombo로 교체해 매칭맵 열·일괄 채점에서 소스 단독 조합 제외.\n- HeadfiComboManageSection.tsx: 매체 항상 활성·필수, 소스 연결은 소스 있을 때만, 기기 연결은 기기2 있을 때만 표시. 매칭 체크 비활성 + 사유 문구.\n\n[미해결·참고]\n- 매체가 없는 기존 활성 조합 5개는 그대로 둠(일괄 채우기 없음). 감상 기록에서 해당 조합을 고르면 매체는 바뀌지 않음.\n- DB 스키마·감상 기록 데이터·LISTEN_HISTORY_MEDIA_OPTIONS 변경 없음.\n- 소스 단독 조합의 matching 플래그 값은 DB에 그대로 남고, UI·매칭맵·일괄 채점에서만 제외됨.\n\n[검증]\n- npx tsc --noEmit: 오류 없음\n- npm run lint: 이슈 없음\n- grep SACD src: 0건\n- npm run snapshot:prompt — before: cases=18144, blocks=5220 (sha256 930199d8…378fb) / after: cases=15876, blocks=4572 (sha256 4853222f…23bc38)\n  - 제거된 케이스 2268개 전부 키에 SACD 포함 (SACD 미포함 제거 0건)\n  - 추가된 케이스 0건, 남은 케이스 내용 변경 0건 → SACD 케이스 외 diff 0\n- 브라우저 수동 확인은 하지 않음 (Playwright 금지 규칙).\n\n[변경 파일 (git diff --stat, 이번 작업 기준)]\n- src/app/albums/_hooks/useListenHistoryComboOptions.ts, useListenHistoryGearForm.ts\n- src/app/headfi/_components/HeadfiComboManageSection.tsx (대량), HeadfiLibraryContent.tsx\n- src/app/headfi/actions.ts, headfiComboUtils.ts, useHeadfiComboOptions.ts\n- src/app/headfi/map/_components/HeadfiMapContent.tsx, MatchMapTab.tsx\n- src/lib/listenHistoryCombo.ts\n- TASK.json (status/result만 갱신)\n- feature_list/GEAR.json: 플래너가 추가한 GEAR-053 항목(passes:false)으로 Cursor가 수정하지 않음\n\n커밋: auto_commit=false 이므로 커밋·푸시하지 않음. 대기.\n\n커밋 승인: 261127_1611 (feat): 조합 매체 필수·소스 단독 조합, 감상 기록 매체 자동 선택·조합 가나다순"
+  "result": "[지시와 다르게 판단한 부분]\n- 없음. 다만 위험색 배경 위 글자(#fff, 삭제 버튼 2곳)는 지시대로 유지했다. 다크 위험색(#f0645a) 위 흰 글자는 대비가 약 3:1로 낮아 JW 확인 후 필요하면 2차에서 조정한다.\n- 변경 후 중복이 된 .btn-apple-danger 다크 오버라이드 2블록과 .input-apple:focus 다크 box-shadow 오버라이드 2블록은 토큰·color-mix로 대체되어 삭제했다.\n\n[변경 요약]\n- globals.css: 라이트·다크 토큰 4곳 값을 A안으로 교체, --accent·--accent-fg·--danger·--danger-bg 추가. btn-apple-primary는 포인트색, 위험 버튼은 --danger 토큰, 입력 포커스와 *:focus-visible은 포인트색.\n- 컴포넌트 11개 파일: #005bc1·#0a84ff → var(--accent), #ff3b30 → var(--danger), rgba(255,59,48,.12) → var(--danger-bg), 파랑 rgba 틴트 → color-mix(in srgb, var(--accent) N%, transparent), text-[#005bc1] → text-[var(--accent)].\n- layout.tsx themeColor #1c1917, manifest.json theme_color #1c1917·background_color #faf7f2.\n- 변경하지 않음: #e5a100, 스트리밍 브랜드색, text-red-500 4곳(Tailwind 팔레트, 지시 범위 밖).\n\n[검증]\n- npx tsc --noEmit 통과, npm run lint 통과(No issues found).\n- src에서 #005bc1·#0a84ff·#2997ff·#ff3b30·#ff453a 및 해당 rgba 하드코딩 0건. 옛 팔레트 hex(#1d1d1f 등)도 src·public에서 0건.\n- 브라우저 확인은 JW 몫(feature_list UX-006 steps).\n\n[git diff --stat 요약]\n16 files changed (globals.css 162줄, 컴포넌트 11개, layout.tsx, manifest.json, TASK.json, feature_list/UX.json), 보관 파일 docs/tasks/T-125.json 추가."
 }

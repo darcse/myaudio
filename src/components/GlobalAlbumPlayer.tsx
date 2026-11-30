@@ -577,9 +577,9 @@ export function GlobalAlbumPlayer() {
           disabled={fatalError}
           className="rounded-full p-2.5 transition-opacity hover:opacity-95 disabled:pointer-events-none disabled:opacity-40 sm:p-3"
           style={{
-            background: 'rgba(0,91,193,0.2)',
-            color: '#005bc1',
-            border: '1px solid rgba(0,91,193,0.25)',
+            background: 'color-mix(in srgb, var(--accent) 20%, transparent)',
+            color: 'var(--accent)',
+            border: '1px solid color-mix(in srgb, var(--accent) 25%, transparent)',
           }}
           aria-label={isPlaying ? '일시정지' : '재생'}
         >
@@ -711,7 +711,7 @@ export function GlobalAlbumPlayer() {
               ) : null}
               {expanded ? (
                 fatalError ? (
-                  <p className="text-xs" style={{ color: '#ff3b30' }}>
+                  <p className="text-xs" style={{ color: 'var(--danger)' }}>
                     재생목록을 불러올 수 없습니다.{' '}
                     <a
                       href={openUrl}
@@ -733,7 +733,7 @@ export function GlobalAlbumPlayer() {
           {current && !expanded ? (
             <div className="flex min-w-0 w-full flex-1 flex-col items-center gap-2">
               {fatalError ? (
-                <p className="w-full text-center text-xs" style={{ color: '#ff3b30' }}>
+                <p className="w-full text-center text-xs" style={{ color: 'var(--danger)' }}>
                   재생목록을 불러올 수 없습니다.{' '}
                   <a
                     href={openUrl}

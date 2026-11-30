@@ -201,7 +201,7 @@ export function AlbumTracksSection({
       ) : null}
 
       {importError ? (
-        <p className="text-[11px]" style={{ color: '#ff3b30' }}>
+        <p className="text-[11px]" style={{ color: 'var(--danger)' }}>
           {importError}
         </p>
       ) : null}

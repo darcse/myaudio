@@ -231,9 +231,9 @@ export function LyricsPlayerBar({
               disabled={!hasAudio}
               className="p-2.5 sm:p-3 rounded-full disabled:opacity-40 disabled:pointer-events-none hover:opacity-95 transition-opacity"
               style={{
-                background: 'rgba(0,91,193,0.2)',
-                color: '#005bc1',
-                border: '1px solid rgba(0,91,193,0.25)',
+                background: 'color-mix(in srgb, var(--accent) 20%, transparent)',
+                color: 'var(--accent)',
+                border: '1px solid color-mix(in srgb, var(--accent) 25%, transparent)',
               }}
               aria-label={isPlaying ? '일시정지' : '재생'}
             >
@@ -303,7 +303,7 @@ export function LyricsPlayerBar({
             onClick={() => setLoopOne((v) => !v)}
             disabled={!hasAudio}
             className={`p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-35 disabled:pointer-events-none ${
-              loopOne ? 'text-[#005bc1] opacity-100' : 'opacity-70'
+              loopOne ? 'text-[var(--accent)] opacity-100' : 'opacity-70'
             }`}
             aria-label={loopOne ? '한 곡 반복 끄기' : '한 곡 반복 켜기'}
             aria-pressed={loopOne}

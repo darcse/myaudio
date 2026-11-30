@@ -112,7 +112,7 @@ export function LyricsList({
                 {hasActiveFilters ? (
                   <span
                     className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[11px] font-semibold leading-none text-white rounded-full tabular-nums"
-                    style={{ background: '#0a84ff' }}
+                    style={{ background: 'var(--accent)' }}
                     aria-label={`활성 필터 ${activeFilters.length}개`}
                   >
                     {activeFilters.length}

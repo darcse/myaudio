@@ -479,12 +479,12 @@ export function AlbumForm({
         </button>
       </div>
       {appleMusicError ? (
-        <p className="mt-1 text-[11px]" style={{ color: '#ff3b30' }}>
+        <p className="mt-1 text-[11px]" style={{ color: 'var(--danger)' }}>
           music.apple.com 주소를 입력해 주세요.
         </p>
       ) : null}
       {appleMusicImportError ? (
-        <p className="mt-1 text-[11px]" style={{ color: '#ff3b30' }}>
+        <p className="mt-1 text-[11px]" style={{ color: 'var(--danger)' }}>
           {appleMusicImportError}
         </p>
       ) : null}
@@ -518,7 +518,7 @@ export function AlbumForm({
                   {showErrorDot ? (
                     <span
                       className="inline-block size-1.5 shrink-0 rounded-full"
-                      style={{ background: '#ff3b30' }}
+                      style={{ background: 'var(--danger)' }}
                       aria-hidden
                     />
                   ) : null}
@@ -689,7 +689,7 @@ export function AlbumForm({
                 aria-invalid={playlistError}
               />
               {playlistError ? (
-                <p className="mt-1 text-[11px]" style={{ color: '#ff3b30' }}>
+                <p className="mt-1 text-[11px]" style={{ color: 'var(--danger)' }}>
                   유튜브 재생목록 주소 또는 ID를 확인해 주세요.
                 </p>
               ) : null}
@@ -716,7 +716,7 @@ export function AlbumForm({
                 aria-invalid={stagePlusError}
               />
               {stagePlusError ? (
-                <p className="mt-1 text-[11px]" style={{ color: '#ff3b30' }}>
+                <p className="mt-1 text-[11px]" style={{ color: 'var(--danger)' }}>
                   Stage+ 주소(https://www.stage-plus.com/...)를 입력해 주세요.
                 </p>
               ) : null}
@@ -765,7 +765,7 @@ export function AlbumForm({
                     ))}
                   </select>
                   {classicFormError ? (
-                    <p className="mt-1 text-[11px]" style={{ color: '#ff3b30' }}>
+                    <p className="mt-1 text-[11px]" style={{ color: 'var(--danger)' }}>
                       Classic 앨범은 형식을 선택해야 저장할 수 있습니다.
                     </p>
                   ) : null}
@@ -1077,7 +1077,7 @@ export function AlbumForm({
                           }}
                         />
                         {duplicateName ? (
-                          <p className="mt-1 text-[11px]" style={{ color: '#ff3b30' }}>
+                          <p className="mt-1 text-[11px]" style={{ color: 'var(--danger)' }}>
                             같은 작곡가 이름은 한 번만 입력할 수 있습니다.
                           </p>
                         ) : null}
@@ -1167,7 +1167,7 @@ export function AlbumForm({
                   </p>
                 ) : null}
                 {composerDupError ? (
-                  <p className="mt-1 text-[11px]" style={{ color: '#ff3b30' }}>
+                  <p className="mt-1 text-[11px]" style={{ color: 'var(--danger)' }}>
                     같은 작곡가 이름은 한 번만 입력할 수 있습니다.
                   </p>
                 ) : null}

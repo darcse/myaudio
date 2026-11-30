@@ -22,8 +22,8 @@ import { AlbumTagFilterPopover } from './AlbumTagFilterPopover';
 import type { AlbumLibraryTag, AlbumMediaFilter } from '../_hooks/useAlbumFilters';
 
 const GENRE1_CHIP_STYLE = {
-  background: 'rgba(0,91,193,0.12)',
-  color: '#005bc1',
+  background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
+  color: 'var(--accent)',
 } as const;
 
 interface AlbumListProps {
@@ -504,7 +504,7 @@ export function AlbumList({
             {hasActiveFilters && (
               <span
                 className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[11px] font-semibold leading-none text-white rounded-full tabular-nums"
-                style={{ background: '#0a84ff' }}
+                style={{ background: 'var(--accent)' }}
                 aria-label={`활성 필터 ${activeFilters.length}개`}
               >
                 {activeFilters.length}

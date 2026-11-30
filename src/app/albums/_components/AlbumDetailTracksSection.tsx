@@ -129,7 +129,7 @@ export function AlbumDetailTracksSection({
         <div className="space-y-3 py-2">
           <p className="text-sm opacity-70">트랙리스트가 없어요</p>
           {importError ? (
-            <p className="text-[11px]" style={{ color: '#ff3b30' }}>
+            <p className="text-[11px]" style={{ color: 'var(--danger)' }}>
               {importError}
             </p>
           ) : null}

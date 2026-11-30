@@ -105,7 +105,7 @@ export function MusicTasteModal({ result, isLoading, onClose }: MusicTasteModalP
                           className="h-full rounded-full transition-[width]"
                           style={{
                             width: `${widthPct}%`,
-                            backgroundColor: '#005bc1',
+                            backgroundColor: 'var(--accent)',
                           }}
                         />
                       </div>

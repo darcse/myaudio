@@ -131,12 +131,12 @@ export function MoodRecommendModal({ onClose, onAlbumClick }: MoodRecommendModal
                     onClick={() => setSelectedMood(mood.value)}
                     className="flex flex-col items-center justify-center gap-1 p-2 rounded-xl transition-all w-full min-w-0"
                     style={{
-                      background: selectedMood === mood.value ? 'rgba(0,91,193,0.12)' : 'var(--badge-bg)',
+                      background: selectedMood === mood.value ? 'color-mix(in srgb, var(--accent) 12%, transparent)' : 'var(--badge-bg)',
                       border:
                         selectedMood === mood.value
-                          ? '1px solid rgba(0,91,193,0.4)'
+                          ? '1px solid color-mix(in srgb, var(--accent) 40%, transparent)'
                           : '1px solid var(--border)',
-                      color: selectedMood === mood.value ? '#005bc1' : 'var(--foreground)',
+                      color: selectedMood === mood.value ? 'var(--accent)' : 'var(--foreground)',
                     }}
                   >
                     <span className="text-lg leading-none">{mood.emoji}</span>
