@@ -59,6 +59,6 @@
         "Stage+ URL을 저장한 Classic 앨범의 상세에는 YouTube 버튼 대신 임베드 재생 없이 Stage+ 아이콘 버튼이 보이고, 누르면 새 탭에서 해당 Stage+ 페이지가 열린다. Stage+ URL이 없으면 버튼이 없다. Pop & Rock 앨범 상세의 유튜브 임베드 재생은 이전과 같다",
         "엣지 케이스: 기존에 유튜브 주소가 저장된 Classic 앨범은 해당 칸을 수정하지 않고 저장해도 값이 유지되고 상세에서는 YouTube 링크 버튼으로 열리며, 칸을 비우고 저장하면 링크 버튼이 사라진다"
       ],
-      "passes": false
+      "passes": true
     }
 ]

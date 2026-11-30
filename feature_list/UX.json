@@ -72,6 +72,6 @@
           "manifest.json에 name, short_name, icons, display, start_url, theme_color 포함 확인",
           "아이콘 192x192, 512x512 사이즈 정상 표시 확인"
         ],
-        "passes": false
+        "passes": true
       }
   ]
