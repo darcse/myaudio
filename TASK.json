@@ -1,34 +1,26 @@
 {
-  "id": "T-138",
-  "feature_id": "ALBUM-056",
-  "goal": "(1) 메인 오늘의 앨범 후보에서 album_type이 플레이리스트·Compilation·Live·베스트/스페셜인 앨범이 제외된다. (2) 취향 점수 진행 바가 60점(기본 점수)을 빈 막대로, 100점을 가득 찬 막대로 그려 점수 차이가 눈에 띈다.",
-  "context": "(1) 오늘의 앨범 제외: src/app/page.tsx에서 오늘의 앨범은 날짜 해시(hashDateKey(seoulDateKey(now)) % totalAlbumCount)로 정한 offset을 album 테이블 .order('id').range(todayOffset, todayOffset)로 1건 조회한다. 따라서 후보 수를 세는 totalAlbumCount 조회와 range 조회 양쪽에 같은 제외 조건을 걸어, offset이 제외 후 후보 목록 안에서의 위치가 되게 해야 한다(한쪽에만 걸면 인덱스가 어긋난다). 제외 유형 목록은 src/lib/albumTasteScore.ts의 TASTE_SCORE_EXCLUDED_ALBUM_TYPES를 재사용해 중복 정의하지 않는다. 주의: album_type이 NULL이거나 빈 문자열인 앨범은 제외 대상이 아니다. PostgREST의 not in 조건은 NULL 행까지 걸러내므로 NULL을 포함하는 조건(예: .or('album_type.is.null,album_type.not.in.(...)'))으로 써서 NULL·빈 문자열 앨범이 후보에 남는지 확인한다. 유형 값에 슬래시·공백이 있어('베스트/스페셜') 인용이 필요한지 실제 쿼리 결과로 확인한다. 같은 날짜에는 같은 앨범이 나오는 기존 동작은 유지한다. 후보가 0장이면 오늘의 앨범 영역이 빈 상태 문구로 보이거나 숨겨지는 기존 null 처리 경로를 따르고 오류가 나지 않아야 한다. 오늘의 앨범만 대상이며 랜덤 앨범 추천 모달(AlbumLotteryModal)·주간 핫 등 다른 추첨·집계는 바꾸지 않는다. (2) 진행 바: 취향 점수는 60(기본 점수)에서 100(만점)까지다. 바 폭을 (점수-60)/40 비율(0~100%로 clamp)로 바꾼다. 적용 위치는 앨범 상세 모달(src/app/albums/_components/AlbumTasteScoreSection.tsx)과 오늘의 앨범 카드(src/app/_components/DashboardTodayAlbum.tsx)의 취향 점수 바 두 곳이며, 60점(가점 없음)은 빈 바가 된다. 기본 점수 상수는 src/lib/albumTasteScore.ts의 TASTE_SCORE_BASE_POINTS·TASTE_SCORE_MAX를 재사용하고, 비율 계산은 한 곳(예: albumTasteScore.ts의 작은 함수)에서 공용으로 쓴다. 숫자 표기·내역 줄은 그대로 둔다. 빈 바가 '점수 없음'처럼 보이지 않도록 바 트랙(배경)은 항상 보이게 유지한다. 지시보다 나은 시각 안이 있으면(예: 60 지점 눈금) 적용하지 말고 result에 제안한다.",
+  "id": "T-139",
+  "goal": "README.md가 2026-11-30에 추가·변경된 취향 점수, 아티스트 Favorite, 오늘의 앨범 변경 사항을 현재 코드 기준으로 정확히 반영한다.",
+  "context": "README.md는 프로젝트 명세서다(절 구조: 1 기술 스택 / 2 폴더 구조 / 3 DB 설계 / 4 핵심 기능 명세 4.1~4.10 / 5 API / 6 인증 / 7 실행 가이드). 직전 갱신은 커밋 c138808이며 같은 방식으로 필요한 부분만 최소 수정한다(전체 재작성 금지). 반영할 변경(모두 코드가 원본이므로 아래 파일을 직접 읽고 사실만 쓴다, 추측해서 쓰지 않는다): (1) 취향 점수(feature_list ALBUM-054): 앨범 상세 모달 정보 탭 상단(src/app/albums/_components/AlbumTasteScoreSection.tsx)과 메인 오늘의 앨범(src/app/_components/DashboardTodayAlbum.tsx)에 표시되는 점수. 점수 = 기본 60 + 규칙 점수(최대 40, 반올림 없음) = 만점 100. 규칙 점수 항목은 src/lib/albumTasteScore.ts의 상수(All Time, 청취 횟수 구간, 재방문 개월 수, 실물 소장, 아티스트 호감, Favorite)에서 값을 읽어 적는다. 입력 조달은 src/hooks/useAlbumTasteScore.ts와 src/lib/albumTasteScoreInputs.ts. 플레이리스트·Compilation·Live·베스트/스페셜 앨범과 비로그인 상태에서는 점수를 표시하지 않는다. 진행 바 폭은 점수(0~100) 그대로. 외부 평가·AI 점수는 쓰지 않으므로 README에 넣지 않는다(과거 시도했다 폐기된 내용은 적지 않는다). (2) 아티스트 Favorite(ALBUM-057): artists.is_favorite(boolean, 기본 false) 컬럼, 아티스트 상세 이름 앞 하트 토글(src/app/artists/_components/ArtistFavoriteToggle.tsx, 저장은 src/app/artists/lib/setArtistFavorite.ts, 작곡가 뷰 제외), Favorite 아티스트의 앨범(album.artist 정확 일치)은 취향 점수 +5. Favorite 검색·필터는 아직 없다. (3) 메인 오늘의 앨범(ALBUM-056 외): 후보에서 플레이리스트·Compilation·Live·베스트/스페셜 제외(src/app/page.tsx의 후보 수 조회와 offset 조회에 같은 조건), 추천 리시버는 수동 등록값이 아니라 AI 추천 리시버(album.ai_recommended_headphone_ids)를 표시하고 없으면 로그인 상태에서 /api/album-headphone-recommend로 생성·저장. 반영 위치 후보: 3.1 주요 테이블 명세(artists 행), 2 폴더 구조(새 파일 반영: src/hooks/useAlbumTasteScore.ts, src/lib/albumTasteScore.ts, src/lib/albumTasteScoreInputs.ts, src/app/albums/_components/AlbumTasteScoreSection.tsx, src/app/artists/_components/ArtistFavoriteToggle.tsx, src/app/artists/lib/setArtistFavorite.ts), 4.1 메인 대시보드(오늘의 앨범), 4.2 앨범 상세 모달(취향 점수), 4.5 아티스트 라이브러리(Favorite). 가장 알맞은 위치는 README의 기존 서술 방식을 보고 판단하되 같은 내용을 여러 곳에 중복해서 쓰지 않는다. 참고: CONVENTIONS.md의 '취향 점수' 절과 아티스트 메뉴 규칙에 이미 같은 내용이 요약되어 있으니 README와 모순되지 않게 한다(CONVENTIONS.md는 수정하지 않는다). README에 이미 있는 다른 기능 서술이 현재 코드와 어긋나 보여도 이번 범위가 아니면 고치지 말고 result에 목록으로만 보고한다.",
   "scope": {
     "in": [
-      "src/app/page.tsx의 오늘의 앨범 후보 수 조회와 range 조회에 제외 조건 추가",
-      "src/lib/albumTasteScore.ts에 바 비율 계산 함수 추가",
-      "src/app/albums/_components/AlbumTasteScoreSection.tsx, src/app/_components/DashboardTodayAlbum.tsx의 바 폭 계산"
+      "README.md의 위 변경 사항 반영(필요한 부분만 최소 수정)"
     ],
     "out": [
-      "DB 스키마 변경·SQL 실행 금지",
-      "랜덤 앨범 추천 모달·주간 핫·다른 앨범 추첨/집계 변경 금지",
-      "취향 점수 계산 규칙·숫자 표기·내역 줄 변경 금지",
-      "바 외의 기존 모달·카드 UI·동작·문구 변경 금지",
-      "새 의존성 금지, .env* 수정 금지",
-      "문서(CONVENTIONS.md 등) 수정 금지(오늘의 앨범 규칙 문서 갱신이 필요한 곳은 result에 보고)",
-      "주석 추가 금지, 전체 파일 재작성 금지, 최소 수정",
+      "README.md 외 모든 파일 수정 금지(CONVENTIONS.md, feature_list, 소스 코드 포함)",
+      "README 전체 재작성·구조 개편 금지, 이번 범위 밖 서술 수정 금지(어긋남은 result에 보고만)",
+      "폐기된 외부 평가(ALBUM-055)·AI 점수 시도에 대한 서술 추가 금지",
+      "코드 실행으로 DB 접근·쓰기 금지, npm run dev 실행·서버 종료 금지, npm run build 금지",
       "git 쓰기 금지(커밋·푸시는 플래너가 한다)",
-      "npm run dev 실행·서버 종료 금지, npm run build 금지",
       "passes 변경 금지"
     ]
   },
   "done": [
-    "오늘의 앨범 후보 수 조회와 range 조회에 같은 제외 조건이 적용되어, 제외 유형 앨범은 오늘의 앨범으로 선택될 수 없고 album_type이 NULL·빈 문자열인 앨범은 후보에 남는다(조건식과 NULL 처리 근거를 result에)",
-    "제외 유형은 TASTE_SCORE_EXCLUDED_ALBUM_TYPES를 재사용하며 목록이 중복 정의되지 않는다",
-    "후보가 0장이어도 오류 없이 기존 null 처리 경로로 동작한다(코드 경로로 확인)",
-    "취향 점수 바가 모달과 오늘의 앨범에서 (점수-60)/40 비율로 그려진다: 60점 → 빈 바, 80점 → 50%, 100점 → 가득(비율 함수 경계값 표를 result에)",
-    "npx tsc --noEmit, npm run lint, npm run build:check 통과"
+    "README에 취향 점수(기본 60, 규칙 점수 항목·값, 만점 100, 표시 위치, 표시 제외 조건)가 현재 코드의 상수와 일치하게 서술되어 있다(값을 읽은 파일을 result에)",
+    "README에 아티스트 Favorite(컬럼, 토글 위치, 작곡가 제외, 점수 +5)와 오늘의 앨범 변경(제외 유형, AI 추천 리시버 표시)이 반영되어 있다",
+    "README 폴더 구조와 DB 명세에 새 파일·컬럼(artists.is_favorite)이 반영되어 있고, README에 적은 모든 파일 경로가 실제로 존재한다(존재 확인 결과를 result에)",
+    "README.md 외 변경이 없다(git status 결과를 result에), 범위 밖에서 발견한 README의 어긋남 목록을 result에 적었다"
   ],
-  "status": "done",
-  "result": "[변경 요약] (1) src/app/page.tsx: 모듈 상수 TODAY_ALBUM_CANDIDATE_FILTER = `album_type.is.null,album_type.not.in.(\"플레이리스트\",\"Compilation\",\"Live\",\"베스트/스페셜\")` (TASTE_SCORE_EXCLUDED_ALBUM_TYPES.map으로 생성, 목록 중복 정의 없음). 후보 수 조회(신규 todayCandidateCountRes, head count)와 오늘의 앨범 range 조회 양쪽에 .or(TODAY_ALBUM_CANDIDATE_FILTER)를 동일하게 적용. todayOffset은 hashDateKey(seoulDateKey(now)) % todayCandidateCount. 기존 albumsCountRes(전체 앨범 수 Stat 표시용)는 그대로 유지. (2) src/lib/albumTasteScore.ts: tasteScoreBarPercent(total) 추가 ((total-TASTE_SCORE_BASE_POINTS)/(TASTE_SCORE_MAX-TASTE_SCORE_BASE_POINTS)를 0~1로 clamp 후 *100, 비유한값은 0). (3) AlbumTasteScoreSection.tsx, DashboardTodayAlbum.tsx의 바 width를 `${tasteScoreBarPercent(total)}%`로 교체. 트랙(배경 var(--badge-bg))·숫자 표기·내역 줄은 그대로.\n\n[조건식·NULL 처리 근거] 조건: album_type IS NULL OR album_type NOT IN (\"플레이리스트\",\"Compilation\",\"Live\",\"베스트/스페셜\"). NOT IN은 NULL 행을 걸러내므로 is.null을 OR로 명시해 NULL을 후보에 남김. 빈 문자열은 NOT IN 목록에 없으므로 자연히 남음. 값은 큰따옴표로 인용(슬래시·공백 안전). 실제 DB(anon, SELECT 전용 임시 스크립트, 실행 후 삭제)로 확인: 전체 857장, 후보 count 787장 = 857 - (Live 19 + Compilation 18 + 베스트/스페셜 18 + 플레이리스트 15 = 70). range 조회 결과 787행 중 제외 유형 0행, 빈 문자열 앨범 8장 포함(현재 DB에 NULL 행은 없어 NULL 분기는 문법상 유효함만 확인, 에러 없음). count와 range가 같은 조건이라 offset은 제외 후 후보 목록(id 정렬) 내 위치. 같은 날짜는 같은 후보 수·정렬이므로 같은 앨범(기존 동작 유지).\n\n[후보 0장] todayCandidateCount가 0/null이면 todayOffset=null → todayAlbumRes는 Promise.resolve({data:null}) → todayAlbum=((null ?? [])[0] ?? null)=null → DashboardContent의 기존 null 처리 경로. 조회 오류 시에도 data null로 동일 경로(예외 없음).\n\n[비율 함수 경계값 표] tasteScoreBarPercent: 60→0% / 61→2.5% / 70→25% / 80→50% / 90→75% / 100→100% / 59(<60)→0% (clamp) / 120(>100)→100% (clamp) / NaN·Infinity→0%.\n\n[건너뛴 항목] 없음. 제안(미적용): 바 60 지점 눈금은 적용하지 않음. 바가 빈 상태가 기본값(60점)이라 눈금 대신 기존 트랙 배경 유지로 충분하다고 판단. 문서 보고: CONVENTIONS.md '취향 점수'에 바 폭 규칙((점수-60)/40)과 오늘의 앨범 후보에서 제외 유형(플레이리스트·Compilation·Live·베스트/스페셜) 제외 규칙 추가 필요(문서 수정은 scope.out이라 미수행).\n\n[검증] npx tsc --noEmit: 오류 없음. npm run lint: 이슈 없음. npm run build:check: 성공. git 쓰기·dev 서버·npm run build 미사용.\n\n[git diff --stat] src/app/_components/DashboardTodayAlbum.tsx 3+-, src/app/albums/_components/AlbumTasteScoreSection.tsx 4+-, src/app/page.tsx 17+-, src/lib/albumTasteScore.ts 6+ (4 files, 24 insertions, 6 deletions; TASK.json 갱신 전 기준)."
+  "status": "todo",
+  "result": ""
 }
