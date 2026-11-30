@@ -111,13 +111,13 @@ function ScoreRing({ score }: { score: number }) {
   const percent = Math.min(100, Math.max(0, score));
   return (
     <div
-      className="flex size-[46px] shrink-0 items-center justify-center rounded-full"
+      className="flex size-[52px] shrink-0 items-center justify-center rounded-full"
       style={{
         background: `conic-gradient(var(--accent) ${percent}%, var(--badge-bg) 0)`,
       }}
     >
       <div
-        className="flex size-[36px] items-center justify-center rounded-full text-xs font-bold tabular-nums"
+        className="flex size-[42px] items-center justify-center rounded-full text-sm font-bold tabular-nums"
         style={{ background: 'var(--card-bg)' }}
       >
         {score}
@@ -193,7 +193,7 @@ function AlbumRankCard({
       </div>
       <div className={`min-w-0 ${isPodium ? 'space-y-2' : 'space-y-1.5'}`}>
         <p
-          className={`line-clamp-2 font-bold leading-tight ${isPodium ? 'text-base' : 'text-sm'}`}
+          className={`line-clamp-2 font-bold leading-tight ${isPodium ? 'text-base' : 'min-h-[2.5em] text-sm'}`}
         >
           {album.album_name}
         </p>
@@ -211,39 +211,70 @@ function AlbumRankCard({
         ) : (
           <p className="truncate text-xs opacity-60">-</p>
         )}
-        <div className="flex min-w-0 flex-wrap items-center gap-1">
-          {releaseYear != null ? (
-            <span className="rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide badge-apple">
-              {releaseYear}
-            </span>
-          ) : null}
-          {genre1 ? (
-            <span
-              className="max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide"
-              style={GENRE1_CHIP_STYLE}
-            >
-              {genre1.toUpperCase()}
-            </span>
-          ) : null}
-          {genre2 ? (
-            <span className="max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide badge-apple">
-              {genre2}
-            </span>
-          ) : null}
-        </div>
-        <div
-          className={`flex min-w-0 items-center pt-1 ${isPodium ? 'flex-wrap gap-3' : 'flex-nowrap gap-2'}`}
-        >
-          {isPodium ? (
+        {isPodium ? (
+          <>
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
+            {releaseYear != null ? (
+              <span className="rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide badge-apple">
+                {releaseYear}
+              </span>
+            ) : null}
+            {genre1 ? (
+              <span
+                className="max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide"
+                style={GENRE1_CHIP_STYLE}
+              >
+                {genre1.toUpperCase()}
+              </span>
+            ) : null}
+            {genre2 ? (
+              <span className="max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide badge-apple">
+                {genre2}
+              </span>
+            ) : null}
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-3 pt-1">
             <span className="text-4xl font-bold leading-none tabular-nums">
               {item.score}
               <span className="ml-0.5 text-base font-semibold opacity-60">점</span>
             </span>
-          ) : (
+            {hasPhysical ? <PhysicalOwnedBadges album={album} /> : null}
+          </div>
+          </>
+        ) : (
+          <>
+          <div className="flex min-w-0 items-center gap-3 pt-1">
             <ScoreRing score={item.score} />
-          )}
-          {hasPhysical ? <PhysicalOwnedBadges album={album} /> : null}
-        </div>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5 [&_span]:leading-none">
+              <div className="flex h-4 min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap">
+                {releaseYear != null ? (
+                  <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tracking-wide badge-apple">
+                    {releaseYear}
+                  </span>
+                ) : null}
+                {genre1 ? (
+                  <span
+                    className="min-w-0 truncate rounded-full px-1.5 py-0.5 text-[10px] font-bold tracking-wide"
+                    style={GENRE1_CHIP_STYLE}
+                  >
+                    {genre1.toUpperCase()}
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex h-4 min-w-0 items-center overflow-hidden whitespace-nowrap">
+                {genre2 ? (
+                  <span className="min-w-0 truncate rounded-full px-1.5 py-0.5 text-[10px] font-bold tracking-wide badge-apple">
+                    {genre2}
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex h-4 min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap">
+                {hasPhysical ? <PhysicalOwnedBadges album={album} /> : null}
+              </div>
+            </div>
+          </div>
+          </>
+        )}
       </div>
     </div>
   );
