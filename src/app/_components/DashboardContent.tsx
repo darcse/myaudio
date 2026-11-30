@@ -638,8 +638,6 @@ export function DashboardContent({
         </span>
       </div>
 
-      <DashboardTodayAlbum album={todayAlbum} onAlbumClick={(albumId) => void openAlbumById(albumId)} />
-
       <div className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-stretch">
         <div className={summaryCardClass}>
           <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
@@ -685,7 +683,7 @@ export function DashboardContent({
           </div>
         </div>
 
-        <div className={`${summaryCardClass} lg:col-span-2`}>
+        <div className={summaryCardClass}>
           <DashboardThisWeekPanel
             weekRange={weeklyHot.weekRange}
             hotArtist={weeklyHot.hotArtist}
@@ -697,6 +695,12 @@ export function DashboardContent({
             onRandomClick={() => setRandomLotteryOpen(true)}
           />
         </div>
+
+        {todayAlbum ? (
+          <div className="order-first lg:order-none">
+            <DashboardTodayAlbum album={todayAlbum} onAlbumClick={(albumId) => void openAlbumById(albumId)} />
+          </div>
+        ) : null}
       </div>
 
       <div className={`mb-8 ${bottomRowClass}`}>

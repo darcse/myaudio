@@ -183,7 +183,9 @@ export default async function Home() {
       ? Promise.resolve({ data: null })
       : supabase
           .from('album')
-          .select('id, album_name, artist, cover_image_url, genre1, genre2')
+          .select(
+            'id, album_name, artist, cover_image_url, genre1, genre2, release_date, owns_cd, owns_lp, owns_cassette, album_intro, dominant_colors',
+          )
           .order('id')
           .range(todayOffset, todayOffset),
   ]);
