@@ -25,6 +25,12 @@ stacks/tailwind.md, stacks/supabase.md, stacks/ai-api.md
 
 ---
 
+## 커밋 경로
+
+챗 모드에서 auto_commit 시 git add 대상: src scripts (docs, feature_list, TASK.json은 항상 포함)
+
+---
+
 ## 폴더 구조
 
 ```

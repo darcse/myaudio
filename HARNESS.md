@@ -7,7 +7,7 @@
 | `AGENTS.md` | 에이전트 행동 규칙 (절대 규칙, 코딩 규칙, Task handoff). Cursor가 자동 인식. 원본은 이 파일 하나다 |
 | `CLAUDE.md` | `@AGENTS.md` import 한 줄. Claude Code가 AGENTS.md를 읽게 한다 |
 | `stacks/` | 스택별 규칙(tailwind·supabase·ai-api 등). 프로젝트가 쓰는 파일만 두고 CONVENTIONS.md에 나열한다 |
-| `CONVENTIONS.md` | 프로젝트별 스택·DB·도메인 규칙, 적용 스택 규칙 |
+| `CONVENTIONS.md` | 프로젝트별 스택·DB·도메인 규칙, 적용 스택 규칙, 커밋 경로(챗 모드) |
 | `TASK.json` | 현재 작업 지시 1건. 새 작업마다 덮어쓴다 |
 | `docs/tasks/` | 지난 TASK.json 보관 ({id}.json). 보관 파일은 수정하지 않는다 |
 | `docs/sql/` | 플래너가 실행한 SQL 전문 ({YYMMDD}_{task id}.sql) |
@@ -20,6 +20,21 @@
 
 ---
 
+## 운용 모드
+
+플래너 환경에 따라 커밋 방식만 다르다. TASK.json 작성, feature_list·passes 변경, SQL 실행, 검토는 두 모드 모두 플래너가 직접 한다.
+
+| | Claude Code + Orca | Claude 챗 |
+|---|---|---|
+| 플래너의 git | 가능 | 불가 |
+| TASK.json `auto_commit`·`commit_message` | 쓰지 않는다(필드 없음) | 반드시 쓴다 |
+| 커밋·푸시 주체 | 플래너. 검토 후 직접, 사후 보고 | Cursor. `auto_commit` 기준 |
+| Cursor·워커의 git | 금지 | `auto_commit`을 따른다 |
+
+`auto_commit` 필드를 빠뜨리면 Cursor는 커밋하지 않는다. 아래 개발 흐름의 커밋 단계는 Claude Code·Orca 모드 기준이고, 챗 모드는 "챗 모드 커밋"을 따른다.
+
+---
+
 ## 개발 흐름
 
 ```
@@ -29,11 +44,19 @@ JW 요청 → Claude(플래너)가 TASK.json 작성 → Cursor 구현 → "확�
 1. **JW** — 요구사항을 말한다.
 2. **Claude(플래너)** — 레포의 TASK.json에 작업 지시를 쓴다. 새 기능이면 feature_list에도 항목을 추가한다. SQL이 필요하면 Claude(플래너)가 작성·실행하고, 실행한 SQL 전문을 `docs/sql/{YYMMDD}_{task id}.sql`에 저장한다. 파괴적 SQL은 AGENTS.md 절대 규칙에 따라 JW 확인 후 실행한다.
 3. **Cursor** — "TASK.json 읽고 구현해" 요청으로 구현하고 status/result만 갱신한다.
-4. **Claude(플래너)** — result와 git diff를 검토한다. scope 이탈, 중복·불필요한 복잡도, 죽은 코드를 본다. 이상 없으면 직접 커밋·푸시하고 커밋 해시와 함께 JW에게 사후 보고한다.
+4. **Claude(플래너)** — result와 git diff를 검토한다. scope 이탈, 중복·불필요한 복잡도, 죽은 코드를 본다. 이상 없으면(Claude Code·Orca 모드) 직접 커밋·푸시하고 커밋 해시와 함께 JW에게 사후 보고한다.
 5. **JW** — 브라우저에서 동작을 직접 확인한다. (Playwright 사용 안 함)
-6. **Claude(플래너)** — 확인된 feature의 passes를 변경하고 파일을 다시 읽어 저장을 확인한 뒤 커밋·푸시한다.
+6. **Claude(플래너)** — 확인된 feature의 passes를 변경하고 파일을 다시 읽어 저장을 확인한 뒤 (Claude Code·Orca 모드) 커밋·푸시한다. 챗 모드의 passes 변경분은 다음 작업의 커밋에 함께 담긴다.
 
 문제가 있으면 새 TASK.json(수정 작업)으로 넘긴다.
+
+### 챗 모드 커밋 (auto_commit 기준)
+
+- 플래너가 TASK.json 작성 시 `auto_commit`과 `commit_message`(`(type): 설명`)를 정하고 JW에게 한 줄로 알린다.
+- `true`면 Cursor가 구현·검증 직후 커밋·푸시하고, 플래너 검토는 사후에 한다.
+- `false`면 플래너가 검토 OK 후 result에 `커밋 승인: <메시지>`를 적고, JW가 "커밋해"라고 지시하면 Cursor가 커밋·푸시한다.
+- `false`(사전 보고·검수 후 결정): 신규 기능(feature_id 있음)·규모 큰 작업, 스키마·SQL, 데이터 삭제·이관, 공용 요소, 규칙 문서 변경
+- `true`(사후 보고): 그 외 간단한 작업(버그 수정, 문구·스타일·옵션 추가, 소규모 조정)
 
 ---
 
@@ -74,7 +97,7 @@ AGENTS.md의 `필수 시작 절차`를 따른다. 이 문서에 같은 절차를
 - 수정할 파일을 작업 전 한 줄로 요약한다.
 - 작업 중 발견한 버그나 개선점은 즉시 고치지 않고 result에 보고한다. BUG 항목 추가는 플래너가 한다.
 - passes는 변경하지 않는다.
-- `git add`·`commit`·`push`는 하지 않는다.
+- `auto_commit` 필드가 없으면 `git add`·`commit`·`push`를 하지 않는다.
 - 지시보다 나은 설계나 놓친 리스크가 보이면 반박하고 대안을 제안한다.
 
 ---
@@ -106,7 +129,7 @@ TASK.json의 done에 따른다. 로직이나 구조를 건드리는 작업은 �
 
 1. TASK.json의 status를 done으로, result에 변경 요약·건너뛴 항목과 이유·검증 결과·`git diff --stat` 요약을 기록한다.
 2. 테스트 루프 통과를 확인한다.
-3. 커밋·푸시는 하지 않는다. 플래너가 검토 후 한다.
+3. 커밋·푸시: `auto_commit` 필드가 없으면 하지 않는다(플래너가 검토 후 한다). 있으면 auto_commit 기준을 따른다.
 
 ---
 
