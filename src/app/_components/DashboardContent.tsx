@@ -2,7 +2,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BarChart3, Headphones, Package, RefreshCw } from 'lucide-react';
@@ -37,6 +37,7 @@ import type { ListenHistoryEntry } from '@/app/artists/types';
 import { DashboardMonthlyListenCarousel } from './DashboardMonthlyListenCarousel';
 import { DashboardThisWeekPanel } from './DashboardThisWeekPanel';
 import { DashboardTodayAlbum, type TodayAlbum } from './DashboardTodayAlbum';
+import { useDashboardBelowFold } from './useDashboardBelowFold';
 import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
 const AlbumDetailModal = dynamic(
@@ -85,9 +86,6 @@ type DashboardContentProps = {
   totalHeadfi: number;
   monthlyListens: number;
   headfiCategoryRows: Pick<Headfi, 'category'>[];
-  monthlyListenAlbums: MonthlyListenAlbum[];
-  recentAlbums: Album[];
-  recentHeadfi: Headfi[];
   weeklyHot: WeeklyHotSnapshot;
   weeklyHotArtistProfileUrl: string | null;
   todayAlbum: TodayAlbum | null;
@@ -147,9 +145,6 @@ export function DashboardContent({
   totalHeadfi,
   monthlyListens,
   headfiCategoryRows,
-  monthlyListenAlbums,
-  recentAlbums,
-  recentHeadfi,
   weeklyHot,
   weeklyHotArtistProfileUrl,
   todayAlbum,
@@ -198,6 +193,31 @@ export function DashboardContent({
   const [artistModalLoading, setArtistModalLoading] = useState(false);
   const [monthlyReceivers, setMonthlyReceivers] = useState<GearListenRankItem[]>([]);
   const [monthlyReceiversLoading, setMonthlyReceiversLoading] = useState(true);
+  const [belowFoldReady, setBelowFoldReady] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const belowFoldSentinelRef = useRef<HTMLDivElement>(null);
+  const { monthlyListenAlbums, recentAlbums, recentHeadfi, loaded: belowFoldLoaded } =
+    useDashboardBelowFold(belowFoldReady, refreshKey);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') {
+      setBelowFoldReady(true);
+      return;
+    }
+    const sentinel = belowFoldSentinelRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setBelowFoldReady(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '400px 0px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, []);
 
   const openAlbumById = useCallback(async (albumId: number) => {
     const { data, error } = await createClient().from('album').select('*').eq('id', albumId).maybeSingle();
@@ -247,6 +267,7 @@ export function DashboardContent({
   }, []);
 
   useEffect(() => {
+    if (!belowFoldReady) return;
     let cancelled = false;
     const loadMonthlyReceivers = async () => {
       setMonthlyReceiversLoading(true);
@@ -313,7 +334,7 @@ export function DashboardContent({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [belowFoldReady]);
 
   useEffect(() => {
     if (!viewingHeadfi?.id) {
@@ -590,6 +611,7 @@ export function DashboardContent({
   const handleSummaryRefresh = () => {
     setSummaryRefreshing(true);
     router.refresh();
+    setRefreshKey((key) => key + 1);
     window.setTimeout(() => setSummaryRefreshing(false), 600);
   };
 
@@ -707,6 +729,8 @@ export function DashboardContent({
         ) : null}
       </div>
 
+      <div ref={belowFoldSentinelRef} aria-hidden />
+
       <div className={`mb-8 ${bottomRowClass}`}>
         <section className={bottomListenCarouselClass}>
           <div className="mb-3 flex shrink-0 items-center justify-between gap-2 pt-0.5">
@@ -716,7 +740,17 @@ export function DashboardContent({
             </Link>
           </div>
           <div className="flex min-h-0 flex-1 flex-col justify-center">
-            {monthlyListenAlbums.length === 0 ? (
+            {!belowFoldLoaded ? (
+              <div className="flex gap-3 overflow-hidden" aria-hidden>
+                {[0, 1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="aspect-square w-[calc((100%-1.5rem)/3.2)] shrink-0 animate-pulse rounded-xl max-md:w-[calc((100%-0.75rem)/2.35)]"
+                    style={{ background: 'var(--badge-bg)' }}
+                  />
+                ))}
+              </div>
+            ) : monthlyListenAlbums.length === 0 ? (
               <p className="flex flex-1 items-center text-sm opacity-60">최근 청취 기록이 없습니다.</p>
             ) : (
               <DashboardMonthlyListenCarousel
@@ -735,7 +769,17 @@ export function DashboardContent({
               더보기 &rarr;
             </Link>
           </div>
-          {recentAlbums.length === 0 ? (
+          {!belowFoldLoaded ? (
+            <div className={`min-h-0 flex-1 content-center ${recentAlbumGridClass}`} aria-hidden>
+              {[0, 1].map((i) => (
+                <div
+                  key={i}
+                  className="aspect-square animate-pulse rounded-xl"
+                  style={{ background: 'var(--badge-bg)' }}
+                />
+              ))}
+            </div>
+          ) : recentAlbums.length === 0 ? (
             <p className="flex flex-1 items-center justify-center text-sm opacity-60">등록된 앨범이 없습니다.</p>
           ) : (
             <div className={`min-h-0 flex-1 content-center ${recentAlbumGridClass}`}>
@@ -757,6 +801,8 @@ export function DashboardContent({
                         <img
                           src={album.cover_image_url}
                           alt={label}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                       ) : (
@@ -819,6 +865,8 @@ export function DashboardContent({
                           <img
                             src={item.imageUrl}
                             alt=""
+                            loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
                         ) : (
@@ -846,7 +894,20 @@ export function DashboardContent({
               더보기 &rarr;
             </Link>
           </div>
-          {recentHeadfi.length === 0 ? (
+          {!belowFoldLoaded ? (
+            <div className={`min-h-0 flex-1 content-center ${recentHeadfiGridClass}`} aria-hidden>
+              {[0, 1].map((i) => (
+                <div key={i}>
+                  <div
+                    className="mb-3 aspect-square animate-pulse rounded-xl"
+                    style={{ background: 'var(--badge-bg)' }}
+                  />
+                  <div className="h-5" />
+                  <div className="mt-1 h-4" />
+                </div>
+              ))}
+            </div>
+          ) : recentHeadfi.length === 0 ? (
             <p className="flex flex-1 items-center justify-center text-sm opacity-60">구매한 기기가 없습니다.</p>
           ) : (
             <div className={`min-h-0 flex-1 content-center ${recentHeadfiGridClass}`}>
@@ -869,6 +930,8 @@ export function DashboardContent({
                       <img
                         src={headfi.image_url}
                         alt="기기"
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (

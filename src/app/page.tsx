@@ -12,34 +12,6 @@ import type { TodayAlbum } from './_components/DashboardTodayAlbum';
 export const dynamic = 'force-dynamic';
 export const preferredRegion = 'icn1';
 
-type MonthlyListenJoinRow = {
-  album_id: number | null;
-  listened_at: string | null;
-  created_at: string | null;
-  album:
-    | {
-        id: number;
-        album_name: string;
-        artist: string | null;
-        cover_image_url: string | null;
-      }
-    | {
-        id: number;
-        album_name: string;
-        artist: string | null;
-        cover_image_url: string | null;
-      }[]
-    | null;
-};
-
-function resolveJoinedAlbum(
-  album: MonthlyListenJoinRow['album'],
-): { id: number; album_name: string; artist: string | null; cover_image_url: string | null } | null {
-  if (!album) return null;
-  if (Array.isArray(album)) return album[0] ?? null;
-  return album;
-}
-
 function pad2(n: number) {
   return String(n).padStart(2, '0');
 }
@@ -77,9 +49,6 @@ export default async function Home() {
     headfiCountRes,
     headfiCatsRes,
     listenCountRes,
-    recentListenRes,
-    recentAlbumsRes,
-    recentHeadfiRes,
     weeklyHistoryRes,
   ] = await Promise.all([
     supabase.from('album').select('*', { count: 'exact', head: true }),
@@ -91,21 +60,6 @@ export default async function Home() {
         .not('status2', 'in', '(방출,양도)'),
     ),
     supabase.from('album_listen_history').select('*', { count: 'exact', head: true }),
-    supabase
-      .from('album_listen_history')
-      .select('album_id, listened_at, created_at, album:album_id(id, album_name, artist, cover_image_url)')
-      .order('created_at', { ascending: false, nullsFirst: false })
-      .limit(80),
-    supabase
-      .from('album')
-      .select('id,album_name,artist,cover_image_url,created_at')
-      .order('created_at', { ascending: false })
-      .limit(2),
-    supabase
-      .from('headfi')
-      .select('id,brand,model,image_url,purchase_date')
-      .order('purchase_date', { ascending: false, nullsFirst: false })
-      .limit(2),
     fetchAllRows<{ album_id: number | null; listened_at: string | null }>(({ countExact }) =>
       supabase
         .from('album_listen_history')
@@ -115,47 +69,7 @@ export default async function Home() {
     ),
   ]);
 
-  const monthlyListenRows = (recentListenRes.data ?? []) as MonthlyListenJoinRow[];
   const monthlyListens = listenCountRes.count ?? 0;
-
-  const listenCountByAlbumId = new Map<number, number>();
-  const orderedRows = [...monthlyListenRows].sort((a, b) => {
-    const aCreated = a.created_at?.trim() ?? '';
-    const bCreated = b.created_at?.trim() ?? '';
-    if (aCreated !== bCreated) return bCreated.localeCompare(aCreated);
-    const aId = a.album_id ?? 0;
-    const bId = b.album_id ?? 0;
-    return bId - aId;
-  });
-
-  for (const row of orderedRows) {
-    const album = resolveJoinedAlbum(row.album);
-    if (!album || !Number.isInteger(album.id)) continue;
-    listenCountByAlbumId.set(album.id, (listenCountByAlbumId.get(album.id) ?? 0) + 1);
-  }
-
-  const monthlyListenAlbums: {
-    id: number;
-    album_name: string;
-    artist: string | null;
-    cover_image_url: string | null;
-    listenCount: number;
-  }[] = [];
-  const seenAlbumIds = new Set<number>();
-
-  for (const row of orderedRows) {
-    const album = resolveJoinedAlbum(row.album);
-    if (!album || !Number.isInteger(album.id) || seenAlbumIds.has(album.id)) continue;
-    seenAlbumIds.add(album.id);
-    monthlyListenAlbums.push({
-      id: album.id,
-      album_name: String(album.album_name ?? ''),
-      artist: album.artist ?? null,
-      cover_image_url: album.cover_image_url ?? null,
-      listenCount: listenCountByAlbumId.get(album.id) ?? 1,
-    });
-    if (monthlyListenAlbums.length >= 7) break;
-  }
 
   const weeklyHistoryRows = weeklyHistoryRes.data;
   const weeklyAlbumIds = [
@@ -213,9 +127,6 @@ export default async function Home() {
       totalHeadfi={headfiCountRes.count ?? 0}
       monthlyListens={monthlyListens}
       headfiCategoryRows={headfiCatsRes.data as Pick<Headfi, 'category'>[]}
-      monthlyListenAlbums={monthlyListenAlbums}
-      recentAlbums={(recentAlbumsRes.data ?? []) as Album[]}
-      recentHeadfi={(recentHeadfiRes.data ?? []) as Headfi[]}
       weeklyHot={weeklyHot}
       weeklyHotArtistProfileUrl={weeklyHotArtistProfileUrl}
       todayAlbum={todayAlbum}

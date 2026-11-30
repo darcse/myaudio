@@ -189,7 +189,13 @@ export function DashboardMonthlyListenCarousel({
             title={`${row.artist ?? ''} — ${row.album_name} (${row.listenCount}회)`}
           >
             {row.cover_image_url ? (
-              <img src={row.cover_image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              <img
+                src={row.cover_image_url}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
             ) : (
               <div className="flex h-full w-full items-center justify-center">
                 <Music className="size-8 opacity-35" strokeWidth={1.5} aria-hidden />
