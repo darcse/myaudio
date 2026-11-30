@@ -16,8 +16,10 @@ alwaysApply: true
 
 1. `HARNESS.md` — 하네스 운용 규칙
 2. `CONVENTIONS.md` — 프로젝트 스택 및 도메인 규칙
-3. `TASK.json`과 `docs/tasks/`의 최근 파일 — 현재·이전 작업 내용
-4. `feature_list/` — 현재 passes: false 항목 파악
+3. `stacks/*.md` — CONVENTIONS.md의 `적용 스택 규칙`에 나열된 파일만
+4. `TASK.json`과 `docs/tasks/`의 최근 파일 — 현재·이전 작업 내용
+5. `feature_list/` — 현재 passes: false 항목 파악
+6. JW가 띄운 개발 서버 접속 주소 확인 — 모르면 물어본다. 직접 실행·종료하지 않는다
 
 ---
 
@@ -38,6 +40,8 @@ alwaysApply: true
 - 불명확한 요구사항은 구현 전에 질문한다 — 가정하고 진행 금지
 - 인접 코드 임의 개선 금지 — 내 변경이 만든 미사용 코드만 정리한다
 - 여러 해석이 가능한 요청은 선택지를 먼저 제시하고 확인 후 진행한다
+- 데이터·스키마를 삭제하거나 되돌리기 어렵게 바꾸는 SQL·마이그레이션(DROP, DELETE, TRUNCATE, 컬럼·정책 삭제 등)은 실행 전에 대상과 영향 범위를 JW에게 보여주고 확인받는다
+- 토큰을 많이 쓸 것으로 예상되는 작업(장시간 스크립트 실행, 대량 출력 읽기, 대규모 전수 조사 등)은 시작 전에 JW에게 경고하고 대안(소량 테스트 후 JW가 터미널에서 직접 실행, 콘솔 출력 최소화·상세는 파일 기록 등)을 함께 제시한 뒤 진행 여부를 확인한다
 
 ---
 
@@ -57,27 +61,8 @@ alwaysApply: true
 - 컴포넌트는 named export 사용
 - 서버 컴포넌트 우선, 필요할 때만 `use client`
 - 환경변수는 .env.local 사용, 절대 하드코딩 금지
-- Supabase 클라이언트는 `lib/supabase/client.ts` (브라우저), `lib/supabase/server.ts` (서버) 분리 유지
-
----
-
-## Tailwind v4 주의사항
-
-- 커스텀 유틸 클래스는 반드시 `@layer utilities`에 정의
-- 조합 선택자(`.prose h3` 등)는 `globals.css`에 넣으면 purge됨
-  → 별도 CSS 파일로 분리 후 `layout.tsx`에서 import
-- 다크모드 대응 시 Recharts 대신 SVG 차트 우선 사용 (CSS 변수 호환)
-- Glass 스타일은 인라인 다크 클래스 대신 `globals.css` 유틸 클래스 사용
-
----
-
-## Supabase 규칙
-
-- RLS는 모든 테이블에 활성화
-- RLS 정책은 SELECT / INSERT / UPDATE / DELETE 4개 모두 생성
-- 기본 패턴: `auth.uid() = user_id`
-- `user_id`는 반드시 `supabase.auth`에서 가져온다 — 하드코딩 금지
-- AI API Route에서 사용하는 키는 서버 전용 (`NEXT_PUBLIC_` 없음)
+- `.env*`는 커밋하지 않는다. 시크릿 키(service role, AI API 등)는 서버 전용이며 `NEXT_PUBLIC_`을 붙이지 않는다
+- 스택별 규칙(Tailwind, Supabase, AI API 등)은 `stacks/*.md`를 따른다
 
 ---
 
@@ -111,28 +96,16 @@ YYMMDD_HHMM (type): 설명
 
 ---
 
-## AI API 호출 규칙
-
-- 모든 API 호출은 반드시 try/catch로 감싼다
-- API 응답 JSON 파싱 실패 시 에러 메시지 노출
-- Gemini 응답이 markdown 코드블록으로 감싸진 경우 파싱 전 제거 처리
-- `withRetry` 헬퍼로 429/503 에러 처리
-- 프로젝트별 추가 AI 규칙은 CONVENTIONS.md 참조
-
----
-
 ## Task handoff (TASK.json)
 
 - 작업 지시는 레포 루트의 `TASK.json`에 있다. "TASK.json 읽고 구현해"라는 요청을 받으면 `goal`, `context`, `scope`, `done`을 읽고 그대로 구현한다.
 - `goal`·`context`·`scope`·`done`은 수정하지 않는다. 갱신하는 필드는 `status`와 `result`뿐이다. 착수 시 `in_progress`, 완료 시 `done`, 막히면 `blocked`와 이유를 기록한다.
 - `result`에는 변경 요약, 건너뛴 항목과 이유, 검증 결과(`npx tsc --noEmit`, `npm run lint`, 필요 시 `npm run build:check`), `git diff --stat` 요약을 적는다. `npm run build`는 쓰지 않는다.
-- 커밋·푸시는 TASK.json의 `auto_commit`을 따른다. `true`면 done 검증(tsc·lint 포함)을 모두 통과하고 status·result를 최종 기록한 뒤 `git add src docs feature_list scripts TASK.json`(이번 작업에서 바뀐 루트 규칙 문서가 있으면 함께) → `YYMMDD_HHMM ` + `commit_message`로 commit(시각은 커밋 시점) → push 하고, 커밋 해시는 채팅으로만 보고한다. 커밋 후 TASK.json을 다시 수정하거나 해시 기록용 커밋을 만들지 않는다. `false`이거나 필드가 없으면 커밋하지 않고, `result`에 플래너의 `커밋 승인: <메시지>`가 생긴 뒤 JW가 "커밋해"라고 할 때만 같은 방식으로 커밋·푸시한다. 검증 실패·blocked면 어떤 경우에도 커밋하지 않는다. `.claude/`는 포함하지 않는다.
+- 커밋·푸시는 TASK.json의 `auto_commit`을 따른다. `true`면 done 검증(tsc·lint 포함)을 모두 통과하고 status·result를 최종 기록한 뒤 `git add`로 CONVENTIONS.md의 `커밋 경로`에 적힌 경로와 `docs`, `feature_list`, `TASK.json`을 추가(실제로 존재하는 경로만, `커밋 경로`가 없으면 이번 작업에서 바뀐 파일을 직접 지정, 바뀐 루트 규칙 문서가 있으면 함께) → `YYMMDD_HHMM ` + `commit_message`로 commit(시각은 커밋 시점) → push 하고, 커밋 해시는 채팅으로만 보고한다. 커밋 후 TASK.json을 다시 수정하거나 해시 기록용 커밋을 만들지 않는다. `false`이거나 필드가 없으면 커밋하지 않고, `result`에 플래너의 `커밋 승인: <메시지>`가 생긴 뒤 JW가 "커밋해"라고 할 때만 같은 방식으로 커밋·푸시한다. 검증 실패·blocked면 어떤 경우에도 커밋하지 않는다. `.claude/`는 포함하지 않는다. 워커 지시문이 commit·push를 금지하면(HARNESS.md의 Orca 운용) 그 지시가 우선하며 커밋하지 않는다.
 - `커밋 승인: ...` 줄은 플래너만 쓴다. 에이전트는 `result`에 이 줄을 직접 쓰지 않는다.
 - `scope.out`에 해당하는 수정이 필요해 보이면 변경하지 말고 `result`에 보고한다.
-- 토큰을 많이 쓸 것으로 예상되는 작업(장시간 스크립트 실행, 대량 출력 읽기, 대규모 전수 조사 등)은 시작 전에 JW에게 경고하고 대안(소량 테스트 후 JW가 터미널에서 직접 실행, 콘솔 출력 최소화·상세는 파일 기록 등)을 함께 제시한 뒤 진행 여부를 확인한다.
 - `done` 항목을 모두 만족하지 못하면 `blocked`로 기록한다.
 - 지시보다 나은 설계나 놓친 리스크가 보이면 반박하고 대안을 제안한다.
 - `TASK.json`은 작업 1건만 담는다. 새 작업을 쓰기 전에 기존 내용을 `docs/tasks/{id}.json`으로 복사해 보관한 뒤 덮어쓴다. 보관 파일은 수정하지 않는다.
 - 새 기능 작업은 `feature_id`로 `feature_list/` 항목과 연결한다. 기능 스펙은 feature_list가 원본이다. `passes`는 Claude(플래너)가 갱신하며 Cursor 등 구현 에이전트는 건드리지 않는다.
-- mybooks 전용 테이블(books, comics, photobook, book_highlights, book_stats_comments)은 건드리지 않는다. 공용 요소(auth.users, RLS, monthly_review_comments) 변경이 필요하면 구현하지 말고 `result`에 보고한다.
 - window.confirm / alert / prompt는 사용하지 않는다(Tauri 웹뷰). 인라인 확인 UI를 쓴다.

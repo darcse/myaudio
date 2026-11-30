@@ -4,12 +4,19 @@
 
 | 파일 | 역할 |
 |------|------|
-| `AGENTS.md` | 에이전트 행동 규칙 (절대 규칙, 코딩 규칙, Task handoff). Cursor가 자동 인식 |
-| `CLAUDE.md` | AGENTS.md와 같은 규칙의 Claude Code용 사본 |
-| `CONVENTIONS.md` | 프로젝트별 스택·DB·도메인 규칙 |
+| `AGENTS.md` | 에이전트 행동 규칙 (절대 규칙, 코딩 규칙, Task handoff). Cursor가 자동 인식. 원본은 이 파일 하나다 |
+| `CLAUDE.md` | `@AGENTS.md` import 한 줄. Claude Code가 AGENTS.md를 읽게 한다 |
+| `stacks/` | 스택별 규칙(tailwind·supabase·ai-api 등). 프로젝트가 쓰는 파일만 두고 CONVENTIONS.md에 나열한다 |
+| `CONVENTIONS.md` | 프로젝트별 스택·DB·도메인 규칙, 적용 스택 규칙, 커밋 경로 |
 | `TASK.json` | 현재 작업 지시 1건. 새 작업마다 덮어쓴다 |
 | `docs/tasks/` | 지난 TASK.json 보관 ({id}.json). 보관 파일은 수정하지 않는다 |
+| `docs/sql/` | 플래너가 실행한 SQL 전문 ({YYMMDD}_{task id}.sql) |
 | `feature_list/` | 기능 스펙·검증 기준. 항목 삭제 금지. 기능이 바뀌면 steps 문구는 플래너가 고친다. `passes`는 플래너만 변경 |
+
+### 필드 정의
+
+- TASK.json `status`: `todo`(작성됨) → `in_progress`(착수) → `done`(done 항목 전부 충족) / `blocked`(충족 못 함, result에 이유)
+- feature_list `category`: 기능 카테고리 소문자(`setup`, `book` 등). 버그는 `bug` 카테고리에 `BUG-001` 형식 id로 플래너가 추가한다. 항목 삭제 금지는 BUG에도 적용한다
 
 ---
 
@@ -20,7 +27,7 @@ JW 요청 → Claude(플래너)가 TASK.json 작성 → Cursor 구현 → "확�
 ```
 
 1. **JW** — 요구사항을 말한다.
-2. **Claude(플래너)** — 레포의 TASK.json에 작업 지시를 쓴다. 새 기능이면 feature_list에도 항목을 추가한다. SQL이 필요하면 Claude(플래너)가 작성·실행한다.
+2. **Claude(플래너)** — 레포의 TASK.json에 작업 지시를 쓴다. 새 기능이면 feature_list에도 항목을 추가한다. SQL이 필요하면 Claude(플래너)가 작성·실행하고, 실행한 SQL 전문을 `docs/sql/{YYMMDD}_{task id}.sql`에 저장한다. 파괴적 SQL은 AGENTS.md 절대 규칙에 따라 JW 확인 후 실행한다.
 3. **Cursor** — "TASK.json 읽고 구현해" 요청으로 구현하고 status/result만 갱신한다.
 4. **Claude(플래너)** — result와 git diff를 검토한다. scope 이탈, 중복·불필요한 복잡도, 죽은 코드를 본다.
 5. **JW** — 브라우저에서 동작을 직접 확인한다. (Playwright 사용 안 함)
@@ -39,7 +46,7 @@ JW 요청 → Claude(플래너)가 TASK.json 작성 → Cursor 구현 → "확�
 
 ## Orca 워커 운용 (Orca를 사용할 경우에만 적용)
 
-Orca를 쓰지 않으면 위 개발 흐름(Claude 플래너 → Cursor 구현)을 그대로 따른다. Orca를 쓰면 Claude(메인)가 `orchestration worker-start`로 워커를 띄워 작업을 나눈다.
+Orca를 쓰지 않으면 위 개발 흐름(Claude 플래너 → Cursor 구현)을 그대로 따른다. Orca를 쓰면 Claude(메인)가 `orchestration worker-start`로 워커를 띄워 작업을 나눈다. Orca를 쓰는 동안은 이 절이 위 개발 흐름과 AGENTS.md의 커밋 규칙보다 우선한다. 특히 워커는 커밋·푸시하지 않고 Claude가 한다.
 
 | 에이전트 | 역할 |
 |----------|------|
@@ -63,9 +70,7 @@ Orca를 쓰지 않으면 위 개발 흐름(Claude 플래너 → Cursor 구현)�
 
 ## 세션 시작 절차 (공통)
 
-1. `TASK.json`과 `docs/tasks/`의 최근 파일 읽기 — 현재·이전 작업 파악
-2. `feature_list/` 읽기 — passes: false 항목 파악
-3. JW가 띄운 개발 서버 접속 주소를 확인한다. 모르면 물어본다. 직접 실행·종료하지 않는다.
+AGENTS.md의 `필수 시작 절차`를 따른다. 이 문서에 같은 절차를 따로 적지 않는다.
 
 ---
 
@@ -113,7 +118,7 @@ TASK.json의 done에 따른다. 로직이나 구조를 건드리는 작업은 �
 
 ## 규칙 문서 보강 (플래너)
 
-검토 중 같은 종류의 실수가 docs/tasks/의 최근 result에서 2회 이상 반복되면 AGENTS.md와 CLAUDE.md를 보강한다.
+검토 중 같은 종류의 실수가 docs/tasks/의 최근 result에서 2회 이상 반복되면 AGENTS.md(스택 관련이면 해당 `stacks/*.md`)를 보강한다.
 
 - 특정 API 응답 구조 오해
 - Supabase RLS·Auth 실수

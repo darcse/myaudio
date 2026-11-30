@@ -19,6 +19,18 @@
 
 ---
 
+## 적용 스택 규칙
+
+stacks/tailwind.md, stacks/supabase.md, stacks/ai-api.md
+
+---
+
+## 커밋 경로
+
+src scripts (docs, feature_list, TASK.json은 항상 포함)
+
+---
+
 ## 폴더 구조
 
 ```
@@ -552,8 +564,9 @@ myaudio Archive는 아래 항목만 집계한다:
 
 ## DB 변경 작업 규칙
 
-- SQL은 JW가 Supabase SQL Editor에서 직접 실행한다. 실행 전 CSV 백업을 받는다.
+- SQL은 플래너가 직접 실행한다. 데이터를 바꾸는 SQL은 실행 전 CSV 백업을 받고, 실행한 SQL은 `docs/sql/`에 저장한다. DROP 등 파괴적 SQL은 JW 확인 후 실행한다.
 - ALTER는 컬럼 하나당 한 문장으로 나눈다. CHECK 제약 변경은 `drop constraint` → `add constraint` 두 문장으로 나눠 순서대로 실행하고, 실제 제약 이름은 `pg_constraint` 조회 결과로 확인한 뒤 쓴다(이름을 추측하지 않는다).
 - 데이터 이관 → 확인용 SELECT → 구 컬럼 정리(DROP) 순서로 진행하고, DROP은 확인 후 별도 단계로 한다. 기존 컬럼은 원칙적으로 삭제하지 않고 레거시로 남긴다.
 - 에이전트(Cursor)는 스키마 변경이 필요해 보여도 직접 ALTER 하지 않고 먼저 보고한다.
 - 공용 요소(`auth.users`, user_id 기반 RLS, `monthly_review_comments`)를 바꿀 때는 mybooks 영향부터 확인한다.
+- mybooks 전용 테이블(books, comics, photobook, book_highlights, book_stats_comments)은 건드리지 않는다. 공용 요소(auth.users, RLS, monthly_review_comments) 변경이 필요하면 구현하지 말고 `result`에 보고한다.
