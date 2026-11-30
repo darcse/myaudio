@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, Mic2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
+import { fetchAllRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
 import { useAuthState } from '@/hooks/useAuthState';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { useAlbumPlayer } from '@/contexts/AlbumPlayerContext';
@@ -180,6 +181,8 @@ export function ArtistsLibraryContent({
     { id: number; brand: string; model: string }[]
   >([]);
   const [artistLotteryOpen, setArtistLotteryOpen] = useState(false);
+  const [favoriteArtistNames, setFavoriteArtistNames] = useState<Set<string>>(() => new Set());
+  const [favoriteOnly, setFavoriteOnly] = useState(false);
   const lastRoleRef = useRef(role);
   const pushedOverlayRef = useRef(false);
   const overlayScrollRef = useRef<HTMLDivElement>(null);
@@ -276,8 +279,16 @@ export function ArtistsLibraryContent({
     countryOptions,
     typeOptions,
     genreOptions,
-    filteredArtists,
+    filteredArtists: baseFilteredArtists,
   } = useArtistFilters(summaries);
+
+  const filteredArtists = useMemo(
+    () =>
+      role !== 'composer' && favoriteOnly
+        ? baseFilteredArtists.filter((artist) => favoriteArtistNames.has(artist.name))
+        : baseFilteredArtists,
+    [baseFilteredArtists, favoriteArtistNames, favoriteOnly, role],
+  );
 
   const selectedName = useMemo(() => {
     if (artistQuery && summaries.some((artist) => artist.name === artistQuery)) {
@@ -382,6 +393,31 @@ export function ArtistsLibraryContent({
   useEffect(() => {
     void fetchLibrary();
   }, [fetchLibrary]);
+
+  const fetchFavoriteArtistNames = useCallback(async () => {
+    const result = await fetchAllRows<{ artist_name: string }>(({ countExact }) =>
+      createClient()
+        .from('artists')
+        .select('artist_name', selectCountOptions(countExact))
+        .eq('is_favorite', true),
+    );
+    if (result.error) return;
+    setFavoriteArtistNames(new Set(result.data.map((row) => row.artist_name)));
+  }, []);
+
+  useEffect(() => {
+    void fetchFavoriteArtistNames();
+  }, [fetchFavoriteArtistNames]);
+
+  const handleFavoriteChange = useCallback((artistName: string, favorite: boolean) => {
+    setFavoriteArtistNames((prev) => {
+      if (prev.has(artistName) === favorite) return prev;
+      const next = new Set(prev);
+      if (favorite) next.add(artistName);
+      else next.delete(artistName);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia(LG_UP_MQ);
@@ -676,6 +712,7 @@ export function ArtistsLibraryContent({
       }
 
       invalidateCatalogLibraryCache();
+      void fetchFavoriteArtistNames();
       const nameChanged = !isSameArtistName(newName, albumArtistName);
       setAlbums((prev) =>
         prev.map((album) =>
@@ -971,6 +1008,8 @@ export function ArtistsLibraryContent({
     selectedName,
     onSelect: handleSelectArtist,
     emptyMessage: role === 'composer' ? '표시할 작곡가가 없습니다.' : undefined,
+    favoriteOnly,
+    onToggleFavoriteOnly: role === 'composer' ? undefined : () => setFavoriteOnly((prev) => !prev),
   };
 
   const topControlBar = (
@@ -1029,6 +1068,7 @@ export function ArtistsLibraryContent({
       onSaveProfileImage={handleSaveProfileImage}
       onSaveNames={handleSaveNames}
       onSaveProfileFields={handleSaveProfileFields}
+      onFavoriteChange={handleFavoriteChange}
     />
   );
 
@@ -1133,6 +1173,7 @@ export function ArtistsLibraryContent({
                   onSaveProfileImage={handleSaveProfileImage}
                   onSaveNames={handleSaveNames}
                   onSaveProfileFields={handleSaveProfileFields}
+                  onFavoriteChange={handleFavoriteChange}
                 />
               </div>
             </div>,

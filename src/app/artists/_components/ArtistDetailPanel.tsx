@@ -58,6 +58,7 @@ type ArtistDetailPanelProps = {
   ) => Promise<boolean>;
   nameHref?: string;
   onNameClick?: () => void;
+  onFavoriteChange?: (artistName: string, favorite: boolean) => void;
 };
 
 export function ArtistDetailPanel({
@@ -86,6 +87,7 @@ export function ArtistDetailPanel({
   onSaveProfileFields,
   nameHref,
   onNameClick,
+  onFavoriteChange,
 }: ArtistDetailPanelProps) {
   const [linksEditing, setLinksEditing] = useState(false);
   const [favoriteFailed, setFavoriteFailed] = useState(false);
@@ -101,6 +103,7 @@ export function ArtistDetailPanel({
     const recordId = artistRecord.id;
     const next = !favorite;
     setFavoriteOverride({ recordId, value: next });
+    onFavoriteChange?.(artist.name, next);
     setFavoriteSaving(true);
     setFavoriteFailed(false);
     let ok = false;
@@ -109,6 +112,7 @@ export function ArtistDetailPanel({
     } catch {}
     if (!ok) {
       setFavoriteOverride({ recordId, value: !next });
+      onFavoriteChange?.(artist.name, !next);
       setFavoriteFailed(true);
     }
     setFavoriteSaving(false);

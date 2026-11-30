@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Users } from 'lucide-react';
+import { Heart, Users } from 'lucide-react';
 import type { ArtistSummary } from '../types';
 
 type ArtistListSidebarProps = {
@@ -9,6 +9,8 @@ type ArtistListSidebarProps = {
   selectedName: string | null;
   onSelect: (name: string) => void;
   emptyMessage?: string;
+  favoriteOnly?: boolean;
+  onToggleFavoriteOnly?: () => void;
 };
 
 export function ArtistListSidebar({
@@ -16,6 +18,8 @@ export function ArtistListSidebar({
   selectedName,
   onSelect,
   emptyMessage = '표시할 아티스트가 없습니다.',
+  favoriteOnly = false,
+  onToggleFavoriteOnly,
 }: ArtistListSidebarProps) {
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -45,11 +49,32 @@ export function ArtistListSidebar({
         style={{ borderColor: 'var(--border)' }}
       >
         <Users className="size-4 shrink-0 opacity-70" strokeWidth={1.5} aria-hidden />
-        {artists.length}명
+        <span className="min-w-0 flex-1">{artists.length}명</span>
+        {onToggleFavoriteOnly ? (
+          <button
+            type="button"
+            onClick={onToggleFavoriteOnly}
+            className="shrink-0 rounded-lg p-1 transition-opacity hover:opacity-100"
+            style={{
+              color: favoriteOnly ? 'var(--accent)' : undefined,
+              opacity: favoriteOnly ? 1 : 0.6,
+            }}
+            aria-label="Favorite만 보기"
+            aria-pressed={favoriteOnly}
+            title="Favorite만 보기"
+          >
+            <Heart
+              className="size-4"
+              strokeWidth={2}
+              fill={favoriteOnly ? 'currentColor' : 'none'}
+              aria-hidden
+            />
+          </button>
+        ) : null}
       </div>
       <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-2">
         {artists.length === 0 ? (
-          <p className="px-2 py-6 text-center text-sm opacity-60">{emptyMessage}</p>
+          <p className="px-2 py-6 text-center text-sm opacity-60">{favoriteOnly && onToggleFavoriteOnly ? 'Favorite 아티스트가 없습니다.' : emptyMessage}</p>
         ) : (
           <ul className="space-y-1">
             {artists.map((artist) => {
