@@ -151,7 +151,6 @@ export function DashboardContent({
 }: DashboardContentProps) {
   const router = useRouter();
   const isAuthenticated = useAuthState();
-  const { comboOptions, getPairingComboLabel } = useHeadfiComboOptions(isAuthenticated);
   const ownedHeadfiListHref = `/headfi?status=${encodeURIComponent('보유중')}`;
   const sortedHeadfiCategories = buildSortedHeadfiCategories(headfiCategoryRows);
   const ownedHeadfiTotal = sortedHeadfiCategories.reduce((sum, [, n]) => sum + n, 0);
@@ -176,6 +175,13 @@ export function DashboardContent({
   const [albumFormData, setAlbumFormData] = useState<AlbumFormData>(initialAlbumFormData);
   const [editingHeadfi, setEditingHeadfi] = useState<Headfi | null>(null);
   const [headfiFormData, setHeadfiFormData] = useState(emptyHeadfiFormData);
+  const [modalDataNeeded, setModalDataNeeded] = useState(false);
+  if (!modalDataNeeded && (viewingAlbum || viewingHeadfi || editingAlbum || editingHeadfi)) {
+    setModalDataNeeded(true);
+  }
+  const { comboOptions, getPairingComboLabel } = useHeadfiComboOptions(
+    modalDataNeeded ? isAuthenticated : null,
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [headfiOwnedHeadphones, setHeadfiOwnedHeadphones] = useState<
     { id: number; brand: string; model: string }[]
@@ -448,7 +454,7 @@ export function DashboardContent({
   }, [viewingAlbum?.id, viewingAlbum?.manual_recommended_headphone_ids, viewingAlbum?.audio_tags]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || !modalDataNeeded) return;
     const client = createClient();
     client
       .from('headfi')
@@ -474,7 +480,7 @@ export function DashboardContent({
             .map((r) => ({ id: r.id, brand: r.brand || '', model: r.model || '' })),
         );
       });
-  }, [isAuthenticated]);
+  }, [isAuthenticated, modalDataNeeded]);
 
   const handleAlbumEditClick = useCallback(() => {
     if (!viewingAlbum) return;

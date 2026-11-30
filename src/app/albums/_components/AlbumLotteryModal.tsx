@@ -534,7 +534,7 @@ export function AlbumLotteryModal({
                   catalogCandidateCount < 1
                 }
                 onClick={() => startCatalogLottery(phase === 'result' ? resultAlbum : null)}
-                className="btn-apple btn-apple-primary inline-flex size-11 shrink-0 items-center justify-center rounded-full p-0 disabled:pointer-events-none disabled:opacity-40"
+                className="btn-apple btn-apple-primary inline-flex size-11 shrink-0 items-center justify-center p-0 disabled:pointer-events-none disabled:opacity-40"
                 aria-label={resultAlbum || phase === 'result' ? '다시 추천' : '추천 받기'}
                 title={resultAlbum || phase === 'result' ? '다시 추천' : '추천 받기'}
               >

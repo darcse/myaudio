@@ -52,16 +52,16 @@ type ArtistTopControlBarProps = {
 };
 
 const filterSelectClassName =
-  'select-apple h-9 min-w-0 flex-1 appearance-auto truncate rounded-full pl-3 pr-7 text-xs font-medium sm:max-w-[8.5rem] sm:flex-none sm:shrink-0';
+  'select-apple h-9 min-w-0 flex-1 appearance-auto truncate pl-3 pr-7 text-xs font-medium sm:max-w-[8.5rem] sm:flex-none sm:shrink-0';
 
 const sortSelectClassName =
-  'select-apple h-9 min-w-0 flex-1 appearance-auto truncate rounded-full pl-3 pr-7 text-xs font-medium sm:max-w-[8.5rem] sm:flex-none sm:shrink-0';
+  'select-apple h-9 min-w-0 flex-1 appearance-auto truncate pl-3 pr-7 text-xs font-medium sm:max-w-[8.5rem] sm:flex-none sm:shrink-0';
 
 const artistTagTriggerClassName =
-  'select-apple flex h-9 min-w-0 max-w-full items-center justify-between gap-2 truncate rounded-full px-3 text-left text-xs font-medium sm:max-w-[8.5rem] sm:shrink-0';
+  'select-apple flex h-9 min-w-0 max-w-full items-center justify-between gap-2 truncate px-3 text-left text-xs font-medium sm:max-w-[8.5rem] sm:shrink-0';
 
 const formCloudButtonClassName =
-  'select-apple flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-medium';
+  'select-apple flex h-9 shrink-0 items-center gap-1 px-3 text-xs font-medium';
 
 export function ArtistTopControlBar({
   role = 'artist',
@@ -343,7 +343,7 @@ export function ArtistTopControlBar({
         <button
           type="button"
           onClick={handleReset}
-          className="btn-apple flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+          className="btn-apple flex h-9 w-9 shrink-0 items-center justify-center"
           style={{
             background: 'var(--surface-elevated)',
             color: 'var(--foreground)',
