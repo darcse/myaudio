@@ -213,7 +213,7 @@ export function DashboardContent({
           observer.disconnect();
         }
       },
-      { rootMargin: '400px 0px' },
+      { rootMargin: '100px 0px' },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
