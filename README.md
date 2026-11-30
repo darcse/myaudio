@@ -36,12 +36,12 @@ myaudio/
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx                  # 전역 레이아웃 (Theme, Lyrics/Album Player, Navigation, Footer 등)
-│   │   ├── page.tsx                    # 메인 대시보드 (Stat 바, 보유 기기, 이번 주 Weekly Hot, 최근 청취/등록 앨범, 이달의 리시버, 최근 구매 기기)
+│   │   ├── page.tsx                    # 메인 대시보드 (Stat 바, 오늘의 앨범, 보유 기기, 이번 주 Weekly Hot, 최근 청취/등록 앨범, 이달의 리시버, 최근 구매 기기)
 │   │   ├── globals.css                 # 전역 스타일 및 Tailwind v4 유틸리티 클래스
 │   │   ├── login/                      # 로그인 페이지
-│   │   ├── albums/                     # Pop & Rock 앨범 라이브러리, 음감 다이어리(/albums/diary), 통계(/albums/stats), 공용 훅(_hooks), 커버 업로드 등
+│   │   ├── albums/                     # Pop & Rock 앨범 라이브러리, 음감 다이어리(/albums/diary), 통계(/albums/stats), 공용 훅(_hooks), 취향 점수(_components/AlbumTasteScoreSection.tsx), 커버 업로드 등
 │   │   ├── classic/                    # Classic 카탈로그 (/classic → /classic/albums 리다이렉트, /classic/albums, /classic/artists)
-│   │   ├── artists/                    # Pop & Rock 아티스트 관리 (URL 기준 선택, GPT 바이오, 외부 링크, 아티스트 빠칭코; role=composer는 /classic/artists로 리다이렉트)
+│   │   ├── artists/                    # Pop & Rock 아티스트 관리 (URL 기준 선택, Favorite 토글(_components/ArtistFavoriteToggle.tsx, lib/setArtistFavorite.ts), GPT 바이오, 외부 링크, 아티스트 빠칭코; role=composer는 /classic/artists로 리다이렉트)
 │   │   ├── lyrics/                     # 가사 번역 노트 (AI 번역, 원문·발음·번역, 유튜브 연동, 트랙리스트 편집)
 │   │   ├── recordshelf/                # CD / LP / Cassette Tape 실물 음반 전용 라이브러리
 │   │   ├── headfi/                     # 헤드파이 기기 목록, 조합 관리(/combos), 앨범 매칭(/match), 포지션맵·매칭맵(/map), 판매관리, 액세서리 관리
@@ -51,7 +51,7 @@ myaudio/
 │   │   └── api/                        # AI 연동, Apple Music 가져오기/찾기, 유튜브 트랙 제목 조회, 수동 무드 지정 등 API 라우트
 │   ├── components/                     # 공통 및 도메인별 UI 컴포넌트 (CatalogTabBar, Navigation, GlobalAlbumPlayer, GlobalLyricsPlayer 등)
 │   ├── contexts/                       # 전역 Context (LyricsPlayerProvider, AlbumPlayerContext)
-│   ├── hooks/                          # 공용 커스텀 훅 (useAuthState, useLockBodyScroll 등)
+│   ├── hooks/                          # 공용 커스텀 훅 (useAuthState, useLockBodyScroll, useAlbumTasteScore.ts 등)
 │   ├── lib/                            # 유틸리티 라이브러리
 │   │   ├── supabase/                   # Supabase client / server 설정, 1,000행 제한 대응 조회(fetchAllRows.ts)
 │   │   ├── aiModels.ts                 # AI 모델명 기본값 단일 관리 (Gemini/OpenAI/Anthropic은 env로 덮어쓰기 가능)
@@ -63,6 +63,8 @@ myaudio/
 │   │   ├── anthropicHeadfi.ts          # Anthropic Claude 기반 청음 AI 분석·추천·FR 비전 해석
 │   │   ├── anthropicLyricsTranslate.ts # Anthropic Claude 기반 가사 번역
 │   │   ├── albumEnrichment.ts          # 신규 앨범 등록 후 소개·무드 자동 생성 및 수동 무드 저장
+│   │   ├── albumTasteScore.ts          # 앨범 취향 점수 상수·규칙 점수 계산·제외 앨범 타입 정의
+│   │   ├── albumTasteScoreInputs.ts    # 앨범 취향 점수 입력(아티스트 All Time 수·Favorite·청취 통계) 조회
 │   │   ├── listenHistoryGear.ts        # 청취 이력 Source / Amp / Receiver / Media 공용 상수·포매터
 │   │   ├── listenHistoryCombo.ts       # 감상 기록 조합 채움·매체 자동 매핑·스피커 조합 판정
 │   │   ├── headfiMatchScore.ts         # 기기 조합 매칭 프롬프트·신호 경로 규칙·마스터 가산점 계산
@@ -99,7 +101,7 @@ myaudio는 Supabase PostgreSQL 인스턴스를 공유하며 다음 테이블 및
 | `album_listen_history` | 앨범 청취 이력 | 청취 일자, 소감(리뷰), 감상 시 날씨/온도, 매체(`media`: Apple Music / Spotify / YouTube Music / Stage+ / CD / LP / Cassette / FLAC / 기타), 소스 기기(`source_id`), 앰프 1·2(`dac_amp_id`, `dac_amp2_id`), 리시버(`headphone_id`), 조합(`combo_id`)을 누적 기록. 구성: Media + Source / Amp 1 + Amp 2 + Receiver |
 | `album_mood_groups` | 무드보드 그룹 캐시 | AI가 분류한 앨범들의 무드 그룹(9가지 대표 무드) 분류 데이터를 캐싱 |
 | `album_moods` | 사용자 지정 무드 이름 | 사용자가 앨범 무드 관리를 위해 커스텀 정의한 무드 키-벨류 정보 |
-| `artists` | 아티스트 메타데이터 | 아티스트명(`artist_name` UNIQUE), 보조이름(`name_alt`), 프로필 이미지, 위키피디아 요약, GPT 생성 국문 Bio, 외부 공식 SNS 링크 등을 관리. 작곡가도 같은 이름이면 이 프로필을 공유 |
+| `artists` | 아티스트 메타데이터 | 아티스트명(`artist_name` UNIQUE), Favorite 여부(`is_favorite` boolean, 기본 `false`), 보조이름(`name_alt`), 프로필 이미지, 위키피디아 요약, GPT 생성 국문 Bio, 외부 공식 SNS 링크 등을 관리. 작곡가도 같은 이름이면 이 프로필을 공유 |
 | `headfi` | 오디오 기기 컬렉션 | 브랜드, 모델명, 카테고리(헤드폰/이어폰/무선 헤드폰/무선 이어폰/스피커/DAC/AMP/DAC/AMP/DAP/Source/기타), 보유 상태(`status2`: 보유중 / 방출 / 양도), 상세 스펙, 연결 단자(`connector`: 4.4mm 밸런스 / 3.5mm / 6.35mm / XLR4 / 2.5mm 밸런스 / USB-C), **청음 평가(성능 13개 + 성향 4개)**, AI 청음 분석(`ai_sound_analysis`), FR 그래프 URL 및 FR 해석(`fr_interpretation`), **외부 리뷰 요약(`ai_review_summary`, `ai_review_sources`, `ai_review_fetched_at`)**, 포지션 맵 좌표(`position_x/y/label`), 대표 매칭 콤보(`pairing_combo_id`) 등. 레거시로 남겨두며 사용하지 않는 컬럼: 구 액세서리 컬럼(`cable`, `eartip`, `accessory` 및 각 가격), 구 청음 평점 컬럼 7개(`bass_speed`, `dynamics_slam`, `tone_warmth`, `vocal_position`, `midrange_clarity`, `treble_brightness`, `timbre`), 음색 문자열 컬럼(`temp` 온도, `bright` 밝기) |
 | `headfi_combos` | 기기 조합 컬렉션 | 소스(`source_id`)·기기 1(`select1_id`, nullable)·기기 2(`select2_id`), 매체(`source_media`, 필수)·소스 연결(`source_link`)·기기 간 연결(`device_link`), 매칭 포함 여부(`is_matching`), 소프트 삭제(`deleted_at`) 관리 |
 | `headfi_accessories` | 액세서리 컬렉션 | 케이블, 이어팁, 무선 액세서리 등 품목 등록/수정/삭제, 상태(`status`: `owned` 보유중 / `released` 방출 / `transferred` 양도), 소비 통계 합산. DAC·AMP·DAC/AMP·DAP·Source·스피커 액세서리는 "기타 케이블" 카테고리로 통합 |
@@ -123,6 +125,7 @@ myaudio는 Supabase PostgreSQL 인스턴스를 공유하며 다음 테이블 및
 ### 4.1. 공통 UX & PWA & 메인 대시보드
 *   **반응형 메인 대시보드 (`/`)**:
     *   **Stat 바**: 총 앨범 수, 보유 기기 수(`보유중` 기준), 총 청취 건수 집계 노출.
+    *   **오늘의 앨범 (`ALBUM-056`)**: 서울 날짜 기준 해시 오프셋으로 매일 한 장을 선정해 표시한다(`플레이리스트`, `Compilation`, `Live`, `베스트/스페셜` 유형은 후보 수 조회와 offset 조회 모두에서 제외). 로그인 상태에서는 취향 점수를 함께 표시하고, 추천 리시버는 수동 등록값이 아닌 AI 추천 리시버(`album.ai_recommended_headphone_ids`, 최대 2개)를 표시하며 비어 있으면 로그인 상태에서 `/api/album-headphone-recommend`로 생성·저장한다.
     *   **상단 2열 (보유 기기 / 이번 주)**: 카테고리별 보유 기기 수 그리드와 롤링 7일 **Weekly Hot**(핫 아티스트 1명, 핫 앨범 TOP3, 7일 청취 요약, 랜덤 추천 진입 버튼) 노출.
     *   **하단 2열 ① (최근 청취 앨범 / 최근 등록 앨범)**: 최근 청취 앨범 스와이프 캐러셀(1:1 커버 비율, 오토 슬라이드, 다이어리 바로가기) 및 최근 등록 앨범 2장.
     *   **하단 2열 ② (이달의 리시버 / 최근 구매 기기)**: 이달 최다 사용 리시버 TOP3 및 구매일 최신순 기기 2개.
@@ -154,7 +157,7 @@ myaudio는 Supabase PostgreSQL 인스턴스를 공유하며 다음 테이블 및
     *   폼 순서: (신규 시 최상단 애플뮤직 주소) → 앨범명(전체 폭) → 아티스트·아티스트 구분·국가·앨범 타입·연도·발매일·커버·물리 매체 → (수정 시 애플뮤직 주소) + 유튜브 뮤직 재생목록 → 타이틀곡 URL(Pop은 유튜브 / Classic은 Stage+ URL) + Wikipedia URL → 장르1 + 장르2(Classic은 형식 필수 + 대표 악기) → (Classic 전용) 작곡가 목록(최대 6명) → 앨범 소개·추천 리시버. 모바일에서는 세로로 쌓는다.
 *   **3탭 앨범 상세 모달**:
     *   **상단 버튼**: Pop은 `TV`(타이틀곡 유튜브 영상 임베드 토글), Classic은 `title_song_url`을 외부 링크 버튼(`Stage+` / `YouTube` / `링크`)으로 새 탭 오픈. 이어서 `애플뮤직에서 열기` → `▶`(유튜브 뮤직 앨범 전체 재생) → `보관함 재생`. 각 버튼은 해당 데이터가 있을 때만 표시된다(보관함 재생은 앨범명이 비어 있지 않으면 항상 표시).
-    *   **앨범 정보**: Pop & Rock 상단은 1줄에 **무드 배지(장르2·태그 필과 동일 높이) + 장르2 필 + `#태그` 필**, 2줄에 **`앨범 타입 | 발매일`** 순으로 배치한다(Classic은 무드·장르2·태그 줄 미표시, `앨범 타입 | 발매일` 아래 작곡가 영역 배치). Classic 앨범은 작곡가가 **1명일 때도 포함해** 제목 헤더 없는 테두리 카드 안 3열 원형 프로필 그리드(`artists` 테이블 이미지 연동)로 표시한다(작곡가 없이 레거시 `composer_era`만 있으면 `시대:` 줄로 폴백). 그 아래 Wikipedia 요약, AI 생성 소개문, 무드보드 바로가기 연동, 접힌 `트랙리스트 (N)` 섹션(펼치면 목록 표시, 여러 디스크는 Disc별 묶음, 트랙이 없으면 미표시하며 Apple Music 주소가 있는 로그인 사용자는 빈 트랙 불러오기 가능)을 표시한다. 아티스트명·작곡가명을 클릭하면 해당 스코프의 아티스트/작곡가 뷰로 이동한다.
+    *   **앨범 정보**: 로그인 상태에서는 정보 탭 상단에 **취향 점수 (`ALBUM-054`)**를 표시한다(메인 오늘의 앨범 카드에도 동일 점수 표시). 기본 `60`점 + 규칙 점수(최대 `40`점, 반올림 없음) = 만점 `100`점이며, 규칙 점수는 `All Time`(`+20`), 청취 횟수(`3~9회` `+1` / `10~24회` `+3` / `25~49회` `+5` / `50회 이상` `+7`), 재방문 개월 수(`2~3개월` `+1` / `4개월 이상` `+2`), 실물 소장(`1종` `+1` / `2종 이상` `+3`), 아티스트 호감(같은 아티스트의 본인·제외 유형 제외 `All Time` 앨범 `1장` `+1` / `2~3장` `+2` / `4장 이상` `+3`), `Favorite` 아티스트(`+5`)로 구성된다. 진행 바 폭은 점수(`0~100`)를 그대로 쓰며, `플레이리스트`·`Compilation`·`Live`·`베스트/스페셜` 앨범과 비로그인 상태에서는 표시하지 않는다. Pop & Rock 상단은 1줄에 **무드 배지(장르2·태그 필과 동일 높이) + 장르2 필 + `#태그` 필**, 2줄에 **`앨범 타입 | 발매일`** 순으로 배치한다(Classic은 무드·장르2·태그 줄 미표시, `앨범 타입 | 발매일` 아래 작곡가 영역 배치). Classic 앨범은 작곡가가 **1명일 때도 포함해** 제목 헤더 없는 테두리 카드 안 3열 원형 프로필 그리드(`artists` 테이블 이미지 연동)로 표시한다(작곡가 없이 레거시 `composer_era`만 있으면 `시대:` 줄로 폴백). 그 아래 Wikipedia 요약, AI 생성 소개문, 무드보드 바로가기 연동, 접힌 `트랙리스트 (N)` 섹션(펼치면 목록 표시, 여러 디스크는 Disc별 묶음, 트랙이 없으면 미표시하며 Apple Music 주소가 있는 로그인 사용자는 빈 트랙 불러오기 가능)을 표시한다. 아티스트명·작곡가명을 클릭하면 해당 스코프의 아티스트/작곡가 뷰로 이동한다.
     *   **추천 리시버**: 수동 추천 기기 및 AI 추천 리시버(헤드폰+이어폰 확장, 추천 사유 및 새로고침 지원) 노출.
     *   **청취 이력**: 청취 일자, 소감, 날씨/온도, 감상 환경(**조합 선택 + Media + Source / Amp 1 + Amp 2 + Receiver**) 기록 및 누적 타임라인. 앨범 상세와 다이어리 폼은 공용 훅(`useListenHistoryGearForm`)으로 동일한 기기·조합 규칙을 공유한다.
         *   **조합 선택 및 `combo_id` 기록 (`GEAR-052`, `GEAR-053`)**: 보유 기기로 구성된 활성 조합을 `모델명 → 모델명 + 모델명` 형식(동일 라벨 중복 시에만 연결 정보 축약 표기)의 **가나다순** 목록에서 선택하면 Source / Amp 1 / Amp 2(스피커 조합은 Receiver까지) 칸이 한 번에 채워지고 `combo_id`가 함께 저장된다. 소스 슬롯 없이 DAP(또는 Source)가 기기 1인 단독 조합은 Amp 1이 아니라 **Source 칸**에 채워지고, 소스 단독 조합은 Source 칸만 채워진다. 기기(Source / Amp 1 / Amp 2, 스피커 조합일 때는 Receiver 포함)를 직접 변경하면 `combo_id` 선택이 자동 해제된다.
@@ -199,6 +202,7 @@ myaudio는 Supabase PostgreSQL 인스턴스를 공유하며 다음 테이블 및
 *   **애플 뮤직 스타일 2단 레이아웃**: 좌측 아티스트 필터링/검색 목록, 우측 상세 아티스트 프로필 정보 구성. 상단 `CatalogTabBar`와 카탈로그 탭 캐시를 공유.
 *   **스코프 분리 & 작곡가 뷰 (`ALBUM-040`)**: Pop & Rock(`/artists`)은 아티스트 뷰만 제공하고, Classic(`/classic/artists`)은 `연주자/지휘자`와 `원작곡가`(`?role=composer`) 탭을 제공한다. `/artists?role=composer`로 접근하면 `/classic/artists?role=composer`로 리다이렉트된다. 작곡가 뷰는 `album.composer`·`album.composers` 기준으로 묶어 목록·상세·필터(검색 / 국적 / 시대 / 형식 태그)를 제공하고, 상세에서 앨범 추가 시 작곡가를 프리필한다. 작곡가 프로필은 같은 이름의 `artists` 행을 공유하고, 바이오는 작곡가 기준으로 생성하며, 위키피디아는 작곡가 위키 URL만 사용한다.
 *   **URL 기반 선택**: 선택 대상은 `artist={이름}`(Classic 작곡가는 `role=composer&artist={이름}`) URL로만 결정된다. 앨범 상세 모달의 아티스트명·작곡가명, Insights 아티스트 모달의 아티스트명을 클릭하면 해당 뷰로 바로 이동하고, 새로고침·뒤로가기에도 보던 화면이 유지된다.
+*   **Favorite 토글 (`ALBUM-057`)**: 로그인 상태에서 아티스트 상세 이름 앞 하트 토글(`ArtistFavoriteToggle.tsx`)로 `artists.is_favorite`를 저장(`setArtistFavorite.ts`)한다(작곡가 뷰 제외). Favorite 아티스트의 앨범(`album.artist` 정확 일치)은 취향 점수 계산 시 +5점을 받는다. Favorite 검색·필터는 제공하지 않는다.
 *   **이름2 (`name_alt`) 지원 & 정규화**: 한국어/원어 보조이름 등록 및 NFKC 정규화 비교를 통한 중복 검사, 이름 변경 시 앨범의 `artist`와 `composer`를 함께 일괄 갱신하고 기존 아티스트 병합 처리.
 *   **OpenAI Web Search 바이오**: 위키피디아와 연동 후 OpenAI Responses API + web_search 기반으로 정갈한 한국어 존대어(~습니다체) 아티스트 바이오를 자동 생성.
 *   **외부 브랜드 링크 & 빠칭코 모달**: 5대 플랫폼(Apple Music, Spotify, YouTube, X, Instagram) 브랜드 SVG 인라인 수정(Apple Music은 앨범 모달과 같은 공용 로고), 아티스트 빠칭코 무작위 추천 모달(`ALBUM-021`), 유사 아티스트 가중치 스코어링 지원.
