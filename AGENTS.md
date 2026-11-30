@@ -15,7 +15,7 @@ alwaysApply: true
 세션 시작 시 아래 파일을 순서대로 읽는다:
 
 1. `HARNESS.md` — 하네스 운용 규칙
-2. `CONVENTIONS.md` — 프로젝트 스택 및 도메인 규칙
+2. `CONVENTIONS.md` — 프로젝트 스택 및 도메인 규칙. `하네스 예외` 절이 있으면 AGENTS.md·HARNESS.md와 충돌할 때 그 절이 우선한다
 3. `stacks/*.md` — CONVENTIONS.md의 `적용 스택 규칙`에 나열된 파일만
 4. `TASK.json`과 `docs/tasks/`의 최근 파일 — 현재·이전 작업 내용
 5. `feature_list/` — 현재 passes: false 항목 파악
