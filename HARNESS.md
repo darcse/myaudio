@@ -37,6 +37,28 @@ JW 요청 → Claude(플래너)가 TASK.json 작성 → Cursor 구현 → "확�
 
 ---
 
+## Orca 워커 운용 (Orca를 사용할 경우에만 적용)
+
+Orca를 쓰지 않으면 위 개발 흐름(Claude 플래너 → Cursor 구현)을 그대로 따른다. Orca를 쓰면 Claude(메인)가 `orchestration worker-start`로 워커를 띄워 작업을 나눈다.
+
+| 에이전트 | 역할 |
+|----------|------|
+| Claude (메인) | 지시문 작성, 워커 결과·diff 검토, scope 이탈 확인, passes 변경, 커밋·푸시 |
+| Cursor | 구현 |
+| Codex | 읽기 전용 조사·검수 (근거로 파일:라인을 붙인 후보 보고서) |
+| Antigravity | 범위가 분명한 단순 작업(문서 갱신 등). 구현은 아직 맡기지 않는다 |
+
+- 워커는 작업 1건마다 새로 띄운다. 후속 지시는 같은 워커에 `send`로 보낸다.
+- 같은 작업 트리를 쓰므로 파일을 수정하는 워커는 동시에 1개만 돌린다. 병렬은 읽기 전용 조사끼리만 허용한다.
+- worktree는 만들지 않는다. `--worktree current`를 쓴다.
+- 워커 지시문은 읽을 문서, 수정 가능 파일, 금지 사항(dev 서버·build·commit·push), 검증(`npx tsc --noEmit`, `npm run lint`), 보고 형식을 포함한다.
+- 워커 보고는 그대로 믿지 않는다. Claude가 코드와 diff로 확인한 뒤 판단한다.
+- 한 줄 수정 같은 작은 작업은 워커 없이 Claude가 직접 한다.
+- 워커의 `git commit`·`push`는 금지한다. 커밋은 Claude가 JW 승인 후 한다.
+- 이미 열려 있는 채팅 창에는 지시를 넣을 수 없다. 터미널 창은 `worker-start --terminal <핸들>`로 이어붙일 수 있다.
+
+---
+
 ## 세션 시작 절차 (공통)
 
 1. `TASK.json`과 `docs/tasks/`의 최근 파일 읽기 — 현재·이전 작업 파악
