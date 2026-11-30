@@ -1,25 +1,23 @@
 {
-  "id": "T-129",
+  "id": "T-130",
   "feature_id": "UX-008",
-  "goal": "대시보드를 3열(보유 기기 / 이번 주 Hot / 오늘의 앨범)로 바꾸고, 오늘의 앨범 카드를 승인된 시안처럼 컴팩트하게 다시 만든다. 취향 일치 점수는 자리만 잡는 더미다.",
-  "context": "실행 에이전트: Cursor. 플래너: Claude Code. T-128에서 오늘의 앨범을 큰 가로 카드로 만들었으나 JW가 승인한 시안과 달라서 수정한다. 핵심 조건은 가볍고 빠른 로딩이므로 추가 서버 조회는 만들지 않는다(page.tsx의 오늘의 앨범 조회 1건에 select 컬럼만 늘린다).\n\n승인된 시안(JW가 본 모습): 작은 정사각 표지(약 64px) 오른쪽에 앨범명(굵게)과 '아티스트 · 발매연도', 그 아래 뱃지 줄(장르·소장 등), 그 아래 '취향 일치' 라벨 + 얇은 막대 + 오른쪽 점수 숫자, 그 아래 왼쪽에 포인트색 세로선이 있는 한 줄 인용 블록(작은 보조 라벨 포함). 카드 위에 '오늘의 앨범' 라벨. 시안의 하트(가사 즐겨찾기용)는 넣지 않는다.\n\n현재 상태(플래너 확인):\n- src/app/_components/DashboardTodayAlbum.tsx(T-128 산출물): 큰 표지 + 앨범명·아티스트·장르 뱃지의 가로 카드. DashboardContent에서 숫자 요약 줄 아래, 3열 그리드 위에 단독 렌더링 중이고 루트에 mb-8이 있다.\n- src/app/_components/DashboardContent.tsx: 숫자 요약 줄 다음에 <DashboardTodayAlbum .../> 한 줄, 그 아래 `mb-8 grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-stretch` 그리드에 [보유 기기 카드(summaryCardClass)] 와 [DashboardThisWeekPanel 카드(summaryCardClass lg:col-span-2)]가 있다.\n- src/app/_components/DashboardThisWeekPanel.tsx: 타일 그리드가 `grid grid-cols-2 gap-2 sm:grid-cols-4`(아티스트 1 + 앨범 3). 헤더는 flex-wrap이다.\n- src/app/page.tsx: 오늘의 앨범을 select('id, album_name, artist, cover_image_url, genre1, genre2').order('id').range(offset, offset)로 조회 중. TodayAlbum 타입은 DashboardTodayAlbum.tsx에서 export.\n- src/lib/albumCoverColors.ts에 normalizeDominantColors(value: unknown): string[](hex 6자리만 통과)가 이미 있다. 앨범 행의 dominant_colors, owns_cd, owns_lp, owns_cassette, album_intro, release_date 필드는 Album 타입에 있다.\n\n요구사항:\n1) page.tsx: 오늘의 앨범 select에 release_date, owns_cd, owns_lp, owns_cassette, album_intro, dominant_colors를 추가한다(조회 건수·방식은 그대로, 여전히 range 1건). TodayAlbum 타입(Pick<Album,...>)에 같은 필드를 추가한다.\n2) DashboardTodayAlbum.tsx 수정(재작성 금지, 필요한 부분만 고친다). 구성:\n   - 최상단 라벨 '오늘의 앨범'(text-[15px] font-semibold opacity-80, 다른 섹션 제목과 같은 계열).\n   - 한 행: 표지 정사각 size-16(64px) rounded-xl(기존 border·boxShadow 스타일 유지, 없으면 'No Cover'), 오른쪽에 앨범명(font-bold text-[15px], 2줄 말줄임)과 아래 줄 `아티스트 · 발매연도`(text-sm, 연도는 release_date의 앞 4자리, 없으면 아티스트만, 둘 다 없으면 생략, muted 색은 opacity-70).\n   - 뱃지 줄(flex-wrap, badge-apple): genre1, genre2, 소장 표시(owns_lp → 'LP', owns_cd → 'CD', owns_cassette → 'Cassette', 해당하는 것만). 하나도 없으면 줄 자체를 렌더링하지 않는다.\n   - 취향 일치 행: 라벨 '취향 일치'(text-xs opacity-70), 가운데 얇은 막대(h-1.5 rounded-full, 트랙 var(--badge-bg), 채움 var(--accent), 너비는 점수%), 오른쪽 점수 숫자(text-sm font-bold tabular-nums). 점수는 파일 상단의 상수 TASTE_SCORE_DUMMY = 78 하나로만 쓴다. 점수를 계산하거나 조회하는 코드는 만들지 않는다(JW가 계산 방식을 나중에 정한다). 이 행은 title='임시 값'으로 표시해 더미임을 알 수 있게 한다.\n   - 소개 블록: album_intro가 있으면 첫 문장(마침표·물음표·느낌표 기준으로 자르고 없으면 전체)을 최대 2줄(line-clamp-2)로 표시. 왼쪽 2px border-left var(--accent) + 왼쪽 패딩, 글자 text-sm, 아래에 작은 보조 라벨 '앨범 소개'(text-xs opacity-60). 값이 없거나 공백이면 블록 전체를 렌더링하지 않는다.\n   - 카드 배경 틴트: normalizeDominantColors(album.dominant_colors)[0]이 있으면 카드 background를 color-mix(in srgb, <그 색> 8%, var(--card-bg))로 한다. 없으면 기본 카드 배경. 그라디언트 추출·canvas·추가 조회는 쓰지 않는다.\n   - 카드 전체가 button이고 클릭 시 onAlbumClick(album.id). 루트의 mb-8은 제거한다(간격은 그리드가 담당). 카드는 그리드 칸 높이를 채우도록 h-full.\n   - 표지 img는 width={64} height={64}, fetchPriority='high'.\n3) DashboardContent.tsx: 숫자 요약 줄 아래의 단독 <DashboardTodayAlbum .../> 렌더링 한 줄을 삭제하고, 기존 3열 그리드(`mb-8 grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-stretch`) 안에 [보유 기기] [이번 주 Hot] [오늘의 앨범] 순으로 각각 1칸씩 둔다. 이번 주 Hot 카드의 `lg:col-span-2`는 제거해 1칸으로 만든다. 오늘의 앨범은 3번째 칸(lg)이며 모바일에서는 맨 위에 오도록 래퍼 div에 `order-first lg:order-none`을 준다. todayAlbum이 null이면 래퍼 div를 렌더링하지 않는다(그 경우 그리드는 2칸이 되어도 된다).\n4) DashboardThisWeekPanel.tsx: 변경 필요가 없으면 손대지 않는다. 좁아진 1칸 폭에서 헤더가 flex-wrap으로 줄바꿈되고 타일이 sm 이상에서 4칸으로 유지되는지 코드로 확인하고, 깨질 수 있는 지점이 있으면 result에 보고한다(직접 고치려면 클래스 최소 변경만, 사유를 result 앞부분에).\n5) 지시와 다르게 판단한 부분은 result 앞부분에 쓴다.",
+  "goal": "이번 주 Hot을 세로 목록(한 줄에 하나, 작은 썸네일 + 텍스트)으로 바꾸고, 오늘의 앨범 카드의 소개 블록을 앨범에 등록된 추천 리시버로 교체한다. 추천 리시버가 없으면 기존 API로 생성해 저장한다.",
+  "context": "실행 에이전트: Cursor. 플래너: Claude Code. UX-008 후속 수정이다. 핵심 조건은 대시보드 첫 로딩을 느리게 하지 않는 것이다(서버 렌더링 경로에서 AI 호출·직렬 조회 추가 금지).\n\n현재 상태(플래너 확인):\n- src/app/_components/DashboardThisWeekPanel.tsx: 헤더(이번 주·기간, 통계, 랜덤 추천 버튼) 아래에 `grid grid-cols-2 sm:grid-cols-4` 타일 그리드(핫 아티스트 1 + 핫 앨범 3). HotArtistTile, HotAlbumTile 컴포넌트와 오버레이 상수가 타일용으로 있다. props: hotArtist(WeeklyHotArtistItem: artistName, listenCount 등), hotAlbums(AlbumListenRankItem: albumId, albumName, coverImageUrl, listenCount 등), artistProfileUrl, onAlbumClick, onArtistClick. 정확한 필드는 src/lib/weeklyHot.ts, src/app/albums/stats/albumListenStats.ts에서 확인한다.\n- src/app/_components/DashboardTodayAlbum.tsx: 표지 행, 뱃지 줄, 취향 일치(더미) 행, album_intro 소개 블록(왼쪽 accent 선). TodayAlbum 타입에 album_intro가 있다.\n- src/app/page.tsx: 오늘의 앨범 select에 album_intro가 포함돼 있다.\n- 앨범 행에는 manual_recommended_headphone_ids(JW가 직접 등록한 추천 리시버, headfi.id 배열), ai_recommended_headphone_ids(AI 추천 headfi.id 배열), ai_recommended_headphone_reason이 있다.\n- 추천 생성 API가 이미 있다: POST /api/album-headphone-recommend (src/app/api/album-headphone-recommend/route.ts). body {albumId}, 로그인 필요(없으면 401), 보유 중 헤드폰·이어폰 기준으로 AI 추천을 만들고 album 행(ai_recommended_headphone_ids, ai_recommended_headphone_reason)에 직접 저장한 뒤 {headphone_ids, reason}을 돌려준다. 보유 리시버가 없으면 {headphone_ids: []}. 호출 예시는 src/app/albums/_components/AlbumDetailModal.tsx의 handleRefreshAiRecommend(fetch, credentials: 'include').\n- DashboardContent.tsx에 `const isAuthenticated = useAuthState();`가 있다(비로그인·판정 전 값을 가질 수 있으니 타입을 확인한다).\n\n요구사항 A(이번 주 Hot 목록화):\n1) DashboardThisWeekPanel.tsx의 타일 그리드를 세로 목록으로 바꾼다. 모든 폭에서 한 줄에 항목 하나. 순서: 핫 아티스트(있을 때만) → 핫 앨범 최대 3개.\n2) 각 행은 button 한 줄: 왼쪽 썸네일 size-10 정도(앨범은 rounded-lg 표지, 아티스트는 rounded-full 프로필, 이미지가 없으면 기존처럼 Disc/UserCircle 아이콘 자리표시), 오른쪽 텍스트 두 줄(1줄: 아티스트명 또는 앨범명 text-sm font-semibold truncate / 2줄: text-xs opacity-60 truncate — 아티스트 행은 '{n}회', 앨범 행은 앨범 항목에 아티스트명이 있으면 '{아티스트} · {n}회', 없으면 '{n}회'). 아티스트 행에는 작은 Crown 아이콘, 앨범 행에는 순위 숫자를 썸네일 옆 또는 위에 작게 표시한다(과하지 않게). 행은 hover 시 var(--badge-bg) 배경, 클릭 동작은 기존 onArtistClick·onAlbumClick 그대로, aria-label 유지.\n3) 타일 전용이던 HotArtistTile, HotAlbumTile, 오버레이 상수 등 이 변경으로 쓰이지 않게 된 코드는 정리한다. 헤더와 hasData 빈 상태 문구는 그대로 둔다. hotArtist가 null이면 자리표시 칸을 만들지 않는다.\n\n요구사항 B(오늘의 앨범 추천 리시버):\n4) page.tsx: 오늘의 앨범 select에서 album_intro를 빼고 manual_recommended_headphone_ids, ai_recommended_headphone_ids를 추가한다(range 1건 조회·직렬 구조는 그대로). TodayAlbum 타입도 맞춘다. 서버 렌더링에서 AI 호출·headfi 조회를 추가하지 않는다.\n5) DashboardTodayAlbum.tsx: 소개 블록을 제거하고 그 자리(취향 일치 행 아래)에 '추천 리시버' 블록을 둔다. props에 canGenerate: boolean을 추가하고 DashboardContent에서 `isAuthenticated === true` 를 넘긴다.\n   - 표시할 id: manual_recommended_headphone_ids가 비어 있지 않으면 그것, 아니면 ai_recommended_headphone_ids. 최대 2개.\n   - id가 있으면 마운트 후 클라이언트에서 createClient().from('headfi').select('id, brand, model, image_url').in('id', ids)로 가져와 id 순서대로 표시한다(서버 렌더링은 막지 않는다). 가져오는 동안에는 블록 높이가 크게 튀지 않도록 자리 높이를 확보한다. 각 항목은 작은 썸네일(size-6 안팎, 이미지 없으면 아이콘 자리표시) + '브랜드 모델' 한 줄 truncate. 블록 라벨 '추천 리시버'(text-xs opacity-60).\n   - id가 하나도 없고 canGenerate이면: 마운트 후 한 번만 POST /api/album-headphone-recommend {albumId}를 호출한다(fetch, credentials: 'include', Content-Type JSON). 진행 중에는 '추천 리시버를 찾는 중…'(text-xs opacity-60)을 보여주고, 성공해 headphone_ids가 있으면 위와 같은 방식으로 headfi 정보를 가져와 표시한다. 저장은 API가 이미 하므로 컴포넌트에서 DB에 쓰지 않는다. 실패하거나 결과가 비어 있으면 블록을 렌더링하지 않고(토스트·오류 문구 없음) 이 세션에서 다시 호출하지 않는다(useRef 가드 + sessionStorage 키 `today-album-recommend-<albumId>`, sessionStorage 접근은 try/catch).\n   - id가 없고 canGenerate가 아니면 블록을 렌더링하지 않는다.\n   - 새 API 라우트·DB 변경·새 의존성을 만들지 않는다. 카드 전체가 button이므로 블록 안에 중첩 button·a를 두지 않는다.\n6) 지시와 다르게 판단한 부분은 result 앞부분에 쓴다.",
   "scope": {
     "in": [
-      "src/app/page.tsx 오늘의 앨범 select 컬럼 추가와 TodayAlbum 타입 확장",
-      "src/app/_components/DashboardTodayAlbum.tsx 수정",
-      "src/app/_components/DashboardContent.tsx 3열 배치 변경",
-      "src/app/_components/DashboardThisWeekPanel.tsx 최소 클래스 변경(필요 시에만)"
+      "src/app/_components/DashboardThisWeekPanel.tsx 목록화와 미사용 코드 정리",
+      "src/app/_components/DashboardTodayAlbum.tsx 소개 블록 제거, 추천 리시버 블록",
+      "src/app/page.tsx 오늘의 앨범 select 컬럼 교체와 타입",
+      "src/app/_components/DashboardContent.tsx canGenerate prop 전달 1곳"
     ],
     "out": [
-      "취향 일치 점수의 계산·조회·저장 구현 금지(상수 더미만)",
-      "하트 아이콘, AI 호출, 가사 조회, 청취 기록 조회 추가 금지",
-      "추가 서버 조회·전체 앨범 조회 금지(오늘의 앨범 조회는 range 1건 그대로)",
+      "서버 렌더링 경로에 AI 호출·추가 조회 금지(page.tsx 조회는 range 1건 그대로)",
+      "새 API 라우트·DB 스키마·마이그레이션 금지, /api/album-headphone-recommend 수정 금지",
+      "취향 일치 더미 행·표지 행·뱃지 줄 변경 금지",
+      "이번 주 Hot의 데이터·클릭 동작·헤더·랜덤 추천 버튼 변경 금지",
+      "보유 기기 카드, 아래 섹션 변경 금지",
       "DashboardTodayAlbumCard.tsx 수정·삭제 금지",
-      "보유 기기·이번 주 Hot의 내용·데이터·동작 변경 금지(배치와 폭만 변경)",
-      "아래 섹션(최근 청취·등록, 이달의 리시버, 최근 구매 기기) 변경 금지",
-      "색 토큰·globals.css 변경 금지",
-      "새 의존성·next/image·애니메이션 금지",
-      "DB·스키마·API 변경 금지",
+      "색 토큰·globals.css 변경 금지, 새 의존성·애니메이션 금지",
       "주석 추가 금지, 전체 파일 재작성 금지, 최소 수정",
       "git 쓰기 금지(커밋·푸시는 플래너가 한다)",
       "npm run dev 실행·서버 종료 금지, npm run build 금지",
@@ -27,13 +25,14 @@
     ]
   },
   "done": [
-    "오늘의 앨범 카드가 시안 구성(작은 표지, 앨범명, 아티스트·연도, 뱃지 줄, 취향 일치 더미 행, 소개 블록)이다",
-    "취향 일치 점수는 TASTE_SCORE_DUMMY 상수 한 곳에서만 쓰이고 계산·조회 코드가 없다",
-    "소개·뱃지·연도는 값이 없으면 해당 부분이 렌더링되지 않는다",
-    "lg에서 보유 기기 / 이번 주 Hot / 오늘의 앨범이 3열이고, 모바일에서는 오늘의 앨범이 맨 위에 온다(클래스로 확인)",
-    "서버 조회는 오늘의 앨범 range 1건 그대로이며 select 컬럼만 늘었다(git diff로 확인)",
+    "이번 주 Hot이 모든 폭에서 한 줄에 하나인 목록이고, 행마다 작은 썸네일 + 텍스트 두 줄이며 클릭 동작이 기존과 같다",
+    "타일 전용 코드가 남아 있지 않다(grep으로 확인)",
+    "오늘의 앨범 카드에 소개 블록이 없고 추천 리시버 블록이 취향 일치 행 아래에 있다",
+    "등록된 추천 리시버(manual 우선, 없으면 AI)가 있으면 최대 2개를 헤드파이 정보와 함께 표시한다",
+    "추천이 하나도 없고 로그인 상태일 때만 /api/album-headphone-recommend를 한 번 호출하며, 실패·빈 결과·비로그인이면 블록이 렌더링되지 않는다",
+    "서버 렌더링 경로에 추가된 조회·AI 호출이 없다(git diff로 확인, select 컬럼 교체만)",
     "npx tsc --noEmit, npm run lint, npm run build:check 통과"
   ],
-  "status": "done",
-  "result": "[지시와 다르게 판단한 부분] 1) DashboardTodayAlbum.tsx는 구성이 거의 전부 바뀌어(타입·구조·클래스) 부분 수정 대신 한 번에 새 내용으로 저장했다(export 이름·props·TodayAlbum 타입 export는 유지). 2) 표지·앨범명 행 아래에 뱃지·취향 일치·소개 블록을 전체 폭으로 쌓았다(시안의 '오른쪽'이 표지 옆 열 전체인지 행 아래 전체 폭인지 지시문상 모호해 후자로 해석). 3) 소개 첫 문장은 마침표·물음표·느낌표 뒤에 공백/끝이 올 때만 자른다(1.5 같은 소수점 오분할 방지). 그 외 지시와 동일.\n\n[변경 요약] page.tsx: 오늘의 앨범 select에 release_date, owns_cd, owns_lp, owns_cassette, album_intro, dominant_colors 추가(range 1건 그대로, 추가 조회 없음). DashboardTodayAlbum.tsx: TodayAlbum 타입 확장, TASTE_SCORE_DUMMY=78 상수 한 곳(막대 너비·숫자·title='임시 값'), 최상단 라벨, size-16 표지(width/height 64, fetchPriority high), 앨범명(2줄 말줄임)+'아티스트 · 연도', 뱃지 줄(장르1·장르2·LP·CD·Cassette, 없으면 줄 미렌더), 취향 일치 행, 왼쪽 2px accent 선 소개 블록(line-clamp-2, 값 없으면 미렌더), normalizeDominantColors[0] 기반 color-mix 8% 카드 틴트, 카드 전체 button·h-full·mb-8 제거. DashboardContent.tsx: 숫자 요약 줄 아래 단독 렌더링 삭제, 3열 그리드에 [보유 기기][이번 주 Hot(lg:col-span-2 제거)][오늘의 앨범 래퍼 div order-first lg:order-none, todayAlbum null이면 래퍼 미렌더] 배치. DashboardThisWeekPanel.tsx 변경 없음.\n\n[ThisWeekPanel 확인] 헤더는 flex-wrap(제목 묶음·통계/랜덤 버튼 묶음 각각 wrap)이라 1칸 폭에서 줄바꿈되어 깨지지 않는다. 타일은 grid-cols-2 sm:grid-cols-4 그대로라 lg(1024~)에서 1칸(약 1/3 폭, 카드 안쪽 약 280~330px)에 4타일이 들어가 타일 한 변이 약 65~75px로 좁아진다. 타일 안 앨범명·아티스트명은 truncate, '{n}회'는 유지되어 깨지진 않지만 텍스트가 많이 잘릴 수 있다. 직접 고치지 않았다. 필요하면 lg 구간만 타일 2열×2행(lg:grid-cols-2 xl:grid-cols-4 등)으로 바꾸는 최소 클래스 변경을 후속으로 제안한다. 실제 폭 390/800/1024/1440 렌더링은 수동 확인 필요.\n\n[건너뛴 항목] 없음.\n\n[검증] npx tsc --noEmit 통과, npm run lint 통과(No issues), npm run build:check 통과. 서버 조회는 오늘의 앨범 range(todayOffset, todayOffset) 1건 그대로이고 select 컬럼만 늘었다.\n\n[git diff --stat] TASK.json 2행, DashboardContent.tsx 10행(+7/-3 수준), DashboardTodayAlbum.tsx 126행 변경, page.tsx 4행 — 총 4 files changed, 96 insertions(+), 46 deletions(-)(TASK.json의 result 기록 반영 전 기준). git add/commit/push 하지 않음."
+  "status": "todo",
+  "result": ""
 }
