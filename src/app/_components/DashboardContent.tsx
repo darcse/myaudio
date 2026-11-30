@@ -101,6 +101,30 @@ function padMonthDay(n: number) {
   return String(n).padStart(2, '0');
 }
 
+function formatRelativeDay(value: string | null | undefined): string | null {
+  const raw = value?.trim();
+  if (!raw) return null;
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  const target = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+    : new Date(raw);
+  if (Number.isNaN(target.getTime())) return null;
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const targetStart = new Date(target.getFullYear(), target.getMonth(), target.getDate());
+  const days = Math.round((todayStart.getTime() - targetStart.getTime()) / 86400000);
+  if (days <= 0) return '오늘';
+  if (days === 1) return '어제';
+  if (days < 30) return `${days}일 전`;
+  return `${targetStart.getMonth() + 1}/${targetStart.getDate()}`;
+}
+
+const tileFooterClass =
+  'mt-2 flex items-center justify-between border-t border-[var(--border)] pt-2';
+const tileBadgeClass =
+  'rounded-md px-1.5 py-0.5 text-[11px] font-bold tabular-nums';
+const tileBadgeStyle = { background: 'var(--badge-bg)', color: 'var(--accent)' } as const;
+
 const initialAlbumFormData: AlbumFormData = {
   artist: '',
   artist_type: '',
@@ -747,11 +771,13 @@ export function DashboardContent({
           {!belowFoldLoaded ? (
             <div className={`min-h-0 flex-1 content-center ${recentListenGridClass}`} aria-hidden>
               {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="aspect-square animate-pulse rounded-xl"
-                  style={{ background: 'var(--badge-bg)' }}
-                />
+                <div key={i} className="tile-glass">
+                  <div
+                    className="mb-2 aspect-square animate-pulse rounded-xl"
+                    style={{ background: 'var(--badge-bg)' }}
+                  />
+                  <div className="h-[4.5rem]" />
+                </div>
               ))}
             </div>
           ) : monthlyListenAlbums.length === 0 ? (
@@ -765,13 +791,13 @@ export function DashboardContent({
                     key={row.id}
                     type="button"
                     onClick={() => void openAlbumById(row.id)}
-                    className="group w-full cursor-pointer text-left"
+                    className="tile-glass group min-w-0 w-full cursor-pointer text-left"
                     aria-label={label}
                     title={`${row.artist ?? ''} — ${row.album_name} (${row.listenCount}회)`}
                   >
                     <div
-                      className="relative aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
-                      style={{ boxShadow: 'var(--shadow)', border: '1px solid var(--border)' }}
+                      className="relative mb-2 aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
+                      style={{ border: '1px solid var(--border)' }}
                     >
                       {row.cover_image_url ? (
                         <img
@@ -789,11 +815,16 @@ export function DashboardContent({
                           No Cover
                         </div>
                       )}
-                      {row.listenCount > 1 ? (
-                        <span className="absolute bottom-2 right-2 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
-                          {row.listenCount}
-                        </span>
-                      ) : null}
+                    </div>
+                    <p className="truncate text-xs font-semibold sm:text-[13px]">{label}</p>
+                    {row.artist?.trim() ? (
+                      <p className="truncate text-[11px] opacity-60">{row.artist}</p>
+                    ) : null}
+                    <div className={tileFooterClass}>
+                      <span className="text-[11px] opacity-60">청취</span>
+                      <span className={tileBadgeClass} style={tileBadgeStyle}>
+                        {row.listenCount}회
+                      </span>
                     </div>
                   </button>
                 );
@@ -812,11 +843,13 @@ export function DashboardContent({
           {!belowFoldLoaded ? (
             <div className={`min-h-0 flex-1 content-center ${recentAlbumGridClass}`} aria-hidden>
               {[0, 1].map((i) => (
-                <div
-                  key={i}
-                  className="aspect-square animate-pulse rounded-xl"
-                  style={{ background: 'var(--badge-bg)' }}
-                />
+                <div key={i} className="tile-glass">
+                  <div
+                    className="mb-2 aspect-square animate-pulse rounded-xl"
+                    style={{ background: 'var(--badge-bg)' }}
+                  />
+                  <div className="h-[4.5rem]" />
+                </div>
               ))}
             </div>
           ) : recentAlbums.length === 0 ? (
@@ -830,12 +863,12 @@ export function DashboardContent({
                     key={album.id}
                     type="button"
                     onClick={() => void openAlbumById(album.id)}
-                    className="group w-full cursor-pointer text-left"
+                    className="tile-glass group min-w-0 w-full cursor-pointer text-left"
                     aria-label={label}
                   >
                     <div
-                      className="relative aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
-                      style={{ boxShadow: 'var(--shadow)', border: '1px solid var(--border)' }}
+                      className="relative mb-2 aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
+                      style={{ border: '1px solid var(--border)' }}
                     >
                       {album.cover_image_url ? (
                         <img
@@ -853,6 +886,16 @@ export function DashboardContent({
                           No Cover
                         </div>
                       )}
+                    </div>
+                    <p className="truncate text-xs font-semibold sm:text-[13px]">{label}</p>
+                    {album.artist?.trim() ? (
+                      <p className="truncate text-[11px] opacity-60">{album.artist}</p>
+                    ) : null}
+                    <div className={tileFooterClass}>
+                      <span className="text-[11px] opacity-60">등록</span>
+                      <span className={tileBadgeClass} style={tileBadgeStyle}>
+                        {formatRelativeDay(album.created_at) ?? '-'}
+                      </span>
                     </div>
                   </button>
                 );
@@ -883,20 +926,22 @@ export function DashboardContent({
               <p className="flex flex-1 items-center text-sm opacity-60">이번 달 청취 기록이 없습니다</p>
             ) : (
               <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                {monthlyReceivers.map((item) => {
+                {monthlyReceivers.map((item, index) => {
                   const modelLabel = formatListenHistoryOptionLabel(item);
+                  const brandLabel = item.brand.trim();
+                  const showBrand =
+                    brandLabel !== '' && !modelLabel.toLowerCase().includes(brandLabel.toLowerCase());
                   return (
                     <button
                       key={item.headfiId}
                       type="button"
                       onClick={() => void openHeadfiById(item.headfiId)}
-                      className="group min-w-0 w-full cursor-pointer text-left"
+                      className="tile-glass group min-w-0 w-full cursor-pointer text-left"
                       aria-label={`${modelLabel} 리시버 상세`}
                     >
                       <div
-                        className="relative mb-2 aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02] sm:mb-3"
+                        className="relative mb-2 aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
                         style={{
-                          boxShadow: 'var(--shadow)',
                           border: '1px solid var(--border)',
                           background: 'var(--badge-bg)',
                         }}
@@ -914,11 +959,24 @@ export function DashboardContent({
                             <Headphones className="size-8 opacity-40" strokeWidth={1.25} aria-hidden />
                           </div>
                         )}
+                        <span
+                          className="absolute left-1.5 top-1.5 flex size-4 items-center justify-center rounded-full text-[10px] font-bold tabular-nums text-white"
+                          style={{ background: 'rgba(0,0,0,0.55)' }}
+                          aria-hidden
+                        >
+                          {index + 1}
+                        </span>
                       </div>
-                      <p className="truncate text-xs font-bold leading-tight sm:text-sm">{modelLabel}</p>
-                      <p className="mt-0.5 text-xs font-semibold tabular-nums opacity-70 sm:mt-1">
-                        {item.listenCount}회
-                      </p>
+                      <p className="truncate text-xs font-semibold sm:text-[13px]">{modelLabel}</p>
+                      {showBrand ? (
+                        <p className="truncate text-[11px] opacity-60">{brandLabel}</p>
+                      ) : null}
+                      <div className={tileFooterClass}>
+                        <span className="text-[11px] opacity-60">이번 달</span>
+                        <span className={tileBadgeClass} style={tileBadgeStyle}>
+                          {item.listenCount}회
+                        </span>
+                      </div>
                     </button>
                   );
                 })}
@@ -937,13 +995,12 @@ export function DashboardContent({
           {!belowFoldLoaded ? (
             <div className={`min-h-0 flex-1 content-center ${recentHeadfiGridClass}`} aria-hidden>
               {[0, 1].map((i) => (
-                <div key={i}>
+                <div key={i} className="tile-glass">
                   <div
-                    className="mb-3 aspect-square animate-pulse rounded-xl"
+                    className="mb-2 aspect-square animate-pulse rounded-xl"
                     style={{ background: 'var(--badge-bg)' }}
                   />
-                  <div className="h-5" />
-                  <div className="mt-1 h-4" />
+                  <div className="h-[4.5rem]" />
                 </div>
               ))}
             </div>
@@ -956,12 +1013,11 @@ export function DashboardContent({
                   key={headfi.id}
                   type="button"
                   onClick={() => void openHeadfiById(headfi.id)}
-                  className="group w-full cursor-pointer text-left"
+                  className="tile-glass group min-w-0 w-full cursor-pointer text-left"
                 >
                   <div
-                    className="relative mb-3 aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
+                    className="relative mb-2 aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
                     style={{
-                      boxShadow: 'var(--shadow)',
                       border: '1px solid var(--border)',
                       background: 'var(--badge-bg)',
                     }}
@@ -980,8 +1036,16 @@ export function DashboardContent({
                       </div>
                     )}
                   </div>
-                  <p className="truncate text-sm font-bold leading-tight">{headfi.model ?? '—'}</p>
-                  <p className="mt-1 truncate text-xs opacity-70">{headfi.brand ?? '—'}</p>
+                  <p className="truncate text-xs font-semibold sm:text-[13px]">{headfi.model ?? '—'}</p>
+                  <p className="truncate text-[11px] opacity-60">{headfi.brand ?? '—'}</p>
+                  {headfi.purchase_date ? (
+                    <div className={tileFooterClass}>
+                      <span className="text-[11px] opacity-60">구매</span>
+                      <span className={tileBadgeClass} style={tileBadgeStyle}>
+                        {formatRelativeDay(headfi.purchase_date) ?? '-'}
+                      </span>
+                    </div>
+                  ) : null}
                 </button>
               ))}
             </div>
