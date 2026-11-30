@@ -2,7 +2,7 @@
   "id": "T-133",
   "feature_id": "ALBUM-054",
   "goal": "앨범 상세 모달과 메인 오늘의 앨범에 앨범별 취향 점수(100점제)가 표시된다. 점수는 All Time·청취 횟수·실물 소장으로 계산한 규칙 점수(최대 30)에 외부 평가 점수(최대 10, 아직 없으므로 중립 5점)를 더해 계산한다.",
-  "context": "기획 합의 내용. (1) 규칙 점수 = All Time +20, 청취 횟수 10~24회 +3 / 25~49회 +5 / 50회 이상 +7 (9회 이하 0), 실물 소장 owns_cd·owns_lp·owns_cassette 중 1종 +1 / 2종 이상 +3. 최대 30. (2) 외부 평가 점수(0~10)는 다음 작업(T-134, ALBUM-055)에서 DB에 저장한다. 이번에는 값이 없으므로 항상 중립 5점으로 계산하되, 계산 함수는 scoreCritic: number | null 입력을 받아 null이면 5로 처리하도록 만들어 T-134에서 그대로 쓸 수 있게 한다. (3) 총점 = 규칙 + 외부(최대 40), 표시는 Math.round(총점 / 40 * 100). (4) album_type이 '플레이리스트', 'Compilation', 'Live'인 앨범은 점수를 표시하지 않는다(제외 목록은 한 곳의 상수로 둔다). 구현 방향: src/lib에 순수 함수 파일(예: albumTasteScore.ts)을 새로 만들고 규칙·구간표·제외 타입을 상수로 모은다. 점수 가중치는 나중에 조정하므로 숫자를 컴포넌트에 흩뿌리지 않는다. All Time 판별은 src/app/albums/utils.ts의 albumHasAllTimeYear를 재사용한다(All Time은 album.year 배열의 'All Time' 값이다). 청취 횟수는 album_listen_history에서 album_id 기준 건수이며(album_id는 bigint), 모달은 AlbumListenHistorySection 쪽에서 이미 이력을 불러오는지 확인해 중복 조회를 피한다. 오늘의 앨범은 src/app/_components/DashboardTodayAlbum.tsx이며 표시되는 앨범 1장의 건수만 조회하면 된다. UI 배치와 문구는 기존 모달·카드 디자인(Apple 스타일, btn-apple 등)에 맞춰 재량으로 정하되, 모달에는 총점과 함께 '내 기록 n/30 · 외부 평가 n/10' 내역을 보여준다. 외부 평가가 아직 없는 동안에는 내역에 중립값(미집계)임이 드러나게 한다. 지시보다 나은 설계가 있으면 result에 제안한다.",
+  "context": "기획 합의 내용. (1) 규칙 점수 = All Time +20, 청취 횟수 10~24회 +3 / 25~49회 +5 / 50회 이상 +7 (9회 이하 0), 실물 소장 owns_cd·owns_lp·owns_cassette 중 1종 +1 / 2종 이상 +3. 최대 30. (2) 외부 평가 점수(0~10)는 다음 작업(T-134, ALBUM-055)에서 DB에 저장한다. 이번에는 값이 없으므로 항상 중립 5점으로 계산하되, 계산 함수는 scoreCritic: number | null 입력을 받아 null이면 5로 처리하도록 만들어 T-134에서 그대로 쓸 수 있게 한다. (3) 총점 = 규칙 + 외부(최대 40), 표시는 Math.round(총점 / 40 * 100). (4) album_type이 '플레이리스트', 'Compilation', 'Live', '베스트/스페셜'인 앨범은 점수를 표시하지 않는다(제외 목록은 한 곳의 상수로 둔다). 구현 방향: src/lib에 순수 함수 파일(예: albumTasteScore.ts)을 새로 만들고 규칙·구간표·제외 타입을 상수로 모은다. 점수 가중치는 나중에 조정하므로 숫자를 컴포넌트에 흩뿌리지 않는다. All Time 판별은 src/app/albums/utils.ts의 albumHasAllTimeYear를 재사용한다(All Time은 album.year 배열의 'All Time' 값이다). 청취 횟수는 album_listen_history에서 album_id 기준 건수이며(album_id는 bigint), 모달은 AlbumListenHistorySection 쪽에서 이미 이력을 불러오는지 확인해 중복 조회를 피한다. 오늘의 앨범은 src/app/_components/DashboardTodayAlbum.tsx이며 표시되는 앨범 1장의 건수만 조회하면 된다. UI 배치와 문구는 기존 모달·카드 디자인(Apple 스타일, btn-apple 등)에 맞춰 재량으로 정하되, 모달에는 총점과 함께 '내 기록 n/30 · 외부 평가 n/10' 내역을 보여준다. 외부 평가가 아직 없는 동안에는 내역에 중립값(미집계)임이 드러나게 한다. 지시보다 나은 설계가 있으면 result에 제안한다.",
   "scope": {
     "in": [
       "src/lib/albumTasteScore.ts 신규(순수 계산 함수·상수)",
@@ -27,7 +27,7 @@
     "계산 함수가 구간 경계(청취 9·10·24·25·49·50회, 소장 0·1·2·3종, All Time 유무)에서 위 규칙대로 값을 낸다(함수 단독 호출 예시 표를 result에)",
     "앨범 상세 모달에 100점제 총점과 '내 기록 n/30 · 외부 평가 n/10' 내역이 표시된다",
     "메인 오늘의 앨범에 같은 점수가 표시된다",
-    "플레이리스트·Compilation·Live 앨범은 모달과 오늘의 앨범에서 점수가 숨겨지고, 청취 기록 0건·year·owns_* 빈 값에서도 오류가 나지 않는다",
+    "플레이리스트·Compilation·Live·베스트/스페셜 앨범은 모달과 오늘의 앨범에서 점수가 숨겨지고, 청취 기록 0건·year·owns_* 빈 값에서도 오류가 나지 않는다",
     "npx tsc --noEmit, npm run lint, npm run build:check 통과"
   ],
   "status": "todo",
