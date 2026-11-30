@@ -280,6 +280,15 @@ function AlbumRankCard({
   );
 }
 
+function compareReleaseDateAsc(a: string | null | undefined, b: string | null | undefined): number {
+  const x = a?.trim() ?? '';
+  const y = b?.trim() ?? '';
+  if (!x && !y) return 0;
+  if (!x) return 1;
+  if (!y) return -1;
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
 export function AlbumsTopContent() {
   const isAuthenticated = useAuthState();
   const [albums, setAlbums] = useState<Album[]>([]);
@@ -497,6 +506,7 @@ export function AlbumsTopContent() {
       (a, b) =>
         b.score - a.score ||
         b.listenCount - a.listenCount ||
+        compareReleaseDateAsc(a.album.release_date, b.album.release_date) ||
         a.album.album_name.localeCompare(b.album.album_name, 'ko'),
     );
     return entries.slice(0, TOP_LIMIT).map((entry, index) => ({ ...entry, rank: index + 1 }));
