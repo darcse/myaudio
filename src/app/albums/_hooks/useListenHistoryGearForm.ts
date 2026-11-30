@@ -19,8 +19,6 @@ import { useListenHistoryComboOptions } from './useListenHistoryComboOptions';
 
 type GearOption = { id: number; brand: string; model: string };
 
-type GearOptionSource = { id: number; brand: string; model: string };
-
 type ListenHistoryGearRecord = {
   media: string | null;
   comboId: string | null;
@@ -28,10 +26,10 @@ type ListenHistoryGearRecord = {
   dacAmpId: number | null;
   dacAmp2Id: number | null;
   headphoneId: number | null;
-  source?: GearOptionSource | null;
-  dacAmp?: GearOptionSource | null;
-  dacAmp2?: GearOptionSource | null;
-  headphone?: GearOptionSource | null;
+  source?: GearOption | null;
+  dacAmp?: GearOption | null;
+  dacAmp2?: GearOption | null;
+  headphone?: GearOption | null;
 };
 
 function parseOptionalId(raw: string): number | null {
@@ -42,7 +40,7 @@ function parseOptionalId(raw: string): number | null {
 }
 
 function ensureGearOption(
-  gear: GearOptionSource | null | undefined,
+  gear: GearOption | null | undefined,
   setter: (updater: (prev: GearOption[]) => GearOption[]) => void,
 ) {
   if (!gear) return;
