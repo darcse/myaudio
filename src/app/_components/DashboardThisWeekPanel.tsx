@@ -26,12 +26,14 @@ function HotRow({
   subtitle,
   ariaLabel,
   onClick,
+  highlight = false,
 }: {
   thumbnail: React.ReactNode;
   title: string;
   subtitle: string;
   ariaLabel: string;
   onClick: () => void;
+  highlight?: boolean;
 }) {
   return (
     <button
@@ -39,7 +41,11 @@ function HotRow({
       onClick={onClick}
       title={`${title} · ${subtitle}`}
       aria-label={ariaLabel}
-      className="flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-[var(--badge-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+      className={`flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+        highlight
+          ? 'border border-[color-mix(in_srgb,var(--accent)_30%,transparent)] bg-gradient-to-r from-[color-mix(in_srgb,var(--accent)_16%,transparent)] to-transparent hover:from-[color-mix(in_srgb,var(--accent)_24%,transparent)]'
+          : 'hover:bg-[var(--badge-bg)]'
+      }`}
     >
       {thumbnail}
       <span className="min-w-0 flex-1">
@@ -88,6 +94,7 @@ export function DashboardThisWeekPanel({
           <div className="flex w-full flex-col gap-1">
             {hotArtist ? (
               <HotRow
+                highlight
                 thumbnail={
                   <span className="relative flex size-10 shrink-0 items-center justify-center">
                     <span

@@ -138,7 +138,7 @@ export function DashboardTodayAlbum({
     <button
       type="button"
       onClick={() => onAlbumClick(album.id)}
-      className="card-apple flex h-full w-full cursor-pointer flex-col gap-3 p-4 text-left transition-opacity hover:opacity-90"
+      className="card-glass flex h-full w-full cursor-pointer flex-col gap-3 p-4 text-left transition-opacity hover:opacity-90"
       style={tintColor ? { background: `color-mix(in srgb, ${tintColor} 8%, var(--card-bg))` } : undefined}
       aria-label={`오늘의 앨범 ${title}`}
     >

@@ -34,7 +34,6 @@ import { applyAlbumProfileFieldsRetarget } from '@/app/artists/lib/updateArtistP
 import { invalidateCatalogLibraryCache } from '@/lib/catalogLibraryCache';
 import { buildListenHistoryIndex } from '@/app/artists/utils';
 import type { ListenHistoryEntry } from '@/app/artists/types';
-import { DashboardMonthlyListenCarousel } from './DashboardMonthlyListenCarousel';
 import { DashboardThisWeekPanel } from './DashboardThisWeekPanel';
 import { DashboardTodayAlbum, type TodayAlbum } from './DashboardTodayAlbum';
 import { useDashboardBelowFold } from './useDashboardBelowFold';
@@ -92,9 +91,10 @@ type DashboardContentProps = {
 };
 
 const recentAlbumGridClass = 'grid grid-cols-2 gap-4 sm:gap-6';
+const recentListenGridClass = 'grid grid-cols-3 gap-4 sm:gap-6';
 const recentHeadfiGridClass = 'grid grid-cols-2 gap-4 sm:gap-6';
-const summaryCardClass = 'card-apple flex flex-col overflow-hidden p-4';
-const bottomListenCarouselClass = 'card-apple flex flex-col overflow-hidden p-5 lg:col-span-3';
+const summaryCardClass = 'card-glass flex flex-col overflow-hidden p-4';
+const bottomListenCarouselClass = 'card-glass flex flex-col overflow-hidden p-5 lg:col-span-3';
 const bottomRowClass = 'grid grid-cols-1 gap-4 lg:grid-cols-5 lg:items-stretch lg:gap-6';
 
 function padMonthDay(n: number) {
@@ -689,19 +689,18 @@ export function DashboardContent({
             {sortedHeadfiCategories.length === 0 ? (
               <p className="flex flex-1 items-center text-sm opacity-60">보유 중인 기기가 없습니다.</p>
             ) : (
-              <div className="grid grid-cols-4 gap-1.5 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-2">
                 {sortedHeadfiCategories.map(([cat, count]) => (
                   <Link
                     key={cat}
                     href={`/headfi?category=${encodeURIComponent(cat)}&status=${encodeURIComponent('보유중')}`}
-                    className="flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-lg p-1.5 transition-opacity hover:opacity-90"
-                    style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)' }}
+                    className="flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--badge-bg)] p-1.5 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--border))]"
                   >
                     <span className="shrink-0 [&_svg]:size-4" style={{ color: 'var(--foreground)', opacity: 0.7 }}>
                       {HEADFI_CATEGORY_ICON[cat] ?? <Package className="size-4" strokeWidth={1.5} />}
                     </span>
                     <span className="shrink-0 text-xs font-bold tabular-nums leading-none">{count}</span>
-                    <span className="w-full shrink-0 truncate text-center text-[9px] leading-tight opacity-60">
+                    <span className="w-full shrink-0 truncate text-center text-[10px] leading-tight opacity-60">
                       {cat}
                     </span>
                   </Link>
@@ -745,30 +744,65 @@ export function DashboardContent({
               더보기 &rarr;
             </Link>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col justify-center">
-            {!belowFoldLoaded ? (
-              <div className="flex gap-3 overflow-hidden" aria-hidden>
-                {[0, 1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="aspect-square w-[calc((100%-1.5rem)/3.2)] shrink-0 animate-pulse rounded-xl max-md:w-[calc((100%-0.75rem)/2.35)]"
-                    style={{ background: 'var(--badge-bg)' }}
-                  />
-                ))}
-              </div>
-            ) : monthlyListenAlbums.length === 0 ? (
-              <p className="flex flex-1 items-center text-sm opacity-60">최근 청취 기록이 없습니다.</p>
-            ) : (
-              <DashboardMonthlyListenCarousel
-                albums={monthlyListenAlbums}
-                onAlbumClick={(albumId) => void openAlbumById(albumId)}
-                layout="multi"
-              />
-            )}
-          </div>
+          {!belowFoldLoaded ? (
+            <div className={`min-h-0 flex-1 content-center ${recentListenGridClass}`} aria-hidden>
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="aspect-square animate-pulse rounded-xl"
+                  style={{ background: 'var(--badge-bg)' }}
+                />
+              ))}
+            </div>
+          ) : monthlyListenAlbums.length === 0 ? (
+            <p className="flex flex-1 items-center text-sm opacity-60">최근 청취 기록이 없습니다.</p>
+          ) : (
+            <div className={`min-h-0 flex-1 content-center ${recentListenGridClass}`}>
+              {monthlyListenAlbums.slice(0, 3).map((row) => {
+                const label = row.album_name?.trim() || '앨범';
+                return (
+                  <button
+                    key={row.id}
+                    type="button"
+                    onClick={() => void openAlbumById(row.id)}
+                    className="group w-full cursor-pointer text-left"
+                    aria-label={label}
+                    title={`${row.artist ?? ''} — ${row.album_name} (${row.listenCount}회)`}
+                  >
+                    <div
+                      className="relative aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
+                      style={{ boxShadow: 'var(--shadow)', border: '1px solid var(--border)' }}
+                    >
+                      {row.cover_image_url ? (
+                        <img
+                          src={row.cover_image_url}
+                          alt={label}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div
+                          className="flex h-full w-full items-center justify-center text-xs opacity-50"
+                          style={{ background: 'var(--badge-bg)' }}
+                        >
+                          No Cover
+                        </div>
+                      )}
+                      {row.listenCount > 1 ? (
+                        <span className="absolute bottom-2 right-2 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+                          {row.listenCount}
+                        </span>
+                      ) : null}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
 
-        <section className="card-apple flex flex-col p-5 lg:col-span-2">
+        <section className="card-glass flex flex-col p-5 lg:col-span-2">
           <div className="mb-3 flex shrink-0 items-center justify-between pt-0.5">
             <h3 className="text-[15px] font-semibold">최근 등록 앨범</h3>
             <Link href="/albums" className="link-apple text-sm">
@@ -893,7 +927,7 @@ export function DashboardContent({
           </div>
         </section>
 
-        <section className="card-apple flex flex-col p-5 lg:col-span-2">
+        <section className="card-glass flex flex-col p-5 lg:col-span-2">
           <div className="mb-3 flex shrink-0 items-center justify-between pt-0.5">
             <h3 className="text-[15px] font-semibold">최근 구매 기기</h3>
             <Link href="/headfi" className="link-apple text-sm">
