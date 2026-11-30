@@ -731,7 +731,7 @@ export function AlbumForm({
             </div>
             {renderInput('Wikipedia URL', 'wiki_url')}
             {isClassicMode ? (
-              <div className="col-span-2 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
                 <div>
                   <label className="block text-sm font-semibold mb-1 opacity-90">장르</label>
                   <select
@@ -855,7 +855,7 @@ export function AlbumForm({
                     ))}
                   </select>
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="mb-1 block text-sm font-semibold opacity-90">태그</label>
                   <div
                     className="flex min-h-[42px] flex-wrap items-center gap-1.5 rounded-[var(--radius)] px-2.5 py-1.5"
