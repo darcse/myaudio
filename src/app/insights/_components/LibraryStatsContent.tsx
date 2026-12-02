@@ -20,10 +20,15 @@ import {
   fetchTasteScoreBatchInputs,
   isTasteScoreExcludedAlbum,
 } from '@/lib/albumTasteScoreInputs';
+import {
+  normalizeAlbumAllTimeTier,
+  TASTE_SCORE_ALL_TIME_TIER_LABELS,
+  type AlbumAllTimeTier,
+} from '@/lib/albumTasteScore';
 import { createClient } from '@/lib/supabase/client';
 import { fetchAllRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
 import type { Album } from '@/app/albums/types';
-import { releaseYearFromAlbum } from '@/app/albums/utils';
+import { albumHasAllTimeYear } from '@/app/albums/utils';
 
 type LibraryAlbum = Pick<
   Album,
@@ -34,7 +39,6 @@ type LibraryAlbum = Pick<
   | 'year'
   | 'all_time_tier'
   | 'country'
-  | 'release_date'
   | 'owns_cd'
   | 'owns_lp'
   | 'owns_cassette'
@@ -43,7 +47,8 @@ type LibraryAlbum = Pick<
 type CountRow = { label: string; count: number };
 
 const LIBRARY_COLUMNS =
-  'id, artist, genre1, album_type, year, all_time_tier, country, release_date, owns_cd, owns_lp, owns_cassette';
+  'id, artist, genre1, album_type, year, all_time_tier, country, owns_cd, owns_lp, owns_cassette';
+const ALL_TIME_TIER_ORDER: AlbumAllTimeTier[] = [1, 2, 3];
 const UNSET_LABEL = '미입력';
 const OTHER_LABEL = '기타';
 const COUNTRY_TOP_LIMIT = 10;
@@ -138,44 +143,6 @@ function HorizontalBarChart({ rows, total }: { rows: CountRow[]; total: number }
         </BarChart>
       </ResponsiveContainer>
     </div>
-  );
-}
-
-function VerticalBarChart({ rows, total }: { rows: CountRow[]; total: number }) {
-  const compact = rows.length >= 8;
-  return (
-    <ResponsiveContainer width="100%" height={240}>
-      <BarChart data={rows} margin={{ top: 28, right: 8, bottom: 4, left: 0 }}>
-        <CartesianGrid stroke="var(--border)" vertical={false} />
-        <XAxis dataKey="label" interval={0} tick={{ fontSize: 10, fill: 'var(--foreground)' }} />
-        <YAxis allowDecimals={false} width={36} tick={{ fontSize: 10, fill: 'var(--foreground)' }} />
-        <Tooltip
-          cursor={{ fill: 'var(--badge-bg)' }}
-          contentStyle={{ background: 'var(--card-bg)', border: '1px solid var(--border)', fontSize: 12 }}
-          itemStyle={{ color: 'var(--foreground)' }}
-          labelStyle={{ color: 'var(--foreground)' }}
-          formatter={(value) => {
-            const count = typeof value === 'number' ? value : Number(value) || 0;
-            return [`${count.toLocaleString()}장 · ${formatPercent(count, total)}`, '앨범 수'];
-          }}
-        />
-        <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-          {rows.map((row) => (
-            <Cell key={row.label} fill={row.label === UNSET_LABEL ? 'var(--border)' : 'var(--accent)'} />
-          ))}
-          <LabelList
-            dataKey="count"
-            position="top"
-            style={{ fontSize: compact ? 9 : 10, fill: 'var(--foreground)' }}
-            formatter={(value) => {
-              const count = typeof value === 'number' ? value : Number(value) || 0;
-              if (compact) return `${count.toLocaleString()}`;
-              return `${count.toLocaleString()}장 · ${formatPercent(count, total)}`;
-            }}
-          />
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
   );
 }
 
@@ -374,8 +341,6 @@ export function LibraryStatsContent() {
 
     const genreMap = new Map<string, number>();
     const countryMap = new Map<string, number>();
-    const decadeMap = new Map<number, number>();
-    let decadeUnset = 0;
     let cd = 0;
     let lp = 0;
     let cassette = 0;
@@ -384,13 +349,6 @@ export function LibraryStatsContent() {
     for (const album of population) {
       bump(genreMap, album.genre1?.trim() || UNSET_LABEL);
       bump(countryMap, album.country?.trim() || UNSET_LABEL);
-      const year = releaseYearFromAlbum(album as Album);
-      if (year == null) {
-        decadeUnset += 1;
-      } else {
-        const decade = Math.floor(year / 10) * 10;
-        decadeMap.set(decade, (decadeMap.get(decade) ?? 0) + 1);
-      }
       const hasCd = album.owns_cd === true;
       const hasLp = album.owns_lp === true;
       const hasCassette = album.owns_cassette === true;
@@ -414,11 +372,6 @@ export function LibraryStatsContent() {
     if (otherCount > 0) countryRows.push({ label: OTHER_LABEL, count: otherCount });
     if (unsetCountryCount > 0) countryRows.push({ label: UNSET_LABEL, count: unsetCountryCount });
 
-    const decadeRows: CountRow[] = Array.from(decadeMap.entries())
-      .sort((a, b) => a[0] - b[0])
-      .map(([decade, count]) => ({ label: `${decade}s`, count }));
-    if (decadeUnset > 0) decadeRows.push({ label: UNSET_LABEL, count: decadeUnset });
-
     const physicalRows: CountRow[] = [
       { label: 'CD', count: cd },
       { label: 'LP', count: lp },
@@ -430,28 +383,38 @@ export function LibraryStatsContent() {
 
     let scoreRows: CountRow[] | null = null;
     let scoredCount = 0;
+    let allTimeTierRows: CountRow[] | null = null;
     if (isAuthenticated === true && scoreTotals) {
       const bucketMap = new Map<string, number>(SCORE_BUCKETS.map((label) => [label, 0]));
+      const tierMap = new Map<AlbumAllTimeTier, number>(ALL_TIME_TIER_ORDER.map((tier) => [tier, 0]));
       for (const album of population) {
         if (isTasteScoreExcludedAlbum(album)) continue;
         const score = scoreTotals.get(album.id);
         if (score == null) continue;
         bump(bucketMap, scoreBucketLabel(score));
         scoredCount += 1;
+        if (albumHasAllTimeYear(album.year)) {
+          const tier = normalizeAlbumAllTimeTier(album.all_time_tier);
+          tierMap.set(tier, (tierMap.get(tier) ?? 0) + 1);
+        }
       }
       scoreRows = SCORE_BUCKETS.map((label) => ({ label, count: bucketMap.get(label) ?? 0 }));
+      allTimeTierRows = ALL_TIME_TIER_ORDER.map((tier) => ({
+        label: `All Time ${TASTE_SCORE_ALL_TIME_TIER_LABELS[tier]}`,
+        count: tierMap.get(tier) ?? 0,
+      }));
     }
 
     return {
       total,
       genreRows,
       countryRows,
-      decadeRows,
       mediaRows,
       ownedCount,
       noneCount: none,
       scoreRows,
       scoredCount,
+      allTimeTierRows,
     };
   }, [albums, scoreTotals, isAuthenticated]);
 
@@ -490,8 +453,38 @@ export function LibraryStatsContent() {
           <HorizontalBarChart rows={stats.countryRows} total={stats.total} />
         </StatCard>
 
-        <StatCard title="연대별">
-          <VerticalBarChart rows={stats.decadeRows} total={stats.total} />
+        <StatCard title="취향 점수 분포">
+          {isAuthenticated === true && stats.scoreRows && stats.allTimeTierRows ? (
+            <>
+              <ScoreDonutChart rows={stats.scoreRows} scoredCount={stats.scoredCount} />
+              <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3">
+                {stats.allTimeTierRows.map((row) => (
+                  <div
+                    key={row.label}
+                    className="min-w-0 rounded-lg border px-2 py-2 sm:px-3"
+                    style={{ borderColor: 'var(--border)', background: 'var(--badge-bg)' }}
+                  >
+                    <p className="text-xs opacity-70">{row.label}</p>
+                    <p className="break-words text-base font-semibold tabular-nums sm:text-lg">
+                      {row.count.toLocaleString()}
+                    </p>
+                    <p className="break-words text-xs tabular-nums opacity-70">
+                      {formatPercent(row.count, stats.scoredCount)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs opacity-60">All Time 등급별 앨범 수(채점 대상 기준)</p>
+            </>
+          ) : (
+            <p className="py-8 text-center text-sm opacity-70">
+              {isAuthenticated === false
+                ? '로그인하면 볼 수 있어요'
+                : isAuthenticated === true && scoreFailed
+                  ? '취향 점수를 불러오지 못했습니다.'
+                  : '취향 점수를 불러오는 중...'}
+            </p>
+          )}
         </StatCard>
 
         <StatCard title="실물 소장 현황">
@@ -518,20 +511,6 @@ export function LibraryStatsContent() {
             ))}
           </div>
           <p className="text-xs opacity-60">복수 보유 앨범은 CD·LP·카세트 각 항목에 중복 집계됩니다.</p>
-        </StatCard>
-
-        <StatCard title="취향 점수 분포">
-          {isAuthenticated === true && stats.scoreRows ? (
-            <ScoreDonutChart rows={stats.scoreRows} scoredCount={stats.scoredCount} />
-          ) : (
-            <p className="py-8 text-center text-sm opacity-70">
-              {isAuthenticated === false
-                ? '로그인하면 볼 수 있어요'
-                : isAuthenticated === true && scoreFailed
-                  ? '취향 점수를 불러오지 못했습니다.'
-                  : '취향 점수를 불러오는 중...'}
-            </p>
-          )}
         </StatCard>
       </div>
     </div>
