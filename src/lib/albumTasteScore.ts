@@ -31,14 +31,7 @@ export const TASTE_SCORE_ARTIST_TIERS: readonly { min: number; points: number }[
   { min: 1, points: 1 },
 ];
 
-export const TASTE_SCORE_EXCLUDED_ALBUM_TYPES: readonly string[] = [
-  '플레이리스트',
-  'Compilation',
-  'Live',
-  '베스트/스페셜',
-];
-
-export const TASTE_SCORE_ELIGIBLE_ALBUM_TYPES: readonly string[] = ['Album', 'EP', 'Single', '리메이크'];
+export const TASTE_SCORE_EXCLUDED_ALBUM_TYPES: readonly string[] = ['플레이리스트'];
 
 export const TASTE_SCORE_SHORT_FORMAT_ALBUM_TYPES: readonly string[] = ['EP', 'Single'];
 
@@ -82,8 +75,7 @@ export function isTasteScoreExcludedAlbumType(albumType: string | null | undefin
 }
 
 export function isTasteScoreEligibleAlbumType(albumType: string | null | undefined): boolean {
-  const type = albumType?.trim();
-  return !!type && TASTE_SCORE_ELIGIBLE_ALBUM_TYPES.includes(type);
+  return !isTasteScoreExcludedAlbumType(albumType);
 }
 
 function listenTiersForAlbumType(

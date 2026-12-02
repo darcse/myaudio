@@ -205,10 +205,10 @@ mylibrary / mybooks와 동일한 Supabase 인스턴스를 공유한다.
 - 점수 = 기본 60 + 규칙 점수(최대 40, 반올림 없음), 만점 100. 외부 평가·AI 점수는 쓰지 않는다(ALBUM-055 폐기, `album.score_critic*` 컬럼은 미사용).
 - 규칙 점수: All Time +20 / 청취 횟수 3~9회 +1·10~24회 +3·25~49회 +5·50회 이상 +7 / 재방문 개월 수(청취 기록이 있는 서로 다른 달) 2개월 +1·4개월 이상 +2 / 실물 소장 1종 +1·2종 이상 +3 / 아티스트 호감(같은 아티스트의 본인 제외 All Time 앨범 수) 1장 +1·2~3장 +2·4장 이상 +3 / Favorite 아티스트 +5.
 - 상수와 순수 계산 함수는 `src/lib/albumTasteScore.ts`, 입력 조달은 `src/hooks/useAlbumTasteScore.ts`가 맡는다. 앨범 상세 모달 정보 탭 상단과 메인 오늘의 앨범에 표시한다.
-- 점수 대상은 `album_type`이 정확히 `Album`·`EP`·`Single`·`리메이크`인 앨범이다. 그 외 타입(OST·리믹스·플레이리스트·Compilation·Live·베스트/스페셜·미입력)과 Classic(`genre1`) 앨범, 비로그인 상태에서는 점수를 표시하지 않는다(판정은 `isTasteScoreExcludedAlbum` 한 곳, 상수 `TASTE_SCORE_ELIGIBLE_ALBUM_TYPES`).
+- 점수 대상은 `album_type`이 플레이리스트가 아닌 모든 앨범(타입 미입력 포함)이다. 플레이리스트, Classic(`genre1`) 앨범, 비로그인 상태에서는 점수를 표시하지 않는다(판정은 `isTasteScoreExcludedAlbum` 한 곳, 상수 `TASTE_SCORE_EXCLUDED_ALBUM_TYPES`).
 - EP·Single은 곡 수가 적어 더 자주 듣게 되므로 청취 횟수 기준을 1.5배로 올린다(`TASTE_SCORE_SHORT_FORMAT_LISTEN_SCALE`, 5·15·38·75회에 +1·+3·+5·+7). Album은 3·10·25·50회 그대로다.
 - 진행 바 폭은 점수(0~100)를 그대로 쓴다. 대부분의 앨범이 60~80점이라 60 기준 비율로 그리면 바가 너무 비어 보여 되돌렸다.
-- 메인 오늘의 앨범 후보에서는 플레이리스트·Compilation·Live·베스트/스페셜 앨범과 `genre1`이 Classic인 앨범을 제외한다(제외 목록은 `TASTE_SCORE_EXCLUDED_ALBUM_TYPES`, `album_type`이 NULL·빈 문자열인 앨범은 후보에 남긴다). 후보 수 조회와 offset 조회에 같은 조건을 건다.
+- 메인 오늘의 앨범 후보에서는 플레이리스트 앨범과 `genre1`이 Classic인 앨범을 제외한다(제외 목록은 `TASTE_SCORE_EXCLUDED_ALBUM_TYPES`, `album_type`이 NULL·빈 문자열인 앨범은 후보에 남긴다). 후보 수 조회와 offset 조회에 같은 조건을 건다.
 
 ### 앨범 등록/수정 폼 순서
 
