@@ -85,7 +85,7 @@ function accentMix(percent: number): string {
 function StatCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section
-      className="min-w-0 rounded-xl border"
+      className="flex h-full min-w-0 flex-col rounded-xl border"
       style={{ borderColor: 'var(--border)', background: 'var(--card-bg)' }}
     >
       <div
@@ -94,46 +94,50 @@ function StatCard({ title, children }: { title: string; children: ReactNode }) {
       >
         <h2 className="text-sm font-semibold sm:text-base">{title}</h2>
       </div>
-      <div className="space-y-3 px-4 py-3 sm:px-5 sm:py-4">{children}</div>
+      <div className="flex flex-1 flex-col space-y-3 px-4 py-3 sm:px-5 sm:py-4">{children}</div>
     </section>
   );
 }
 
 function HorizontalBarChart({ rows, total }: { rows: CountRow[]; total: number }) {
-  const height = Math.max(120, rows.length * 28 + 24);
+  const minHeight = Math.max(120, rows.length * 28 + 24);
   return (
-    <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 88, bottom: 4, left: 0 }}>
-        <CartesianGrid stroke="var(--border)" horizontal={false} />
-        <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--foreground)' }} />
-        <YAxis
-          type="category"
-          dataKey="label"
-          width={108}
-          interval={0}
-          tick={{ fontSize: 11, fill: 'var(--foreground)' }}
-        />
-        <Tooltip
-          cursor={{ fill: 'var(--badge-bg)' }}
-          contentStyle={{ background: 'var(--card-bg)', border: '1px solid var(--border)', fontSize: 12 }}
-          formatter={(value) => {
-            const count = typeof value === 'number' ? value : Number(value) || 0;
-            return [`${count.toLocaleString()}장 · ${formatPercent(count, total)}`, '앨범 수'];
-          }}
-        />
-        <Bar dataKey="count" fill="var(--accent)" radius={[0, 4, 4, 0]}>
-          <LabelList
-            dataKey="count"
-            position="right"
-            style={{ fontSize: 10, fill: 'var(--foreground)' }}
+    <div className="h-full min-h-0 w-full flex-1" style={{ minHeight }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 88, bottom: 4, left: 0 }}>
+          <CartesianGrid stroke="var(--border)" horizontal={false} />
+          <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--foreground)' }} />
+          <YAxis
+            type="category"
+            dataKey="label"
+            width={108}
+            interval={0}
+            tick={{ fontSize: 11, fill: 'var(--foreground)' }}
+          />
+          <Tooltip
+            cursor={{ fill: 'var(--badge-bg)' }}
+            contentStyle={{ background: 'var(--card-bg)', border: '1px solid var(--border)', fontSize: 12 }}
+            itemStyle={{ color: 'var(--foreground)' }}
+            labelStyle={{ color: 'var(--foreground)' }}
             formatter={(value) => {
               const count = typeof value === 'number' ? value : Number(value) || 0;
-              return `${count.toLocaleString()}장 · ${formatPercent(count, total)}`;
+              return [`${count.toLocaleString()}장 · ${formatPercent(count, total)}`, '앨범 수'];
             }}
           />
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
+          <Bar dataKey="count" fill="var(--accent)" maxBarSize={24} radius={[0, 4, 4, 0]}>
+            <LabelList
+              dataKey="count"
+              position="right"
+              style={{ fontSize: 10, fill: 'var(--foreground)' }}
+              formatter={(value) => {
+                const count = typeof value === 'number' ? value : Number(value) || 0;
+                return `${count.toLocaleString()}장 · ${formatPercent(count, total)}`;
+              }}
+            />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 
@@ -148,6 +152,8 @@ function VerticalBarChart({ rows, total }: { rows: CountRow[]; total: number }) 
         <Tooltip
           cursor={{ fill: 'var(--badge-bg)' }}
           contentStyle={{ background: 'var(--card-bg)', border: '1px solid var(--border)', fontSize: 12 }}
+          itemStyle={{ color: 'var(--foreground)' }}
+          labelStyle={{ color: 'var(--foreground)' }}
           formatter={(value) => {
             const count = typeof value === 'number' ? value : Number(value) || 0;
             return [`${count.toLocaleString()}장 · ${formatPercent(count, total)}`, '앨범 수'];
@@ -226,13 +232,6 @@ function ScoreDonutChart({ rows, scoredCount }: { rows: CountRow[]; scoredCount:
                 <Cell key={slice.label} fill={slice.fill} />
               ))}
             </Pie>
-            <Tooltip
-              contentStyle={{ background: 'var(--card-bg)', border: '1px solid var(--border)', fontSize: 12 }}
-              formatter={(value, name) => {
-                const count = typeof value === 'number' ? value : Number(value) || 0;
-                return [`${count.toLocaleString()}장 · ${formatPercent(count, scoredCount)}`, String(name)];
-              }}
-            />
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -286,13 +285,6 @@ function PhysicalDonutChart({
                 <Cell key={slice.label} fill={slice.fill} />
               ))}
             </Pie>
-            <Tooltip
-              contentStyle={{ background: 'var(--card-bg)', border: '1px solid var(--border)', fontSize: 12 }}
-              formatter={(value, name) => {
-                const count = typeof value === 'number' ? value : Number(value) || 0;
-                return [`${count.toLocaleString()}장 · ${formatPercent(count, total)}`, String(name)];
-              }}
-            />
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -490,7 +482,7 @@ export function LibraryStatsContent() {
       </p>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <StatCard title="장르1별">
+        <StatCard title="장르별">
           <HorizontalBarChart rows={stats.genreRows} total={stats.total} />
         </StatCard>
 
@@ -503,27 +495,27 @@ export function LibraryStatsContent() {
         </StatCard>
 
         <StatCard title="실물 소장 현황">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-            <div className="min-w-0 flex-1">
-              <PhysicalDonutChart
-                ownedCount={stats.ownedCount}
-                noneCount={stats.noneCount}
-                total={stats.total}
-              />
-            </div>
-            <div className="grid min-w-0 flex-1 grid-cols-3 gap-3">
-              {stats.mediaRows.map((row) => (
-                <div
-                  key={row.label}
-                  className="rounded-lg border px-3 py-2"
-                  style={{ borderColor: 'var(--border)', background: 'var(--badge-bg)' }}
-                >
-                  <p className="text-xs opacity-70">{row.label}</p>
-                  <p className="text-lg font-semibold tabular-nums">{row.count.toLocaleString()}</p>
-                  <p className="text-xs tabular-nums opacity-70">{formatPercent(row.count, stats.total)}</p>
-                </div>
-              ))}
-            </div>
+          <PhysicalDonutChart
+            ownedCount={stats.ownedCount}
+            noneCount={stats.noneCount}
+            total={stats.total}
+          />
+          <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3">
+            {stats.mediaRows.map((row) => (
+              <div
+                key={row.label}
+                className="min-w-0 rounded-lg border px-2 py-2 sm:px-3"
+                style={{ borderColor: 'var(--border)', background: 'var(--badge-bg)' }}
+              >
+                <p className="text-xs opacity-70">{row.label}</p>
+                <p className="break-words text-base font-semibold tabular-nums sm:text-lg">
+                  {row.count.toLocaleString()}
+                </p>
+                <p className="break-words text-xs tabular-nums opacity-70">
+                  {formatPercent(row.count, stats.total)}
+                </p>
+              </div>
+            ))}
           </div>
           <p className="text-xs opacity-60">복수 보유 앨범은 CD·LP·카세트 각 항목에 중복 집계됩니다.</p>
         </StatCard>

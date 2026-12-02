@@ -1,8 +1,8 @@
 {
-  "id": "T-158",
+  "id": "T-159",
   "feature_id": "STATS-005",
-  "goal": "Library 탭의 표시 방식을 바꾼다: (1) 장르1·국가·연대 차트 아래의 목록(CountList)을 없애고 막대 자체에 '123장 · 15.6%' 형태의 숫자와 비율 라벨을 표시한다, (2) 취향 점수 분포를 도넛 차트로 바꾼다, (3) 실물 소장 현황을 '소장 있음/소장 없음' 도넛 차트로 바꾸고 CD·LP·카세트 매체별 숫자 카드는 도넛 옆에 유지한다.",
-  "context": "대상 파일은 src/app/insights/_components/LibraryStatsContent.tsx 하나다(recharts 이미 사용 중).\n\n(1) 막대 라벨: HorizontalBarChart·VerticalBarChart의 Bar에 recharts LabelList(또는 label 렌더러)로 '{count}장 · {비율}%'를 표시한다. 비율 분모는 각 카드의 집계 모집단이다(장르·국가·연대는 stats.total). formatPercent를 재사용한다. 가로 막대는 막대 오른쪽에 표시하되 잘리지 않게 차트 오른쪽 margin을 충분히 주고, Y축 폭(현재 width 84)은 장르·국가 이름이 잘리지 않도록 100~110 정도로 늘린다. 세로 막대(연대)는 막대 위에 표시하며 폭이 좁으면 숫자만 보이고 비율은 툴팁에서 보여도 된다(모바일 폭에서 라벨이 겹치지 않게 fontSize를 줄이거나 두 줄로 처리). 툴팁은 유지하고 CountList 컴포넌트와 각 카드의 CountList 사용은 삭제한다(미사용이 된 코드는 정리).\n\n(2) 점수 분포 도넛: recharts PieChart/Pie(innerRadius가 있는 도넛)로 60~69·70~79·80~89·90~100 네 구간을 그린다. 가운데에 '채점 대상 N장'을 표시하고, 도넛 옆 또는 아래 범례에 '구간 · N장 · %'를 표시한다. 개수가 0인 구간도 범례에는 0장으로 보이게 하고 조각은 그리지 않는다. 기존 로그인 분기(안내·로딩·실패 문구)와 scoreRows 계산은 그대로 쓴다.\n\n(3) 소장 현황 도넛: 소장 있음(CD·LP·카세트 중 하나라도 true) / 소장 없음 두 조각 도넛. 가운데에 소장 있음 비율(%)을 표시하고 범례에 '조각 · N장 · %'를 표시한다. 도넛 옆(좁은 폭에서는 아래)에 기존 CD·LP·카세트 숫자 카드(개수·비율, 복수 보유 중복 집계 안내 문구)를 유지한다. 집계 로직(physicalRows)은 유지하되 소장 있음 수는 total - none으로 계산한다.\n\n색: 도넛 조각은 기존 CSS 변수 위주로 쓰고, 같은 카드 안에서 구분되게 var(--accent)에 color-mix(in srgb, var(--accent) N%, transparent) 단계(예: 100·75·50·30%)를 쓴다. 새 하드코딩 색은 늘리지 않는다. '소장 없음' 조각은 var(--border)를 쓴다. 주석을 추가하지 않는다.",
+  "goal": "Library 탭 화면 깨짐을 고친다: (1) 도넛 위 툴팁이 도넛을 가리는 문제, (2) 툴팁 글씨가 어두워 안 보이는 문제(소장·점수 도넛, 연대별), (3) 소장 현황 카드에서 CD·LP·카세트 카드가 범례와 겹치는 레이아웃, (4) 국가별 카드 아래 빈 공간, (5) 카드 이름 '장르1별'을 '장르별'로 변경.",
+  "context": "대상 파일은 src/app/insights/_components/LibraryStatsContent.tsx 하나다.\n\n(1) ScoreDonutChart와 PhysicalDonutChart의 recharts <Tooltip>을 제거한다. 범례(DonutLegend)에 같은 개수·비율이 이미 있다. 툴팁 제거로 미사용이 된 import나 코드는 정리한다(막대 차트용 Tooltip import는 유지).\n\n(2) 남는 모든 recharts <Tooltip>(가로·세로 막대 차트)에 itemStyle={{ color: 'var(--foreground)' }}와 labelStyle={{ color: 'var(--foreground)' }}를 주어 글씨가 막대·조각 색을 따라가지 않고 항상 읽히게 한다. contentStyle은 현재 값(card-bg 배경, border)을 유지한다.\n\n(3) '실물 소장 현황' 카드를 세로로 쌓는다: 위에 도넛+범례(PhysicalDonutChart), 그 아래에 CD·LP·카세트 카드 3개를 grid-cols-3 한 줄로, 맨 아래에 중복 집계 안내 문구. 현재 lg:flex-row로 도넛과 카드를 나란히 두는 구조를 없앤다. 카드 폭이 좁은 모바일에서도 3개 카드가 넘치지 않게 한다(숫자·% 글씨는 줄바꿈 허용).\n\n(4) 장르별 카드가 항목이 많아 더 높아서 같은 행의 국가별 카드 아래에 빈 공간이 생긴다. StatCard를 h-full flex flex-col로 하고 본문 영역을 flex-1로 만들어 그리드 행 높이를 채우게 한다. HorizontalBarChart는 최소 높이(현재 rows.length * 28 + 24)를 유지하되 컨테이너가 그보다 클 때 ResponsiveContainer가 height 100%로 늘어나도록 한다(래퍼 div에 min-height와 h-full 사용). 막대가 지나치게 두꺼워지지 않게 Bar의 maxBarSize를 24 정도로 제한한다. 연대별·소장·점수 카드가 같은 행의 이웃 카드와 높이가 달라도 레이아웃이 깨지지 않아야 한다.\n\n(5) StatCard title='장르1별'을 '장르별'로 바꾼다(UI 문구만. 데이터·컬럼 이름은 그대로).\n\n그 외 집계·로그인 분기·색은 바꾸지 않는다. 주석을 추가하지 않는다.",
   "scope": {
     "in": [
       "src/app/insights/_components/LibraryStatsContent.tsx"
@@ -15,13 +15,14 @@
     ]
   },
   "done": [
-    "장르1·국가·연대 차트 아래 목록이 없고 CountList 코드가 남지 않으며, 각 막대에 개수와 비율 라벨이 보인다(연대는 모바일 폭에서 겹치지 않는다)",
-    "장르·국가 Y축 라벨이 잘리지 않는다(폭 확대)",
-    "취향 점수 분포가 도넛이고 가운데에 채점 대상 N장, 범례에 구간·장수·%가 보이며 비로그인·로딩·실패 문구 분기는 그대로 동작한다",
-    "소장 현황이 소장 있음/없음 도넛이고 가운데에 소장 있음 %가 보이며 CD·LP·카세트 숫자 카드와 중복 집계 안내가 유지된다",
+    "소장·점수 도넛에 마우스를 올려도 툴팁이 뜨지 않고 범례에 개수·%가 그대로 보인다",
+    "막대 차트(장르별·국가별·연대별) 툴팁 글씨가 var(--foreground) 색으로 어두운 배경에서도 읽힌다",
+    "실물 소장 현황 카드가 도넛+범례 → CD·LP·카세트 3카드 한 줄 → 안내 문구 순서로 쌓이고 서로 겹치지 않는다",
+    "국가별 카드의 그래프가 같은 행 장르별 카드 높이에 맞게 늘어나 아래 빈 공간이 크게 줄고 막대가 과하게 두꺼워지지 않는다",
+    "카드 이름이 '장르별'로 바뀌었다",
     "LibraryStatsContent.tsx 외 파일이 변경되지 않았다(git diff --stat)",
     "npx tsc --noEmit, npm run lint, npm run build:check 통과"
   ],
   "status": "done",
-  "result": "변경 요약: LibraryStatsContent.tsx에서 CountList 제거, Horizontal/Vertical Bar에 LabelList로 'N장 · %' 표시, 점수·소장 현황을 PieChart 도넛(+범례·센터 라벨)로 전환, CD·LP·카세트 카드는 도넛 옆에 유지.\n\n건너뛴 항목: 없음.\n\ndone 충족 근거:\n1) CountList 없음(rg CountList 0건). LabelList 가로 오른쪽(L125-133)·세로 위(L160-168). 연대는 rows.length>=8이면 숫자만(L141,L166), 비율은 Tooltip(L151-154).\n2) YAxis width 108(L112), 가로 차트 right margin 88(L106).\n3) ScoreDonutChart PieChart/Pie(L213-236), 센터 '채점 대상 N장'(L239-240), DonutLegend(L244), 0건 구간은 legend만·조각 filter(L205-207). 로그인 분기 유지(L533-543).\n4) PhysicalDonutChart 소장 있음/없음(L260-261), 센터 owned%(L299-300), mediaRows CD·LP·카세트(L515-527), 중복 안내(L529). ownedCount=total-none(L437).\n5) 이번 워커 구현 변경은 LibraryStatsContent.tsx(+필수 TASK.json status/result). feature_list/STATS.json·docs/tasks/T-157.json은 착수 전 기존 dirty/untracked.\n6) 검증: npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과.\n\ngit diff --stat: LibraryStatsContent.tsx | 약 +229/-51 (전체 working tree에는 기존 TASK.json·feature_list/STATS.json 변경도 포함)."
+  "result": "변경 요약: LibraryStatsContent.tsx만 UI 수정. (1) ScoreDonutChart·PhysicalDonutChart PieChart에서 Tooltip 제거(219-235, 272-288). DonutLegend 유지(194-205). (2) HorizontalBarChart·VerticalBarChart Tooltip에 itemStyle/labelStyle foreground 적용(117-121, 152-156). (3) 실물 소장 현황을 세로 스택으로 변경: PhysicalDonutChart → grid-cols-3 미디어 카드(break-words) → 안내 문구(497-520). lg:flex-row 제거. (4) StatCard를 flex h-full flex-col + 본문 flex-1(85-98). HorizontalBarChart 래퍼 minHeight+h-full, ResponsiveContainer height 100%, Bar maxBarSize={24}(102-127). (5) title '장르별'(485).\n\n건너뛴 항목: 없음.\n\ndone 충족 근거:\n1. 도넛 Tooltip 없음 — ScoreDonutChart PieChart(219-235)·PhysicalDonutChart(272-288)에 Tooltip 없음. grep Tooltip은 HorizontalBarChart:117, VerticalBarChart:152만. 범례 개수·% DonutLegend:194-205.\n2. 막대 툴팁 foreground — HorizontalBarChart itemStyle/labelStyle:120-121, VerticalBarChart:155-156.\n3. 소장 카드 세로 스택 — 497-520: 도넛 → grid-cols-3 → 안내. lg:flex-row 없음.\n4. 높이 채움·막대 제한 — StatCard:88,97 / HorizontalBarChart:103-106,127 maxBarSize={24}.\n5. 장르별 — StatCard title=\"장르별\":485. 장르1별 없음.\n6. 소스 변경 파일 — git diff --name-only: LibraryStatsContent.tsx(+TASK.json status/result). docs/tasks/T-158.json은 기존 untracked(이번 작업 미수정).\n7. 검증 — npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과.\n\ngit diff --stat: TASK.json | 19, LibraryStatsContent.tsx | 126 (+69/-76). 커밋·푸시 안 함."
 }

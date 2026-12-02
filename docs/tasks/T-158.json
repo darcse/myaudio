@@ -1,0 +1,27 @@
+{
+  "id": "T-158",
+  "feature_id": "STATS-005",
+  "goal": "Library 탭의 표시 방식을 바꾼다: (1) 장르1·국가·연대 차트 아래의 목록(CountList)을 없애고 막대 자체에 '123장 · 15.6%' 형태의 숫자와 비율 라벨을 표시한다, (2) 취향 점수 분포를 도넛 차트로 바꾼다, (3) 실물 소장 현황을 '소장 있음/소장 없음' 도넛 차트로 바꾸고 CD·LP·카세트 매체별 숫자 카드는 도넛 옆에 유지한다.",
+  "context": "대상 파일은 src/app/insights/_components/LibraryStatsContent.tsx 하나다(recharts 이미 사용 중).\n\n(1) 막대 라벨: HorizontalBarChart·VerticalBarChart의 Bar에 recharts LabelList(또는 label 렌더러)로 '{count}장 · {비율}%'를 표시한다. 비율 분모는 각 카드의 집계 모집단이다(장르·국가·연대는 stats.total). formatPercent를 재사용한다. 가로 막대는 막대 오른쪽에 표시하되 잘리지 않게 차트 오른쪽 margin을 충분히 주고, Y축 폭(현재 width 84)은 장르·국가 이름이 잘리지 않도록 100~110 정도로 늘린다. 세로 막대(연대)는 막대 위에 표시하며 폭이 좁으면 숫자만 보이고 비율은 툴팁에서 보여도 된다(모바일 폭에서 라벨이 겹치지 않게 fontSize를 줄이거나 두 줄로 처리). 툴팁은 유지하고 CountList 컴포넌트와 각 카드의 CountList 사용은 삭제한다(미사용이 된 코드는 정리).\n\n(2) 점수 분포 도넛: recharts PieChart/Pie(innerRadius가 있는 도넛)로 60~69·70~79·80~89·90~100 네 구간을 그린다. 가운데에 '채점 대상 N장'을 표시하고, 도넛 옆 또는 아래 범례에 '구간 · N장 · %'를 표시한다. 개수가 0인 구간도 범례에는 0장으로 보이게 하고 조각은 그리지 않는다. 기존 로그인 분기(안내·로딩·실패 문구)와 scoreRows 계산은 그대로 쓴다.\n\n(3) 소장 현황 도넛: 소장 있음(CD·LP·카세트 중 하나라도 true) / 소장 없음 두 조각 도넛. 가운데에 소장 있음 비율(%)을 표시하고 범례에 '조각 · N장 · %'를 표시한다. 도넛 옆(좁은 폭에서는 아래)에 기존 CD·LP·카세트 숫자 카드(개수·비율, 복수 보유 중복 집계 안내 문구)를 유지한다. 집계 로직(physicalRows)은 유지하되 소장 있음 수는 total - none으로 계산한다.\n\n색: 도넛 조각은 기존 CSS 변수 위주로 쓰고, 같은 카드 안에서 구분되게 var(--accent)에 color-mix(in srgb, var(--accent) N%, transparent) 단계(예: 100·75·50·30%)를 쓴다. 새 하드코딩 색은 늘리지 않는다. '소장 없음' 조각은 var(--border)를 쓴다. 주석을 추가하지 않는다.",
+  "scope": {
+    "in": [
+      "src/app/insights/_components/LibraryStatsContent.tsx"
+    ],
+    "out": [
+      "다른 파일 변경 금지",
+      "집계 규칙·점수 계산·데이터 조회 로직 변경 금지(표시 방식만 변경)",
+      "README.md, CONVENTIONS.md, feature_list, docs 수정 금지(플래너가 한다)",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git 쓰기 금지, passes 변경 금지"
+    ]
+  },
+  "done": [
+    "장르1·국가·연대 차트 아래 목록이 없고 CountList 코드가 남지 않으며, 각 막대에 개수와 비율 라벨이 보인다(연대는 모바일 폭에서 겹치지 않는다)",
+    "장르·국가 Y축 라벨이 잘리지 않는다(폭 확대)",
+    "취향 점수 분포가 도넛이고 가운데에 채점 대상 N장, 범례에 구간·장수·%가 보이며 비로그인·로딩·실패 문구 분기는 그대로 동작한다",
+    "소장 현황이 소장 있음/없음 도넛이고 가운데에 소장 있음 %가 보이며 CD·LP·카세트 숫자 카드와 중복 집계 안내가 유지된다",
+    "LibraryStatsContent.tsx 외 파일이 변경되지 않았다(git diff --stat)",
+    "npx tsc --noEmit, npm run lint, npm run build:check 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약: LibraryStatsContent.tsx에서 CountList 제거, Horizontal/Vertical Bar에 LabelList로 'N장 · %' 표시, 점수·소장 현황을 PieChart 도넛(+범례·센터 라벨)로 전환, CD·LP·카세트 카드는 도넛 옆에 유지.\n\n건너뛴 항목: 없음.\n\ndone 충족 근거:\n1) CountList 없음(rg CountList 0건). LabelList 가로 오른쪽(L125-133)·세로 위(L160-168). 연대는 rows.length>=8이면 숫자만(L141,L166), 비율은 Tooltip(L151-154).\n2) YAxis width 108(L112), 가로 차트 right margin 88(L106).\n3) ScoreDonutChart PieChart/Pie(L213-236), 센터 '채점 대상 N장'(L239-240), DonutLegend(L244), 0건 구간은 legend만·조각 filter(L205-207). 로그인 분기 유지(L533-543).\n4) PhysicalDonutChart 소장 있음/없음(L260-261), 센터 owned%(L299-300), mediaRows CD·LP·카세트(L515-527), 중복 안내(L529). ownedCount=total-none(L437).\n5) 이번 워커 구현 변경은 LibraryStatsContent.tsx(+필수 TASK.json status/result). feature_list/STATS.json·docs/tasks/T-157.json은 착수 전 기존 dirty/untracked.\n6) 검증: npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과.\n\ngit diff --stat: LibraryStatsContent.tsx | 약 +229/-51 (전체 working tree에는 기존 TASK.json·feature_list/STATS.json 변경도 포함)."
+}
