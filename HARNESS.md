@@ -11,12 +11,18 @@
 | `TASK.json` | 현재 작업 지시 1건. 새 작업마다 덮어쓴다 |
 | `docs/tasks/` | 지난 TASK.json 보관 ({id}.json). 보관 파일은 수정하지 않는다 |
 | `docs/sql/` | 플래너가 실행한 SQL 전문 ({YYMMDD}_{task id}.sql) |
+| `docs/decisions.tsv` | TASK가 생기지 않는 보류·거절·확정 결정 기록(standard). 열: `ID(D-001), 날짜, 내용, 출처, 결과(보류/거절/확정), 영향 대상` |
+| `docs/RETROSPECTIVE.template.md` | 회고 빈 양식. 회고는 `docs/RETROSPECTIVE.md`로 쓴다 |
 | `feature_list/` | 기능 스펙·검증 기준. 항목 삭제 금지. 기능이 바뀌면 steps 문구는 플래너가 고친다. `passes`는 플래너만 변경 |
 
 ### 필드 정의
 
 - TASK.json `status`: `todo`(작성됨) → `in_progress`(착수) → `done`(done 항목 전부 충족) / `blocked`(충족 못 함, result에 이유)
 - feature_list `category`: 기능 카테고리 소문자(`setup`, `book` 등). 버그는 `bug` 카테고리에 `BUG-001` 형식 id로 플래너가 추가한다. 항목 삭제 금지는 BUG에도 적용한다
+- TASK.json `reason`: 변경 사유. `new`·`bug`·`spec-change`(요구 변경)·`rework`(우리 쪽 재작업)·`unknown`. 플래너가 TASK 작성 시 정한다. standard 프로젝트에서 필수
+- TASK.json `origin`: 요청·피드백 출처 한 줄(선택)
+- TASK.json `review`: `none`(기본)·`codex`·`antigravity`. `none`이 아니면 "검수 단계"를 따른다
+- BUG 항목(standard, 새 BUG부터): `cause`(`rule-missing`·`spec-change`·`impl-error`·`env-or-platform`·`unknown`), `same_as`(선택, 같은 원인의 선행 BUG id), `found_via`(선택, `jw`·`agent-result`·`regression`·`client`). 확신이 없으면 `unknown`을 쓰고 플래너가 검토 때 보정한다
 
 ---
 
@@ -57,6 +63,18 @@ JW 요청 → Claude(플래너)가 TASK.json 작성 → Cursor 구현 → "확�
 - `false`면 플래너가 검토 OK 후 result에 `커밋 승인: <메시지>`를 적고, JW가 "커밋해"라고 지시하면 Cursor가 커밋·푸시한다.
 - `false`(사전 보고·검수 후 결정): 신규 기능(feature_id 있음)·규모 큰 작업, 스키마·SQL, 데이터 삭제·이관, 공용 요소, 규칙 문서 변경
 - `true`(사후 보고): 그 외 간단한 작업(버그 수정, 문구·스타일·옵션 추가, 소규모 조정)
+
+### 검수 단계 (Orca 사용 시, `review`가 none이 아닐 때)
+
+```
+TASK 작성(review 지정) → JW에게 한 줄 알림 → 워커 구현 → 검수맨 검수 → 플래너 최종 검수 → 커밋
+```
+
+- 붙이는 기준: 신규 기능·규모 큰 작업, 스키마·SQL, 데이터 삭제·이관, 공용 요소. 문서만 바꾸는 작업에는 붙이지 않는다. 알림은 승인 관문이 아니며 JW가 반대하면 중단한다.
+- 코드 로직·버그는 `codex`, 화면 동작·외부 자료 확인은 `antigravity`가 맡는다.
+- 검수맨은 읽기 전용이다. 파일 수정, git, dev 서버 조작을 하지 않고 지적마다 파일:라인 근거를 붙인다. UI 검수도 코드·스크린샷 기반이며 Playwright 같은 자동 브라우저 테스트는 쓰지 않는다.
+- 플래너는 검수 보고서도 코드로 확인한다. 타당한 지적만 워커에게 수정을 요청하며 검수→수정은 1회(최대 2회)로 끝낸다.
+- 플래너가 최종 검수 후 result에 `검수: 지적 N / 반영 M / 반박 K` 한 줄을 적는다. Orca를 쓰지 않으면 `review`는 `none`이다.
 
 ---
 
@@ -143,6 +161,16 @@ TASK.json의 done에 따른다. 로직이나 구조를 건드리는 작업은 �
 - 같은 종류의 실수 (try/catch 누락, import 경로 오류 등)
 
 패턴이 없으면 규칙 문서를 수정하지 않는다. 헌법 파일 변경은 JW의 명시적 지시가 있을 때만 하고, 변경 전에 요지를 보여준다.
+
+---
+
+## 회고 (플래너)
+
+- 등급: CONVENTIONS.md에 `회고 등급: light | standard` 한 줄로 선언한다. 없으면 light다. light는 `git log`와 `docs/tasks/`만 쓰고 추가 의무가 없다.
+- standard 기록: TASK `reason` 필수·`origin` 권장, 커밋 설명 앞에 task ID(`T-123`, `BUG-001` 등. chore·docs 제외), BUG `cause`, 결정은 `docs/decisions.tsv`. 새 작업부터 적용하고 소급하지 않는다. 기존 `*-progress.txt`는 보관만 하고 새로 쓰지 않는다.
+- 검사: sync.sh가 설치하는 `commit-msg` 훅이 커밋 시 위 항목을 점검한다. TASK 필드는 커밋 제목에 TASK.json의 id가 있을 때만 본다. 기본은 경고만 하고 커밋 메시지에 `Harness-Warning:` 트레일러를 남긴다(`HARNESS_HOOK_MODE=block`이면 차단). 플래너는 커밋 후 `git log -1`로 트레일러를 확인하고 다음 작업에서 보정한다. `--no-verify`로 우회하지 않는다.
+- 시점: 프로젝트 종료, 큰 마일스톤 후, 같은 대상이 3회 이상 반복 수정되거나 같은 `cause`의 BUG가 2건 이상일 때.
+- 방법: `docs/tasks/` 전체를 읽지 않고 `reason`·`origin`·`result` 첫 줄만 추출한다(대량 읽기는 AGENTS.md의 토큰 경고 규칙을 따른다). 양식은 `docs/RETROSPECTIVE.template.md`이고 "확인하지 못한 것" 절은 필수다.
 
 ---
 
