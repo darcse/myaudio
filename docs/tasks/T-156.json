@@ -1,0 +1,32 @@
+{
+  "id": "T-156",
+  "feature_id": "STATS-005",
+  "goal": "Insights에 Library 탭을 신설해 라이브러리 분포 통계(장르1별, 국가별, 연대별, 실물 소장 현황, 취향 점수 분포)를 숫자와 그래프로 보여준다.",
+  "context": "탭 구조: src/app/insights/_components/InsightsTabNav.tsx의 InsightsTabId와 TABS에 'library'(라벨 Library)를 Albums 다음, Usage 앞에 추가한다. src/app/insights/page.tsx의 normalizeTab에 'library'를 허용하고 tab === 'library'일 때 새 컴포넌트를 Suspense로 렌더한다(기존 genre·albums 탭 방식 그대로). 새 컴포넌트는 src/app/insights/_components/LibraryStatsContent.tsx('use client', named export)로 만든다.\n\n데이터: AlbumsTopContent.tsx 약 296~330행의 방식을 따라 fetchAllRows로 album 테이블을 한 번 불러오고(필요한 컬럼만 select해도 된다. 점수 계산이 쓰는 id, artist, genre1, album_type, year, all_time_tier, owns_cd, owns_lp, owns_cassette 포함), useAuthState로 로그인 여부를 얻는다. 점수 분포는 로그인 상태일 때만 fetchTasteScoreBatchInputs + buildAlbumTasteScoreTotals(src/lib/albumTasteScoreInputs.ts)를 호출해 얻은 총점 Map을 쓴다(점수 계산 로직을 복제하지 않는다). 그래프는 이미 설치된 recharts를 쓴다(예: src/app/headfi/_components/HeadfiRadarSection.tsx 사용 방식 참고). 색은 var(--accent), var(--border), var(--badge-bg), var(--foreground) 등 기존 CSS 변수를 쓰고 하드코딩 색을 늘리지 않는다.\n\n집계 규칙:\n- 모집단: 플레이리스트는 모든 항목에서 제외한다(album_type이 '플레이리스트'이거나 genre1이 'Playlist'(trim)인 앨범). Classic(genre1 'Classic')은 점수 분포를 제외한 모든 항목에 포함한다.\n- 장르1별: album.genre1 기준 앨범 수 내림차순 막대 차트(가로 막대 권장). 개수·비율(%) 숫자를 함께 보여준다. genre1이 비어 있으면 '미입력'으로 묶는다.\n- 국가별: album.country 기준 앨범 수. 상위 10개를 보여주고 나머지는 '기타'로 합산한다(DB에 '기타' 값이 이미 있으면 합친다). 비어 있으면 '미입력'. 개수·비율 숫자 포함.\n- 연대별: album.release_date(date 문자열)의 앞 4자리 연도를 10년 단위로 묶어(1950s, 1960s…) 세로 막대 차트. 값이 없거나 파싱 불가면 '미입력' 항목으로 따로 센다. releaseYearFromAlbum(src/app/albums/utils.ts)을 쓴다. 연대별 합계는 모집단 전체 수와 같아야 한다. album.year(기간 태그, 'All Time' 포함)는 쓰지 않는다.\n- 실물 소장 현황: owns_cd, owns_lp, owns_cassette 각각 true인 앨범 수(복수 보유는 각 항목에 중복 집계)와 '소장 없음'(셋 다 아닌 앨범 수), 전체 대비 비율. 막대 또는 숫자 카드.\n- 점수 분포: isTasteScoreExcludedAlbum이 아닌 채점 대상 앨범만, 총점을 60~69·70~79·80~89·90~100 네 구간으로 세는 막대 차트. '채점 대상 N장' 문구를 함께 표시한다. 로그인 전에는 이 카드만 '로그인하면 볼 수 있어요' 같은 안내로 대체하고 나머지 카드는 그대로 보인다.\n- 화면 맨 위에 요약 숫자 한 줄(집계 대상 앨범 수 등)을 둔다.\n- 레이아웃: 카드 그리드(모바일 1열, lg 2열), 로딩·빈 상태·조회 실패 안내를 기존 탭과 비슷한 톤으로 처리한다. 앨범 모달·수정 기능은 넣지 않는다. 주석을 추가하지 않는다.",
+  "scope": {
+    "in": [
+      "src/app/insights/_components/LibraryStatsContent.tsx (신규)",
+      "src/app/insights/_components/InsightsTabNav.tsx (탭 추가만)",
+      "src/app/insights/page.tsx (탭 허용·렌더 추가만)"
+    ],
+    "out": [
+      "점수 계산 로직·상수(albumTasteScore.ts, albumTasteScoreInputs.ts) 변경 금지(호출만 허용)",
+      "DB 스키마·SQL·마이그레이션 변경 금지",
+      "기존 탭(Ranking, Genres, Albums, Usage, Timeline)의 동작·스타일 변경 금지",
+      "Classic 시대 분포, 기간 필터, 모달·클릭 이동 등 요청하지 않은 기능 추가 금지",
+      "README.md, CONVENTIONS.md, feature_list, docs 수정 금지(플래너가 한다)",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git 쓰기 금지, passes 변경 금지"
+    ]
+  },
+  "done": [
+    "Insights 탭 순서가 Ranking, Genres, Albums, Library, Usage, Timeline이고 /insights?tab=library가 열린다",
+    "장르1별·국가별·연대별 차트와 숫자(개수·%)가 보이고 플레이리스트는 집계에 없으며 Classic은 장르1 차트에 한 항목으로 나온다",
+    "연대별 합계(미입력 포함)가 모집단 앨범 수와 같다",
+    "실물 소장 카드에 CD·LP·카세트 보유 수와 소장 없음이 보인다",
+    "로그인 상태에서 점수 분포가 60~69·70~79·80~89·90~100 네 구간과 '채점 대상 N장'으로 보이고, 비로그인에서는 이 카드만 안내로 대체되며 나머지는 보인다",
+    "다른 탭 코드와 점수 계산 코드는 변경되지 않았다(git diff로 확인)",
+    "npx tsc --noEmit, npm run lint, npm run build:check 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약: LibraryStatsContent.tsx 신규(장르1·국가·연대 차트+개수·%, 실물 소장 카드, 취향 점수 분포, 상단 요약), InsightsTabNav에 library 탭(Albums 다음·Usage 앞), page.tsx에 library 허용·렌더.\ndone 근거: (1) InsightsTabNav.tsx TABS 순서 Ranking·Genres·Albums·Library·Usage·Timeline, page.tsx normalizeTab·tab==='library' 렌더. (2) isPlaylistAlbum으로 모집단에서 플레이리스트 제외, Classic은 genreMap에 한 항목으로 포함, 국가는 상위10+기타(DB 기타 합산), 미입력 처리. (3) 연대는 releaseYearFromAlbum 사용, 파싱 불가는 '미입력'으로 별도 집계해 합계=모집단. (4) physicalRows에 CD·LP·카세트·소장 없음 카드. (5) 점수 분포는 isAuthenticated 시 fetchTasteScoreBatchInputs+buildAlbumTasteScoreTotals 호출, isTasteScoreExcludedAlbum 제외, 4구간+'채점 대상 N장'; 비로그인은 해당 카드만 '로그인하면 볼 수 있어요'. (6) 점수 계산·타 탭 파일 미변경(git diff 대상 3개 파일만). (7) npx tsc --noEmit, npm run lint, npm run build:check 모두 통과.\n건너뛴 항목: 없음. 앨범은 비로그인에서도 나머지 카드가 보이도록 로그인과 무관하게 조회(RLS가 비로그인 조회를 막으면 조회 실패 안내가 뜰 수 있음 — 수동 확인 필요). 브라우저 수동 확인은 하지 않음.\ngit diff --stat: InsightsTabNav.tsx 3줄, page.tsx 9줄 변경, LibraryStatsContent.tsx 신규(untracked)."
+}

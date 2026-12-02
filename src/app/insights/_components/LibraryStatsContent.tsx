@@ -146,6 +146,7 @@ export function LibraryStatsContent() {
   const isAuthenticated = useAuthState();
   const [albums, setAlbums] = useState<LibraryAlbum[]>([]);
   const [scoreTotals, setScoreTotals] = useState<Map<number, number> | null>(null);
+  const [scoreFailed, setScoreFailed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -182,16 +183,27 @@ export function LibraryStatsContent() {
   useEffect(() => {
     if (isAuthenticated !== true || albums.length === 0) {
       setScoreTotals(null);
+      setScoreFailed(false);
       return;
     }
     let cancelled = false;
+    setScoreFailed(false);
     void (async () => {
       try {
         const inputs = await fetchTasteScoreBatchInputs();
         if (cancelled) return;
-        setScoreTotals(inputs ? buildAlbumTasteScoreTotals(albums as Album[], inputs) : null);
+        if (!inputs) {
+          setScoreTotals(null);
+          setScoreFailed(true);
+          return;
+        }
+        setScoreTotals(buildAlbumTasteScoreTotals(albums as Album[], inputs));
+        setScoreFailed(false);
       } catch {
-        if (!cancelled) setScoreTotals(null);
+        if (!cancelled) {
+          setScoreTotals(null);
+          setScoreFailed(true);
+        }
       }
     })();
     return () => {
@@ -233,12 +245,17 @@ export function LibraryStatsContent() {
 
     const genreRows = sortedCounts(genreMap);
 
-    const countrySorted = sortedCounts(countryMap).filter((row) => row.label !== OTHER_LABEL);
+    const unsetCountryCount = countryMap.get(UNSET_LABEL) ?? 0;
+    const countrySorted = sortedCounts(countryMap).filter(
+      (row) => row.label !== OTHER_LABEL && row.label !== UNSET_LABEL,
+    );
     const top = countrySorted.slice(0, COUNTRY_TOP_LIMIT);
     const otherCount =
       (countryMap.get(OTHER_LABEL) ?? 0) +
       countrySorted.slice(COUNTRY_TOP_LIMIT).reduce((sum, row) => sum + row.count, 0);
-    const countryRows = otherCount > 0 ? [...top, { label: OTHER_LABEL, count: otherCount }] : top;
+    const countryRows: CountRow[] = [...top];
+    if (otherCount > 0) countryRows.push({ label: OTHER_LABEL, count: otherCount });
+    if (unsetCountryCount > 0) countryRows.push({ label: UNSET_LABEL, count: unsetCountryCount });
 
     const decadeRows: CountRow[] = Array.from(decadeMap.entries())
       .sort((a, b) => a[0] - b[0])
@@ -254,7 +271,7 @@ export function LibraryStatsContent() {
 
     let scoreRows: CountRow[] | null = null;
     let scoredCount = 0;
-    if (scoreTotals) {
+    if (isAuthenticated === true && scoreTotals) {
       const bucketMap = new Map<string, number>(SCORE_BUCKETS.map((label) => [label, 0]));
       for (const album of population) {
         if (isTasteScoreExcludedAlbum(album)) continue;
@@ -267,7 +284,7 @@ export function LibraryStatsContent() {
     }
 
     return { total, genreRows, countryRows, decadeRows, physicalRows, scoreRows, scoredCount };
-  }, [albums, scoreTotals]);
+  }, [albums, scoreTotals, isAuthenticated]);
 
   if (isLoading) {
     return (
@@ -329,7 +346,7 @@ export function LibraryStatsContent() {
         </StatCard>
 
         <StatCard title="취향 점수 분포">
-          {stats.scoreRows ? (
+          {isAuthenticated === true && stats.scoreRows ? (
             <>
               <p className="text-xs opacity-70">
                 채점 대상 <span className="font-semibold tabular-nums">{stats.scoredCount.toLocaleString()}</span>장
@@ -339,7 +356,11 @@ export function LibraryStatsContent() {
             </>
           ) : (
             <p className="py-8 text-center text-sm opacity-70">
-              {isAuthenticated === true ? '취향 점수를 불러오는 중...' : '로그인하면 볼 수 있어요'}
+              {isAuthenticated === false
+                ? '로그인하면 볼 수 있어요'
+                : isAuthenticated === true && scoreFailed
+                  ? '취향 점수를 불러오지 못했습니다.'
+                  : '취향 점수를 불러오는 중...'}
             </p>
           )}
         </StatCard>
