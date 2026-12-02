@@ -149,7 +149,7 @@
       "steps": [
         "점수 계산 방식과 저장 위치가 확정되었는지 확인(확정 후 steps 보강)"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "UX-011",
