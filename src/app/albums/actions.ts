@@ -7,7 +7,9 @@ import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import type { Album, AlbumFormData, AlbumTrack } from './types';
 import { parseAppleMusicAlbumInput } from '@/lib/appleMusic';
 import { parseYoutubePlaylistInput } from '@/lib/youtubePlaylist';
+import { normalizeAlbumAllTimeTier } from '@/lib/albumTasteScore';
 import {
+  albumHasAllTimeYear,
   isClassicGenre,
   normalizeAlbumTracksFromDb,
   normalizeStagePlusUrl,
@@ -44,6 +46,13 @@ function mapAlbumData(data: AlbumFormData) {
         ? [...new Set(data.year.map((x) => String(x).trim()).filter(Boolean))]
         : [];
       return arr.length > 0 ? arr : null;
+    })(),
+    all_time_tier: (() => {
+      const years = Array.isArray(data.year)
+        ? [...new Set(data.year.map((x) => String(x).trim()).filter(Boolean))]
+        : [];
+      if (!albumHasAllTimeYear(years.length > 0 ? years : null)) return null;
+      return normalizeAlbumAllTimeTier(data.all_time_tier);
     })(),
     release_date: formatReleaseDate(data.release_date || '') || null,
     genre1: data.genre1,

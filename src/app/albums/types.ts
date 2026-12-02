@@ -28,6 +28,7 @@ export interface Album {
   album_type: string | null;
   release_date: string | null;
   year?: string[] | null;
+  all_time_tier?: number | null;
   genre1: string | null;
   genre2: string | null;
   tags?: string[] | null;
@@ -69,6 +70,7 @@ export interface AlbumFormData {
   album_name: string;
   album_type: string;
   year: string[];
+  all_time_tier?: number | null;
   release_date: string;
   genre1: string;
   genre2: string;

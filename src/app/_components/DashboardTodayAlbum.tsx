@@ -19,6 +19,7 @@ export type TodayAlbum = Pick<
   | 'release_date'
   | 'album_type'
   | 'year'
+  | 'all_time_tier'
   | 'owns_cd'
   | 'owns_lp'
   | 'owns_cassette'

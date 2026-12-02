@@ -125,6 +125,7 @@ export function buildAlbumTasteScoreTotals(
     const listenDates = inputs.listenDatesByAlbum.get(album.id) ?? [];
     const score = calcAlbumTasteScore({
       hasAllTime: albumHasAllTimeYear(album.year),
+      allTimeTier: album.all_time_tier,
       listenCount: listenDates.length,
       albumType: album.album_type,
       revisitMonths: countListenMonths(listenDates),

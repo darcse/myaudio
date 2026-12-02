@@ -120,7 +120,7 @@ mylibrary / mybooks와 동일한 Supabase 인스턴스를 공유한다.
 
 | 테이블 | 용도 |
 |--------|------|
-| `album` | 음악 앨범 컬렉션 (`genre1`, `genre2`, `mood_name`, `mood_manually_set`, `artist_type`, 작곡가 4종 `composer` / `composer_country` / `composer_era` / `composer_wiki_url`, 재생 연결 `youtube_playlist_id` / `youtube_tracks` / `apple_music_url` 포함) |
+| `album` | 음악 앨범 컬렉션 (`all_time_tier`, `genre1`, `genre2`, `mood_name`, `mood_manually_set`, `artist_type`, 작곡가 4종 `composer` / `composer_country` / `composer_era` / `composer_wiki_url`, 재생 연결 `youtube_playlist_id` / `youtube_tracks` / `apple_music_url` 포함) |
 | `artists` | 아티스트 프로필 (`artist_name` UNIQUE, Favorite 여부 `is_favorite`(boolean, 기본 false), 보조이름 `name_alt`, 바이오, 프로필 이미지, 외부 링크). 아티스트 목록 자체는 `album.artist` 문자열로 묶고, 프로필 행은 상세 진입 시 생성 |
 | `headfi` | 헤드파이 기기 컬렉션 (보유 상태 `status2`, 청음 평가, AI 분석, 외부 리뷰 요약, 포지션 좌표 포함) |
 | `headfi_accessories` | 독립 액세서리 (id uuid, 카테고리·이름·가격·구매일, `status`: `owned` / `released` / `transferred`) |
@@ -203,7 +203,8 @@ mylibrary / mybooks와 동일한 Supabase 인스턴스를 공유한다.
 ### 취향 점수
 
 - 점수 = 기본 60 + 규칙 점수(최대 40, 반올림 없음), 만점 100. 외부 평가·AI 점수는 쓰지 않는다(ALBUM-055 폐기, `album.score_critic*` 컬럼은 미사용).
-- 규칙 점수: All Time +20 / 청취 횟수 3~9회 +1·10~24회 +3·25~49회 +5·50회 이상 +7 / 재방문 개월 수(청취 기록이 있는 서로 다른 달) 2개월 +1·4개월 이상 +2 / 실물 소장 1종 +1·2종 이상 +3 / 아티스트 호감(같은 아티스트의 본인 제외 All Time 앨범 수) 1장 +1·2~3장 +2·4장 이상 +3 / Favorite 아티스트 +5.
+- 규칙 점수: All Time 등급 S +10·SS +15·SSS +20 / 청취 횟수 3~9회 +1·10~24회 +3·25~49회 +5·50회 이상 +7 / 재방문 개월 수(청취 기록이 있는 서로 다른 달) 2개월 +1·4개월 이상 +2 / 실물 소장 1종 +1·2종 이상 +3 / 아티스트 호감(같은 아티스트의 본인 제외 All Time 앨범 수) 1장 +1·2~3장 +2·4장 이상 +3 / Favorite 아티스트 +5.
+- All Time 등급은 `album.all_time_tier`(smallint 1~3, NULL 허용, DB CHECK)에 저장한다: 1=S(+10), 2=SS(+15), 3=SSS(+20). 폼에서 All Time을 체크하면 등급 선택이 열리고 기본은 S, 해제하면 NULL로 저장한다. All Time인데 등급이 NULL이면 S로 계산한다(기존 앨범은 이관하지 않음). 등급은 점수 영역에만 표시하며(내역 라벨 `All Time S`) 목록 배지·필터·랜덤 추천·아티스트 호감 집계는 등급과 무관하다. 점수 계산용 album 객체를 컬럼 나열 select로 만들 때는 `all_time_tier`를 포함해야 한다. 오늘의 앨범 카드는 서버에서 받은 값을 쓰므로 플레이어 상세 등에서 등급을 저장해도 새로고침 후 반영된다.
 - 상수와 순수 계산 함수는 `src/lib/albumTasteScore.ts`, 입력 조달은 `src/hooks/useAlbumTasteScore.ts`가 맡는다. 앨범 상세 모달 정보 탭 상단과 메인 오늘의 앨범에 표시한다.
 - 점수 대상은 `album_type`이 플레이리스트가 아닌 모든 앨범(타입 미입력 포함)이다. 플레이리스트, Classic(`genre1`) 앨범, 비로그인 상태에서는 점수를 표시하지 않는다(판정은 `isTasteScoreExcludedAlbum` 한 곳, 상수 `TASTE_SCORE_EXCLUDED_ALBUM_TYPES`).
 - EP·Single은 곡 수가 적어 더 자주 듣게 되므로 청취 횟수 기준을 1.5배로 올린다(`TASTE_SCORE_SHORT_FORMAT_LISTEN_SCALE`, 5·15·38·75회에 +1·+3·+5·+7). Album은 3·10·25·50회 그대로다.

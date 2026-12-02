@@ -16,7 +16,15 @@ import {
 
 export type AlbumTasteScoreAlbum = Pick<
   Album,
-  'id' | 'artist' | 'genre1' | 'album_type' | 'year' | 'owns_cd' | 'owns_lp' | 'owns_cassette'
+  | 'id'
+  | 'artist'
+  | 'genre1'
+  | 'album_type'
+  | 'year'
+  | 'all_time_tier'
+  | 'owns_cd'
+  | 'owns_lp'
+  | 'owns_cassette'
 >;
 
 export interface AlbumListenStats {
@@ -72,6 +80,7 @@ export function useAlbumTasteScore(
   if (!album || !active || fetched?.key !== key || !listen) return null;
   return calcAlbumTasteScore({
     hasAllTime: albumHasAllTimeYear(album.year),
+    allTimeTier: album.all_time_tier,
     listenCount: listen.count,
     albumType: album.album_type,
     revisitMonths: listen.months,

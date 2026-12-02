@@ -350,6 +350,7 @@ export function albumToFormData(item: Album, overrides?: Partial<AlbumFormData>)
     album_name: item.album_name ?? '',
     album_type: item.album_type ?? '',
     year: formYearsFromAlbum(item.year),
+    all_time_tier: item.all_time_tier ?? null,
     release_date: item.release_date ?? '',
     genre1: item.genre1 ?? '',
     genre2: item.genre2 ?? '',

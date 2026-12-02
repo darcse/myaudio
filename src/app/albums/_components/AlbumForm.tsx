@@ -36,6 +36,10 @@ import {
   resolveCatalogCacheUserId,
   subscribeCatalogLibraryCache,
 } from '@/lib/catalogLibraryCache';
+import {
+  normalizeAlbumAllTimeTier,
+  TASTE_SCORE_ALL_TIME_TIER_OPTIONS,
+} from '@/lib/albumTasteScore';
 import { parseYoutubePlaylistInput } from '@/lib/youtubePlaylist';
 import {
   addAlbumTag,
@@ -419,6 +423,7 @@ export function AlbumForm({
       ? !!(selectedItem as Record<string, unknown>)?.release_date
       : false;
   const isAllTime = formData.year.includes('All Time');
+  const allTimeTier = isAllTime ? normalizeAlbumAllTimeTier(formData.all_time_tier) : null;
 
   const renderInput = (
     label: string,
@@ -606,24 +611,46 @@ export function AlbumForm({
           </div>
           <div>
             <label className="block text-sm font-semibold mb-1 opacity-90">All time</label>
-            <label
-              className="inline-flex h-[42px] w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-sm"
-              style={{ border: '1px solid var(--border)', background: 'var(--badge-bg)' }}
-            >
-              <input
-                type="checkbox"
-                className="rounded border shrink-0"
-                style={{ accentColor: 'var(--link)' }}
-                checked={isAllTime}
-                onChange={(e) => {
-                  setFormData({
-                    ...formData,
-                    year: e.target.checked ? ['All Time'] : [],
-                  });
-                }}
-              />
-              <span>All Time</span>
-            </label>
+            <div className="flex flex-col gap-2">
+              <label
+                className="inline-flex h-[42px] w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-sm"
+                style={{ border: '1px solid var(--border)', background: 'var(--badge-bg)' }}
+              >
+                <input
+                  type="checkbox"
+                  className="rounded border shrink-0"
+                  style={{ accentColor: 'var(--link)' }}
+                  checked={isAllTime}
+                  onChange={(e) => {
+                    setFormData({
+                      ...formData,
+                      year: e.target.checked ? ['All Time'] : [],
+                      all_time_tier: e.target.checked ? 1 : null,
+                    });
+                  }}
+                />
+                <span>All Time</span>
+              </label>
+              {isAllTime ? (
+                <select
+                  className={inputBaseClass}
+                  value={allTimeTier ?? 1}
+                  onChange={(e) => {
+                    setFormData({
+                      ...formData,
+                      all_time_tier: normalizeAlbumAllTimeTier(Number(e.target.value)),
+                    });
+                  }}
+                  aria-label="All Time 등급"
+                >
+                  {TASTE_SCORE_ALL_TIME_TIER_OPTIONS.map((option) => (
+                    <option key={option.tier} value={option.tier}>
+                      {option.label} +{option.points}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+            </div>
           </div>
           <div className="col-span-2">
             <label className="block text-sm font-semibold mb-1 opacity-90">물리 매체 보유</label>

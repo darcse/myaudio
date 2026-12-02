@@ -4,9 +4,51 @@ export const TASTE_SCORE_RULE_MAX = 40;
 
 export const TASTE_SCORE_MAX = 100;
 
-export const TASTE_SCORE_ALL_TIME_POINTS = 20;
+export type AlbumAllTimeTier = 1 | 2 | 3;
+
+export const TASTE_SCORE_ALL_TIME_TIER_POINTS: Record<AlbumAllTimeTier, number> = {
+  1: 10,
+  2: 15,
+  3: 20,
+};
+
+export const TASTE_SCORE_ALL_TIME_TIER_LABELS: Record<AlbumAllTimeTier, string> = {
+  1: 'S',
+  2: 'SS',
+  3: 'SSS',
+};
+
+export const TASTE_SCORE_ALL_TIME_TIER_OPTIONS: readonly {
+  tier: AlbumAllTimeTier;
+  label: string;
+  points: number;
+}[] = [
+  { tier: 1, label: 'S', points: TASTE_SCORE_ALL_TIME_TIER_POINTS[1] },
+  { tier: 2, label: 'SS', points: TASTE_SCORE_ALL_TIME_TIER_POINTS[2] },
+  { tier: 3, label: 'SSS', points: TASTE_SCORE_ALL_TIME_TIER_POINTS[3] },
+];
 
 export const TASTE_SCORE_FAVORITE_POINTS = 5;
+
+export function normalizeAlbumAllTimeTier(
+  tier: number | null | undefined,
+): AlbumAllTimeTier {
+  if (tier === 2 || tier === 3) return tier;
+  return 1;
+}
+
+export function resolveAllTimeTasteScore(
+  hasAllTime: boolean,
+  tier: number | null | undefined,
+): { points: number; label: string; tier: AlbumAllTimeTier | null } {
+  if (!hasAllTime) return { points: 0, label: 'All Time', tier: null };
+  const resolved = normalizeAlbumAllTimeTier(tier);
+  return {
+    points: TASTE_SCORE_ALL_TIME_TIER_POINTS[resolved],
+    label: `All Time ${TASTE_SCORE_ALL_TIME_TIER_LABELS[resolved]}`,
+    tier: resolved,
+  };
+}
 
 export const TASTE_SCORE_LISTEN_TIERS: readonly { min: number; points: number }[] = [
   { min: 50, points: 7 },
@@ -53,6 +95,7 @@ export interface AlbumTasteScoreItem {
 
 export interface AlbumTasteScoreInput {
   hasAllTime: boolean;
+  allTimeTier?: number | null;
   listenCount: number;
   albumType?: string | null;
   revisitMonths: number;
@@ -116,8 +159,9 @@ function pointsForTier(
 
 export function calcAlbumTasteScore(input: AlbumTasteScoreInput): AlbumTasteScore {
   const ownedCount = [input.ownsCd, input.ownsLp, input.ownsCassette].filter(Boolean).length;
+  const allTime = resolveAllTimeTasteScore(input.hasAllTime, input.allTimeTier);
   const items: AlbumTasteScoreItem[] = [
-    { key: 'allTime', label: 'All Time', points: input.hasAllTime ? TASTE_SCORE_ALL_TIME_POINTS : 0 },
+    { key: 'allTime', label: allTime.label, points: allTime.points },
     {
       key: 'listen',
       label: '청취',
