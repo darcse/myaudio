@@ -28,7 +28,7 @@ export const TASTE_SCORE_ALL_TIME_TIER_OPTIONS: readonly {
   { tier: 3, label: 'SSS', points: TASTE_SCORE_ALL_TIME_TIER_POINTS[3] },
 ];
 
-export const TASTE_SCORE_FAVORITE_POINTS = 5;
+export const TASTE_SCORE_FAVORITE_POINTS = 3;
 
 export function normalizeAlbumAllTimeTier(
   tier: number | null | undefined,
@@ -51,25 +51,27 @@ export function resolveAllTimeTasteScore(
 }
 
 export const TASTE_SCORE_LISTEN_TIERS: readonly { min: number; points: number }[] = [
-  { min: 50, points: 7 },
-  { min: 25, points: 5 },
-  { min: 10, points: 3 },
+  { min: 40, points: 10 },
+  { min: 30, points: 9 },
+  { min: 22, points: 8 },
+  { min: 16, points: 7 },
+  { min: 12, points: 6 },
+  { min: 9, points: 5 },
+  { min: 7, points: 4 },
+  { min: 5, points: 3 },
+  { min: 4, points: 2 },
   { min: 3, points: 1 },
 ];
 
 export const TASTE_SCORE_REVISIT_TIERS: readonly { min: number; points: number }[] = [
-  { min: 4, points: 2 },
+  { min: 5, points: 4 },
+  { min: 4, points: 3 },
+  { min: 3, points: 2 },
   { min: 2, points: 1 },
 ];
 
 export const TASTE_SCORE_OWNED_TIERS: readonly { min: number; points: number }[] = [
   { min: 2, points: 3 },
-  { min: 1, points: 1 },
-];
-
-export const TASTE_SCORE_ARTIST_TIERS: readonly { min: number; points: number }[] = [
-  { min: 4, points: 3 },
-  { min: 2, points: 2 },
   { min: 1, points: 1 },
 ];
 
@@ -85,7 +87,7 @@ export const TASTE_SCORE_FILTER_RANGES: readonly { label: string; min: number; m
   { label: '90~100', min: 90, max: TASTE_SCORE_MAX },
 ];
 
-export type AlbumTasteScoreItemKey = 'allTime' | 'listen' | 'revisit' | 'owned' | 'artist' | 'favorite';
+export type AlbumTasteScoreItemKey = 'allTime' | 'listen' | 'revisit' | 'owned' | 'favorite';
 
 export interface AlbumTasteScoreItem {
   key: AlbumTasteScoreItemKey;
@@ -99,7 +101,6 @@ export interface AlbumTasteScoreInput {
   listenCount: number;
   albumType?: string | null;
   revisitMonths: number;
-  artistAllTimeCount: number;
   isFavorite?: boolean;
   ownsCd?: boolean | null;
   ownsLp?: boolean | null;
@@ -173,11 +174,6 @@ export function calcAlbumTasteScore(input: AlbumTasteScoreInput): AlbumTasteScor
       points: pointsForTier(safeCount(input.revisitMonths), TASTE_SCORE_REVISIT_TIERS),
     },
     { key: 'owned', label: '소장', points: pointsForTier(ownedCount, TASTE_SCORE_OWNED_TIERS) },
-    {
-      key: 'artist',
-      label: '아티스트',
-      points: pointsForTier(safeCount(input.artistAllTimeCount), TASTE_SCORE_ARTIST_TIERS),
-    },
     { key: 'favorite', label: 'Favorite', points: input.isFavorite ? TASTE_SCORE_FAVORITE_POINTS : 0 },
   ];
   const sum = Math.min(

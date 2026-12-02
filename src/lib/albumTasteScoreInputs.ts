@@ -4,49 +4,15 @@ import {
   calcAlbumTasteScore,
   countListenMonths,
   isTasteScoreEligibleAlbumType,
-  isTasteScoreExcludedAlbumType,
 } from '@/lib/albumTasteScore';
 import { createClient } from '@/lib/supabase/client';
 import { fetchAllRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
-
-interface ArtistAlbumRow {
-  id: number;
-  year?: string[] | null;
-  album_type?: string | null;
-}
 
 export function isTasteScoreExcludedAlbum(album: {
   album_type: string | null | undefined;
   genre1: string | null | undefined;
 }): boolean {
   return !isTasteScoreEligibleAlbumType(album.album_type) || isClassicGenre(album.genre1);
-}
-
-export function countArtistAllTimeAlbums(
-  selfId: number,
-  rows: readonly ArtistAlbumRow[],
-): number {
-  return rows.filter(
-    (row) =>
-      row.id !== selfId &&
-      !isTasteScoreExcludedAlbumType(row.album_type) &&
-      albumHasAllTimeYear(row.year),
-  ).length;
-}
-
-export async function fetchArtistAllTimeCount(album: {
-  id: number;
-  artist: string | null;
-}): Promise<number | null> {
-  const artist = album.artist?.trim();
-  if (!artist) return 0;
-  const { data, error } = await createClient()
-    .from('album')
-    .select('id, year, album_type')
-    .eq('artist', album.artist as string)
-    .neq('id', album.id);
-  if (error) return null;
-  return countArtistAllTimeAlbums(album.id, (data ?? []) as ArtistAlbumRow[]);
 }
 
 export async function fetchArtistFavorite(artist: string | null): Promise<boolean | null> {
@@ -111,13 +77,6 @@ export function buildAlbumTasteScoreTotals(
   library: readonly Album[],
   inputs: TasteScoreBatchInputs,
 ): Map<number, number> {
-  const albumsByArtist = new Map<string, Album[]>();
-  for (const album of library) {
-    if (!album.artist?.trim()) continue;
-    const group = albumsByArtist.get(album.artist);
-    if (group) group.push(album);
-    else albumsByArtist.set(album.artist, [album]);
-  }
   const totals = new Map<number, number>();
   for (const album of library) {
     if (isTasteScoreExcludedAlbum(album)) continue;
@@ -129,9 +88,6 @@ export function buildAlbumTasteScoreTotals(
       listenCount: listenDates.length,
       albumType: album.album_type,
       revisitMonths: countListenMonths(listenDates),
-      artistAllTimeCount: artist
-        ? countArtistAllTimeAlbums(album.id, albumsByArtist.get(album.artist as string) ?? [])
-        : 0,
       isFavorite: !!artist && inputs.favoriteArtists.has(artist),
       ownsCd: album.owns_cd,
       ownsLp: album.owns_lp,

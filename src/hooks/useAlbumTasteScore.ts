@@ -7,7 +7,6 @@ import { calcAlbumTasteScore, type AlbumTasteScore } from '@/lib/albumTasteScore
 import {
   buildAlbumTasteScoreTotals,
   fetchAlbumListenStats,
-  fetchArtistAllTimeCount,
   fetchArtistFavorite,
   fetchTasteScoreBatchInputs,
   isTasteScoreExcludedAlbum,
@@ -39,7 +38,6 @@ interface UseAlbumTasteScoreOptions {
 
 interface FetchedInputs {
   key: string;
-  artistCount: number;
   isFavorite: boolean;
   listenStats: AlbumListenStats | null;
 }
@@ -61,14 +59,13 @@ export function useAlbumTasteScore(
     let cancelled = false;
     void (async () => {
       try {
-        const [artistCount, isFavorite, ownListenStats] = await Promise.all([
-          fetchArtistAllTimeCount({ id: albumId, artist }),
+        const [isFavorite, ownListenStats] = await Promise.all([
           fetchArtistFavorite(artist),
           fetchListen ? fetchAlbumListenStats(albumId) : Promise.resolve(null),
         ]);
-        if (cancelled || artistCount == null || isFavorite == null) return;
+        if (cancelled || isFavorite == null) return;
         if (fetchListen && !ownListenStats) return;
-        setFetched({ key, artistCount, isFavorite, listenStats: ownListenStats });
+        setFetched({ key, isFavorite, listenStats: ownListenStats });
       } catch {}
     })();
     return () => {
@@ -84,7 +81,6 @@ export function useAlbumTasteScore(
     listenCount: listen.count,
     albumType: album.album_type,
     revisitMonths: listen.months,
-    artistAllTimeCount: fetched.artistCount,
     isFavorite: fetched.isFavorite,
     ownsCd: album.owns_cd,
     ownsLp: album.owns_lp,
