@@ -611,11 +611,11 @@ export function AlbumForm({
           </div>
           <div>
             <label className="block text-sm font-semibold mb-1 opacity-90">All time</label>
-            <div className="flex flex-col gap-2">
-              <label
-                className="inline-flex h-[42px] w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-sm"
-                style={{ border: '1px solid var(--border)', background: 'var(--badge-bg)' }}
-              >
+            <div
+              className="flex h-[42px] w-full min-w-0 items-center gap-2 overflow-hidden rounded-xl px-3 text-sm"
+              style={{ border: '1px solid var(--border)', background: 'var(--badge-bg)' }}
+            >
+              <label className="inline-flex min-w-0 shrink cursor-pointer items-center gap-2">
                 <input
                   type="checkbox"
                   className="rounded border shrink-0"
@@ -629,27 +629,39 @@ export function AlbumForm({
                     });
                   }}
                 />
-                <span>All Time</span>
+                <span className="truncate">All Time</span>
               </label>
-              {isAllTime ? (
-                <select
-                  className={inputBaseClass}
-                  value={allTimeTier ?? 1}
-                  onChange={(e) => {
-                    setFormData({
-                      ...formData,
-                      all_time_tier: normalizeAlbumAllTimeTier(Number(e.target.value)),
-                    });
-                  }}
-                  aria-label="All Time 등급"
-                >
-                  {TASTE_SCORE_ALL_TIME_TIER_OPTIONS.map((option) => (
-                    <option key={option.tier} value={option.tier}>
-                      {option.label} +{option.points}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
+              <div
+                className={`ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 ${isAllTime ? '' : 'opacity-40'}`}
+                role="radiogroup"
+                aria-label="All Time 등급"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {TASTE_SCORE_ALL_TIME_TIER_OPTIONS.map((option) => (
+                  <label
+                    key={option.tier}
+                    className={`inline-flex items-center gap-1 ${isAllTime ? 'cursor-pointer' : 'cursor-not-allowed'}`}
+                    title={`${option.label} +${option.points}`}
+                  >
+                    <input
+                      type="radio"
+                      name="all_time_tier"
+                      className="shrink-0"
+                      style={{ accentColor: 'var(--link)' }}
+                      value={option.tier}
+                      checked={isAllTime && allTimeTier === option.tier}
+                      disabled={!isAllTime}
+                      onChange={() => {
+                        setFormData({
+                          ...formData,
+                          all_time_tier: normalizeAlbumAllTimeTier(option.tier),
+                        });
+                      }}
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
           <div className="col-span-2">

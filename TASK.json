@@ -1,36 +1,27 @@
 {
-  "id": "T-153",
+  "id": "T-154",
   "feature_id": "ALBUM-061",
-  "goal": "앨범에 All Time 등급(S·SS·SSS)을 도입하고, 등급별로 취향 점수의 All Time 가점을 S +10 / SS +15 / SSS +20으로 부여한다. 폼에서 All Time을 체크하면 등급 선택이 활성화되고 기본은 S다.",
-  "context": "DB는 플래너가 이미 변경했다: album.all_time_tier smallint, NULL 허용, CHECK 1~3(1=S, 2=SS, 3=SSS). 실행한 SQL은 docs/sql/261202_T-153.sql. All Time 여부는 지금처럼 album.year에 'All Time'이 들어 있는지(albumHasAllTimeYear)로 판정하며 이 판정은 바꾸지 않는다. 현재 점수 계산: src/lib/albumTasteScore.ts의 TASTE_SCORE_ALL_TIME_POINTS(20)와 calcAlbumTasteScore 입력의 hasAllTime(boolean). 호출처는 src/hooks/useAlbumTasteScore.ts(약 74행)와 src/lib/albumTasteScoreInputs.ts(약 127행, 라이브러리 일괄 계산). 폼은 src/app/albums/_components/AlbumForm.tsx(All Time 체크박스 약 621행, isAllTime 약 421행), 저장은 src/app/albums/actions.ts(year 정규화 약 42행)이고 타입은 src/app/albums/types.ts다. 대부분의 album 조회는 select('*')이지만 컬럼을 나열하는 select가 있으면 all_time_tier를 포함해야 한다.\n\n(A) 점수 계산: 등급 값 1·2·3을 가점 10·15·20으로 매핑하는 상수를 albumTasteScore.ts에 둔다(기존 TASTE_SCORE_ALL_TIME_POINTS 20은 대체하되 SSS가 20이라 최대 규칙 점수 40·만점 100이 유지되어야 한다). All Time이 아니면 0점, All Time인데 등급이 NULL·범위 밖이면 S(1, +10)로 취급한다. calcAlbumTasteScore 입력과 호출처 두 곳을 등급을 받도록 바꾼다. 점수 내역(breakdown)의 All Time 항목 라벨에 등급이 보이게 한다(예: 'All Time S'). 앨범 모달 점수 영역과 오늘의 앨범 점수 영역 모두 같은 내역을 쓰는지 확인하고 일관되게 한다. 목록 배지·All Time 필터·랜덤 추천·아티스트 호감 집계(같은 아티스트의 All Time 앨범 수)는 바꾸지 않는다.\n\n(B) 폼: All Time 체크박스 옆(또는 아래)에 S·SS·SSS 선택을 둔다. All Time이 체크되어 있을 때만 활성화하고, 새로 체크하는 순간 기본값은 S다. 기존 앨범을 열면 저장된 등급을 보여주고, 등급이 NULL인 기존 All Time 앨범은 S로 표시한다. 선택지에 가점을 함께 표기한다(S +10 · SS +15 · SSS +20).\n\n(C) 저장: All Time이 체크되어 있으면 선택한 등급을 all_time_tier(1·2·3)로 저장하고, 해제되어 있으면 NULL로 저장한다. 저장 후 앨범 모달·목록의 stale state가 생기지 않게 기존 저장 흐름을 따른다.",
+  "goal": "앨범 폼의 All Time 등급 선택을 셀렉트에서 라디오 버튼으로 바꾼다. 행이 늘어나지 않고 클릭 한 번으로 등급을 고를 수 있게, All Time 체크박스와 같은 줄(같은 박스 안, 체크박스 오른쪽)에 S·SS·SSS 라디오를 둔다.",
+  "context": "src/app/albums/_components/AlbumForm.tsx 약 612~652행에 'All time' 라벨 아래 체크박스 박스(h-[42px], border·badge-bg 스타일)가 있고, 그 아래에 isAllTime일 때만 렌더되는 등급 <select>가 별도 행으로 있다. 이 select 행을 없애고 같은 박스 안으로 라디오를 옮긴다. 등급 값과 변환 로직(normalizeAlbumAllTimeTier, TASTE_SCORE_ALL_TIME_TIER_OPTIONS, formData.all_time_tier, 체크 시 기본 1·해제 시 null)은 그대로 쓴다. 저장·점수 계산 코드는 바꾸지 않는다.\n\n요구 사항: (1) 체크박스 박스는 현재 스타일을 유지하되 내부를 '체크박스+All Time 문구 | S SS SSS 라디오 3개'로 한 줄 배치한다(오른쪽에 라디오, 줄바꿈 없이 좁은 폭에서도 박스 밖으로 넘치지 않게 한다). (2) 라디오 라벨은 S, SS, SSS만 보이게 하고 가점은 각 라디오의 title 속성에 'S +10' 형태로 둔다. (3) All Time이 체크되지 않았을 때는 라디오를 숨기지 말고 흐리게(opacity) disabled로 보여 레이아웃이 흔들리지 않게 한다. 체크하면 활성화되고 기본 선택은 S다. 해제하면 선택은 해제 상태(null)로 돌아간다. (4) 같은 name 그룹의 input type=radio를 쓰고 키보드로 접근 가능해야 한다(접근성 라벨 'All Time 등급'). (5) 라디오 클릭이 체크박스 label의 토글로 번지지 않게 체크박스 label과 라디오 영역을 분리한다(라디오 영역은 label 바깥 또는 클릭 전파 방지). accentColor 등 기존 폼 스타일 토큰(var(--link) 등)을 따른다.",
   "scope": {
     "in": [
-      "src/lib/albumTasteScore.ts",
-      "src/hooks/useAlbumTasteScore.ts",
-      "src/lib/albumTasteScoreInputs.ts",
-      "src/app/albums/_components/AlbumForm.tsx",
-      "src/app/albums/actions.ts",
-      "src/app/albums/types.ts",
-      "점수 내역을 표시하는 컴포넌트(AlbumTasteScoreSection 등)는 등급 라벨 표시에 필요한 최소 수정만 허용"
+      "src/app/albums/_components/AlbumForm.tsx (All Time 체크박스·등급 선택 블록만)"
     ],
     "out": [
-      "DB 스키마·SQL 실행 금지(이미 반영됨), 추가 컬럼 필요 시 result에 보고",
-      "목록 배지(albumBoardShared), All Time 필터·태그, 랜덤 추천, 아티스트 호감 집계(countArtistAllTimeAlbums) 변경 금지",
-      "album.year 저장 형식 변경 금지('All Time' 문자열 그대로)",
+      "점수 계산·저장 로직(albumTasteScore.ts, actions.ts, utils.ts, types.ts) 변경 금지",
+      "다른 입력 블록·레이아웃 변경 금지",
       "README.md, CONVENTIONS.md, feature_list, docs 수정 금지(플래너가 한다)",
       "npm run dev·npm run build 금지, 서버 종료 금지, git 쓰기 금지, passes 변경 금지"
     ]
   },
   "done": [
-    "All Time 체크 시 S·SS·SSS 선택이 활성화되고 기본은 S이며, 체크 해제 시 비활성(또는 숨김)이다",
-    "S·SS·SSS 앨범의 All Time 가점이 각각 10·15·20이고 모달·오늘의 앨범·일괄 계산(점수 필터·Hall of Fame)의 점수가 같은 함수·같은 입력으로 일치한다",
-    "저장 시 All Time이면 all_time_tier 1~3, 아니면 NULL이 저장되고 다시 열면 등급이 유지된다",
-    "등급이 NULL인 기존 All Time 앨범은 S(+10)로 계산·표시된다",
-    "규칙 점수 합계 상한 40, 만점 100이 유지된다(SSS + 모든 가점 = 100)",
-    "점수 내역에 All Time 등급이 라벨로 보인다",
-    "범위 밖(목록 배지, All Time 필터, 랜덤 추천, 아티스트 호감 집계)은 변경되지 않는다",
+    "등급 select 행이 없어지고 All Time 체크박스와 같은 박스·같은 줄에 S·SS·SSS 라디오가 보인다(폼 높이가 이전보다 한 행 줄어든다)",
+    "All Time 체크 시 라디오가 활성화되고 S가 기본 선택이며 한 번의 클릭으로 SS·SSS를 고를 수 있다",
+    "All Time 해제 시 라디오는 흐리게 disabled로 남고 선택이 비워지며 저장하면 all_time_tier가 NULL이다",
+    "저장된 앨범을 열면 저장된 등급이 선택되어 있고(NULL인 기존 All Time 앨범은 S), 라디오를 눌러도 체크박스가 토글되지 않는다",
+    "좁은 폭(모바일 390px)에서도 박스 안에서 줄바꿈·넘침이 없다",
     "npx tsc --noEmit, npm run lint, npm run build:check 통과"
   ],
   "status": "done",
-  "result": "변경 요약: All Time 등급(S/SS/SSS=1/2/3) 가점 10/15/20을 albumTasteScore에 두고 calcAlbumTasteScore·useAlbumTasteScore·buildAlbumTasteScoreTotals가 all_time_tier를 쓰도록 연결. AlbumForm에 등급 select(체크 시 기본 S, 해제 시 숨김), mapAlbumData가 All Time이면 등급·아니면 NULL 저장. albumToFormData가 all_time_tier를 폼에 넣고 AlbumFormData.all_time_tier는 optional(초기값 객체 미수정). AlbumTasteScoreSection은 item.label을 그대로 써서 추가 수정 없음.\n\n수정 파일(핵심 라인):\n- src/lib/albumTasteScore.ts:13-56,104,168 — 등급 상수·normalize/resolve·입력 allTimeTier·라벨 'All Time S'\n- src/hooks/useAlbumTasteScore.ts:17-25,83 — Pick에 all_time_tier, calc 전달\n- src/lib/albumTasteScoreInputs.ts:128 — 일괄 계산 allTimeTier\n- src/app/albums/types.ts:31,73 — Album·AlbumFormData all_time_tier?\n- src/app/albums/utils.ts:353 — albumToFormData 로드(코디네이터 허용)\n- src/app/albums/actions.ts:50-55 — 저장 시 all_time_tier\n- src/app/albums/_components/AlbumForm.tsx:426,612-652 — 체크+등급 select\n\ndone 충족: 폼 등급 UI·가점 10/15/20·동일 함수 경로·NULL→S·상한 40/100·내역 라벨(모달)·범위 밖 미변경·검증 통과.\n\n건너뜀: initialFormData/emptyFormData 미수정(optional로 타입 오류 없음). AlbumTasteScoreSection 미수정(라벨은 calc에서 생성). feature_list/CONVENTIONS/목록 배지·필터·추천·호감 집계 미변경.\n\n검증: npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과.\ngit diff --stat(구현 관련): albumTasteScore.ts +54, AlbumForm.tsx +63/-부분, useAlbumTasteScore +11, actions +9, types +2, utils +1, albumTasteScoreInputs +1 (TASK.json·기존 feature_list 변경분은 작업 전/상태 갱신).\n\n제안: CONVENTIONS.md 취향 점수 절의 All Time +20을 등급별 10/15/20으로 플래너가 갱신. 오늘의 앨범은 총점만 표시(내역 없음, 기존) — 모달과 점수는 동일 훅. 명시 select 경로에 all_time_tier가 없으면 undefined→S 폴백.\n\n남은 리스크: 기존 All Time NULL 앨범은 저장 전까지 DB NULL 유지(표시·점수는 S). JW 브라우저 확인 필요.\n\n검토 수정: page.tsx 오늘의 앨범 select·TodayAlbum Pick에 all_time_tier 추가(page.tsx:114, DashboardTodayAlbum.tsx:22). 점수 계산용 다른 컬럼 나열 select는 없음(albumTasteScoreInputs의 id,year,album_type은 아티스트 호감 집계용이라 미변경). 미사용 상수 TASTE_SCORE_ALL_TIME_TIER_S/SS/SSS·TASTE_SCORE_ALL_TIME_POINTS 삭제. tsc·lint·build:check 재통과."
+  "result": "변경 요약: AlbumForm All Time 블록에서 별도 행 select를 제거하고, 체크박스 박스(h-[42px]) 안에 체크박스+문구 | S/SS/SSS 라디오를 한 줄로 배치. 미체크 시 라디오는 opacity-40 + disabled로 레이아웃 유지, 체크 시 기본 S(1)·해제 시 null. 라디오는 label 분리·stopPropagation, title에 'S +10' 형태, radiogroup aria-label 'All Time 등급'. 등급/변환 로직(normalizeAlbumAllTimeTier, TASTE_SCORE_ALL_TIME_TIER_OPTIONS, formData) 유지.\n\n수정 파일: src/app/albums/_components/AlbumForm.tsx 612~666행(All Time 블록만)\n\n건너뛴 항목: 없음. 브라우저·390px 실화면은 JW 확인 대상(워커가 화면을 보지 못함).\n\ndone 충족:\n- select 행 제거·같은 박스 한 줄 라디오: 충족(코드)\n- 체크 시 활성·기본 S·클릭으로 SS/SSS: 충족(코드)\n- 해제 시 disabled·선택 비움·null: 충족(코드)\n- 저장값 복원·라디오가 체크박스 토글 안 함: 충족(코드, 화면 미확인)\n- 390px 줄바꿈·넘침 없음: 레이아웃 클래스 적용, 실기기 미확인\n- tsc/lint/build:check: 충족\n\n검증: npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과\n\ngit diff --stat: AlbumForm.tsx | 62 +++++--- / TASK.json status·result만 갱신. 합계 2 files, ~50 insertions, ~47 deletions (AlbumForm만 기능 변경)\n\n남은 리스크: 좁은 폭에서 라디오·문구 실측은 JW 브라우저 확인 필요. git 커밋·푸시는 플래너 담당(워커 금지)."
 }
