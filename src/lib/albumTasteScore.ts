@@ -38,7 +38,7 @@ export const TASTE_SCORE_EXCLUDED_ALBUM_TYPES: readonly string[] = [
   '베스트/스페셜',
 ];
 
-export const TASTE_SCORE_ELIGIBLE_ALBUM_TYPES: readonly string[] = ['Album', 'EP', 'Single'];
+export const TASTE_SCORE_ELIGIBLE_ALBUM_TYPES: readonly string[] = ['Album', 'EP', 'Single', '리메이크'];
 
 export const TASTE_SCORE_SHORT_FORMAT_ALBUM_TYPES: readonly string[] = ['EP', 'Single'];
 
