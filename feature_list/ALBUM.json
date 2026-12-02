@@ -985,6 +985,6 @@
           "엣지 케이스: All Time을 해제하고 저장하면 등급이 비워지고 All Time 가점이 사라진다",
           "엣지 케이스: 등급 변경 후 All Time 태그·연도 필터·랜덤 추천 결과가 이전과 같다"
         ],
-        "passes": false
+        "passes": true
       }
     ]
