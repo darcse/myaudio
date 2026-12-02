@@ -166,7 +166,7 @@ TASK.json의 done에 따른다. 로직이나 구조를 건드리는 작업은 �
 
 ## 회고 (플래너)
 
-- 등급: CONVENTIONS.md에 `회고 등급: light | standard` 한 줄로 선언한다. 없으면 light다. light는 `git log`와 `docs/tasks/`만 쓰고 추가 의무가 없다.
+- 등급: CONVENTIONS.md에 `회고 등급: light | standard` 한 줄로 선언한다. 없으면 light다. 하네스 예외로 커밋 형식을 `type(T-NNN 또는 범위): 요약`으로 쓰는 프로젝트는 `커밋 형식: scoped` 한 줄을 함께 선언한다(훅이 그 형식으로 검사한다). light는 `git log`와 `docs/tasks/`만 쓰고 추가 의무가 없다.
 - standard 기록: TASK `reason` 필수·`origin` 권장, 커밋 설명 앞에 task ID(`T-123`, `BUG-001` 등. chore·docs 제외), BUG `cause`, 결정은 `docs/decisions.tsv`. 새 작업부터 적용하고 소급하지 않는다. 기존 `*-progress.txt`는 보관만 하고 새로 쓰지 않는다.
 - 검사: sync.sh가 설치하는 `commit-msg` 훅이 커밋 시 위 항목을 점검한다. TASK 필드는 커밋 제목에 TASK.json의 id가 있을 때만 본다. 기본은 경고만 하고 커밋 메시지에 `Harness-Warning:` 트레일러를 남긴다(`HARNESS_HOOK_MODE=block`이면 차단). 플래너는 커밋 후 `git log -1`로 트레일러를 확인하고 다음 작업에서 보정한다. `--no-verify`로 우회하지 않는다.
 - 시점: 프로젝트 종료, 큰 마일스톤 후, 같은 대상이 3회 이상 반복 수정되거나 같은 `cause`의 BUG가 2건 이상일 때.
