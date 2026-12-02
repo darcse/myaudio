@@ -1,7 +1,19 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  LabelList,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { useAuthState } from '@/hooks/useAuthState';
 import {
   buildAlbumTasteScoreTotals,
@@ -36,6 +48,9 @@ const UNSET_LABEL = '미입력';
 const OTHER_LABEL = '기타';
 const COUNTRY_TOP_LIMIT = 10;
 const SCORE_BUCKETS = ['60~69', '70~79', '80~89', '90~100'] as const;
+const SCORE_SLICE_MIX = [30, 50, 75, 100] as const;
+const OWNED_LABEL = '소장 있음';
+const NONE_OWNED_LABEL = '소장 없음';
 
 function isPlaylistAlbum(album: LibraryAlbum): boolean {
   return album.album_type === '플레이리스트' || (album.genre1 ?? '').trim() === 'Playlist';
@@ -63,6 +78,10 @@ function scoreBucketLabel(total: number): (typeof SCORE_BUCKETS)[number] {
   return '60~69';
 }
 
+function accentMix(percent: number): string {
+  return `color-mix(in srgb, var(--accent) ${percent}%, transparent)`;
+}
+
 function StatCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section
@@ -80,12 +99,98 @@ function StatCard({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function CountList({ rows, total }: { rows: CountRow[]; total: number }) {
+function HorizontalBarChart({ rows, total }: { rows: CountRow[]; total: number }) {
+  const height = Math.max(120, rows.length * 28 + 24);
   return (
-    <ul className="space-y-1 text-xs">
-      {rows.map((row) => (
-        <li key={row.label} className="flex items-center justify-between gap-3">
-          <span className="min-w-0 truncate">{row.label}</span>
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 88, bottom: 4, left: 0 }}>
+        <CartesianGrid stroke="var(--border)" horizontal={false} />
+        <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--foreground)' }} />
+        <YAxis
+          type="category"
+          dataKey="label"
+          width={108}
+          interval={0}
+          tick={{ fontSize: 11, fill: 'var(--foreground)' }}
+        />
+        <Tooltip
+          cursor={{ fill: 'var(--badge-bg)' }}
+          contentStyle={{ background: 'var(--card-bg)', border: '1px solid var(--border)', fontSize: 12 }}
+          formatter={(value) => {
+            const count = typeof value === 'number' ? value : Number(value) || 0;
+            return [`${count.toLocaleString()}장 · ${formatPercent(count, total)}`, '앨범 수'];
+          }}
+        />
+        <Bar dataKey="count" fill="var(--accent)" radius={[0, 4, 4, 0]}>
+          <LabelList
+            dataKey="count"
+            position="right"
+            style={{ fontSize: 10, fill: 'var(--foreground)' }}
+            formatter={(value) => {
+              const count = typeof value === 'number' ? value : Number(value) || 0;
+              return `${count.toLocaleString()}장 · ${formatPercent(count, total)}`;
+            }}
+          />
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+function VerticalBarChart({ rows, total }: { rows: CountRow[]; total: number }) {
+  const compact = rows.length >= 8;
+  return (
+    <ResponsiveContainer width="100%" height={240}>
+      <BarChart data={rows} margin={{ top: 28, right: 8, bottom: 4, left: 0 }}>
+        <CartesianGrid stroke="var(--border)" vertical={false} />
+        <XAxis dataKey="label" interval={0} tick={{ fontSize: 10, fill: 'var(--foreground)' }} />
+        <YAxis allowDecimals={false} width={36} tick={{ fontSize: 10, fill: 'var(--foreground)' }} />
+        <Tooltip
+          cursor={{ fill: 'var(--badge-bg)' }}
+          contentStyle={{ background: 'var(--card-bg)', border: '1px solid var(--border)', fontSize: 12 }}
+          formatter={(value) => {
+            const count = typeof value === 'number' ? value : Number(value) || 0;
+            return [`${count.toLocaleString()}장 · ${formatPercent(count, total)}`, '앨범 수'];
+          }}
+        />
+        <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+          {rows.map((row) => (
+            <Cell key={row.label} fill={row.label === UNSET_LABEL ? 'var(--border)' : 'var(--accent)'} />
+          ))}
+          <LabelList
+            dataKey="count"
+            position="top"
+            style={{ fontSize: compact ? 9 : 10, fill: 'var(--foreground)' }}
+            formatter={(value) => {
+              const count = typeof value === 'number' ? value : Number(value) || 0;
+              if (compact) return `${count.toLocaleString()}`;
+              return `${count.toLocaleString()}장 · ${formatPercent(count, total)}`;
+            }}
+          />
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+function DonutLegend({
+  rows,
+  total,
+  colors,
+}: {
+  rows: CountRow[];
+  total: number;
+  colors: string[];
+}) {
+  return (
+    <ul className="space-y-1.5 text-xs">
+      {rows.map((row, index) => (
+        <li key={row.label} className="flex items-center gap-2">
+          <span
+            className="size-2.5 shrink-0 rounded-sm"
+            style={{ background: colors[index] ?? 'var(--accent)' }}
+          />
+          <span className="min-w-0 flex-1 truncate">{row.label}</span>
           <span className="shrink-0 tabular-nums opacity-70">
             {row.count.toLocaleString()}장 · {formatPercent(row.count, total)}
           </span>
@@ -95,50 +200,110 @@ function CountList({ rows, total }: { rows: CountRow[]; total: number }) {
   );
 }
 
-function HorizontalBarChart({ rows }: { rows: CountRow[] }) {
-  const height = Math.max(120, rows.length * 28 + 24);
+function ScoreDonutChart({ rows, scoredCount }: { rows: CountRow[]; scoredCount: number }) {
+  const colors = SCORE_SLICE_MIX.map((percent) => accentMix(percent));
+  const slices = rows
+    .map((row, index) => ({ ...row, fill: colors[index] ?? accentMix(100) }))
+    .filter((row) => row.count > 0);
+
   return (
-    <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 0 }}>
-        <CartesianGrid stroke="var(--border)" horizontal={false} />
-        <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--foreground)' }} />
-        <YAxis
-          type="category"
-          dataKey="label"
-          width={84}
-          interval={0}
-          tick={{ fontSize: 11, fill: 'var(--foreground)' }}
-        />
-        <Tooltip
-          cursor={{ fill: 'var(--badge-bg)' }}
-          contentStyle={{ background: 'var(--card-bg)', border: '1px solid var(--border)', fontSize: 12 }}
-          formatter={(value) => [`${value}장`, '앨범 수']}
-        />
-        <Bar dataKey="count" fill="var(--accent)" radius={[0, 4, 4, 0]} />
-      </BarChart>
-    </ResponsiveContainer>
+    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+      <div className="relative mx-auto h-44 w-44 shrink-0 sm:mx-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={slices}
+              dataKey="count"
+              nameKey="label"
+              cx="50%"
+              cy="50%"
+              innerRadius={52}
+              outerRadius={72}
+              paddingAngle={slices.length > 1 ? 2 : 0}
+              stroke="none"
+            >
+              {slices.map((slice) => (
+                <Cell key={slice.label} fill={slice.fill} />
+              ))}
+            </Pie>
+            <Tooltip
+              contentStyle={{ background: 'var(--card-bg)', border: '1px solid var(--border)', fontSize: 12 }}
+              formatter={(value, name) => {
+                const count = typeof value === 'number' ? value : Number(value) || 0;
+                return [`${count.toLocaleString()}장 · ${formatPercent(count, scoredCount)}`, String(name)];
+              }}
+            />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          <p className="text-[10px] opacity-70">채점 대상</p>
+          <p className="text-sm font-semibold tabular-nums">{scoredCount.toLocaleString()}장</p>
+        </div>
+      </div>
+      <div className="min-w-0 flex-1">
+        <DonutLegend rows={rows} total={scoredCount} colors={colors} />
+      </div>
+    </div>
   );
 }
 
-function VerticalBarChart({ rows }: { rows: CountRow[] }) {
+function PhysicalDonutChart({
+  ownedCount,
+  noneCount,
+  total,
+}: {
+  ownedCount: number;
+  noneCount: number;
+  total: number;
+}) {
+  const rows: CountRow[] = [
+    { label: OWNED_LABEL, count: ownedCount },
+    { label: NONE_OWNED_LABEL, count: noneCount },
+  ];
+  const colors = [accentMix(100), 'var(--border)'];
+  const slices = rows
+    .map((row, index) => ({ ...row, fill: colors[index] }))
+    .filter((row) => row.count > 0);
+  const ownedPercent = formatPercent(ownedCount, total);
+
   return (
-    <ResponsiveContainer width="100%" height={240}>
-      <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
-        <CartesianGrid stroke="var(--border)" vertical={false} />
-        <XAxis dataKey="label" interval={0} tick={{ fontSize: 10, fill: 'var(--foreground)' }} />
-        <YAxis allowDecimals={false} width={36} tick={{ fontSize: 10, fill: 'var(--foreground)' }} />
-        <Tooltip
-          cursor={{ fill: 'var(--badge-bg)' }}
-          contentStyle={{ background: 'var(--card-bg)', border: '1px solid var(--border)', fontSize: 12 }}
-          formatter={(value) => [`${value}장`, '앨범 수']}
-        />
-        <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-          {rows.map((row) => (
-            <Cell key={row.label} fill={row.label === UNSET_LABEL ? 'var(--border)' : 'var(--accent)'} />
-          ))}
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
+    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+      <div className="relative mx-auto h-44 w-44 shrink-0 sm:mx-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={slices}
+              dataKey="count"
+              nameKey="label"
+              cx="50%"
+              cy="50%"
+              innerRadius={52}
+              outerRadius={72}
+              paddingAngle={slices.length > 1 ? 2 : 0}
+              stroke="none"
+            >
+              {slices.map((slice) => (
+                <Cell key={slice.label} fill={slice.fill} />
+              ))}
+            </Pie>
+            <Tooltip
+              contentStyle={{ background: 'var(--card-bg)', border: '1px solid var(--border)', fontSize: 12 }}
+              formatter={(value, name) => {
+                const count = typeof value === 'number' ? value : Number(value) || 0;
+                return [`${count.toLocaleString()}장 · ${formatPercent(count, total)}`, String(name)];
+              }}
+            />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          <p className="text-[10px] opacity-70">{OWNED_LABEL}</p>
+          <p className="text-sm font-semibold tabular-nums">{ownedPercent}</p>
+        </div>
+      </div>
+      <div className="min-w-0 flex-1">
+        <DonutLegend rows={rows} total={total} colors={colors} />
+      </div>
+    </div>
   );
 }
 
@@ -266,8 +431,10 @@ export function LibraryStatsContent() {
       { label: 'CD', count: cd },
       { label: 'LP', count: lp },
       { label: '카세트', count: cassette },
-      { label: '소장 없음', count: none },
+      { label: NONE_OWNED_LABEL, count: none },
     ];
+    const mediaRows = physicalRows.filter((row) => row.label !== NONE_OWNED_LABEL);
+    const ownedCount = total - none;
 
     let scoreRows: CountRow[] | null = null;
     let scoredCount = 0;
@@ -283,7 +450,17 @@ export function LibraryStatsContent() {
       scoreRows = SCORE_BUCKETS.map((label) => ({ label, count: bucketMap.get(label) ?? 0 }));
     }
 
-    return { total, genreRows, countryRows, decadeRows, physicalRows, scoreRows, scoredCount };
+    return {
+      total,
+      genreRows,
+      countryRows,
+      decadeRows,
+      mediaRows,
+      ownedCount,
+      noneCount: none,
+      scoreRows,
+      scoredCount,
+    };
   }, [albums, scoreTotals, isAuthenticated]);
 
   if (isLoading) {
@@ -314,46 +491,46 @@ export function LibraryStatsContent() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <StatCard title="장르1별">
-          <HorizontalBarChart rows={stats.genreRows} />
-          <CountList rows={stats.genreRows} total={stats.total} />
+          <HorizontalBarChart rows={stats.genreRows} total={stats.total} />
         </StatCard>
 
         <StatCard title="국가별">
-          <HorizontalBarChart rows={stats.countryRows} />
-          <CountList rows={stats.countryRows} total={stats.total} />
+          <HorizontalBarChart rows={stats.countryRows} total={stats.total} />
         </StatCard>
 
         <StatCard title="연대별">
-          <VerticalBarChart rows={stats.decadeRows} />
-          <CountList rows={stats.decadeRows} total={stats.total} />
+          <VerticalBarChart rows={stats.decadeRows} total={stats.total} />
         </StatCard>
 
         <StatCard title="실물 소장 현황">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {stats.physicalRows.map((row) => (
-              <div
-                key={row.label}
-                className="rounded-lg border px-3 py-2"
-                style={{ borderColor: 'var(--border)', background: 'var(--badge-bg)' }}
-              >
-                <p className="text-xs opacity-70">{row.label}</p>
-                <p className="text-lg font-semibold tabular-nums">{row.count.toLocaleString()}</p>
-                <p className="text-xs tabular-nums opacity-70">{formatPercent(row.count, stats.total)}</p>
-              </div>
-            ))}
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+            <div className="min-w-0 flex-1">
+              <PhysicalDonutChart
+                ownedCount={stats.ownedCount}
+                noneCount={stats.noneCount}
+                total={stats.total}
+              />
+            </div>
+            <div className="grid min-w-0 flex-1 grid-cols-3 gap-3">
+              {stats.mediaRows.map((row) => (
+                <div
+                  key={row.label}
+                  className="rounded-lg border px-3 py-2"
+                  style={{ borderColor: 'var(--border)', background: 'var(--badge-bg)' }}
+                >
+                  <p className="text-xs opacity-70">{row.label}</p>
+                  <p className="text-lg font-semibold tabular-nums">{row.count.toLocaleString()}</p>
+                  <p className="text-xs tabular-nums opacity-70">{formatPercent(row.count, stats.total)}</p>
+                </div>
+              ))}
+            </div>
           </div>
           <p className="text-xs opacity-60">복수 보유 앨범은 CD·LP·카세트 각 항목에 중복 집계됩니다.</p>
         </StatCard>
 
         <StatCard title="취향 점수 분포">
           {isAuthenticated === true && stats.scoreRows ? (
-            <>
-              <p className="text-xs opacity-70">
-                채점 대상 <span className="font-semibold tabular-nums">{stats.scoredCount.toLocaleString()}</span>장
-              </p>
-              <VerticalBarChart rows={stats.scoreRows} />
-              <CountList rows={stats.scoreRows} total={stats.scoredCount} />
-            </>
+            <ScoreDonutChart rows={stats.scoreRows} scoredCount={stats.scoredCount} />
           ) : (
             <p className="py-8 text-center text-sm opacity-70">
               {isAuthenticated === false
