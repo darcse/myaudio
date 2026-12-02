@@ -1,0 +1,31 @@
+{
+  "id": "T-155",
+  "feature_id": "ALBUM-062",
+  "goal": "취향 점수 규칙을 개편한다. 아티스트 호감 항목을 삭제하고, Favorite 가점을 +5에서 +3으로 줄이고, 청취 횟수(최대 +10)와 재방문(최대 +4) 구간을 아래 표대로 바꾼다. 규칙 점수 합 40(20+10+4+3+3)과 만점 100은 유지한다.",
+  "context": "코드 위치: src/lib/albumTasteScore.ts(상수·순수 계산), src/lib/albumTasteScoreInputs.ts(입력 조달·일괄 계산), src/hooks/useAlbumTasteScore.ts(훅). 호감 관련 코드(TASTE_SCORE_ARTIST_TIERS, 'artist' 항목 키, AlbumTasteScoreInput.artistAllTimeCount, countArtistAllTimeAlbums, fetchArtistAllTimeCount, ArtistAlbumRow, 훅의 artistCount 조달·FetchedInputs.artistCount, buildAlbumTasteScoreTotals의 albumsByArtist 그룹화)를 모두 제거한다. 제거로 미사용이 된 import·타입만 정리하고 인접 코드는 건드리지 않는다. 주석은 추가하지 않는다.\n\n새 구간(min 이상일 때 points, 내림차순 배열로 둔다):\n- TASTE_SCORE_LISTEN_TIERS (Album): 40회 +10, 30 +9, 22 +8, 16 +7, 12 +6, 9 +5, 7 +4, 5 +3, 4 +2, 3 +1\n- EP·Single은 기존 listenTiersForAlbumType 로직(min×1.5 올림, TASTE_SCORE_SHORT_FORMAT_LISTEN_SCALE)을 그대로 쓴다. 결과 기대값: 60 +10, 45 +9, 33 +8, 24 +7, 18 +6, 14 +5, 11 +4, 8 +3, 6 +2, 5 +1\n- TASTE_SCORE_REVISIT_TIERS: 5개월 이상 +4, 4 +3, 3 +2, 2 +1\n- TASTE_SCORE_FAVORITE_POINTS: 3\n- All Time 등급(10/15/20)·소장(1종 +1, 2종 이상 +3)·기본 60·규칙 상한 40·만점 100은 변경 없음.\n\n재방문 개월 수 계산(countListenMonths)은 그대로다. 점수 영역 UI(AlbumTasteScoreSection.tsx)는 items 배열을 그대로 그리므로 'artist' 항목이 사라지면 내역에서 자동으로 빠지는지 확인만 하고, 'artist' 키를 직접 참조하는 곳이 있으면 제거한다.",
+  "scope": {
+    "in": [
+      "src/lib/albumTasteScore.ts",
+      "src/lib/albumTasteScoreInputs.ts",
+      "src/hooks/useAlbumTasteScore.ts",
+      "src/app/albums/_components/AlbumTasteScoreSection.tsx (아티스트 항목 직접 참조가 있을 때만)"
+    ],
+    "out": [
+      "DB 스키마·SQL·마이그레이션 변경 금지",
+      "All Time 등급 점수, 소장, 기본 점수, 점수 필터 구간, 채점 제외 규칙 변경 금지",
+      "README.md, CONVENTIONS.md, feature_list, docs 수정 금지(플래너가 한다)",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git 쓰기 금지, passes 변경 금지"
+    ]
+  },
+  "done": [
+    "점수 내역과 계산에서 아티스트 호감 항목이 사라지고 관련 상수·타입·함수·조회(album 테이블 아티스트 앨범 조회)가 코드에 남지 않는다(grep 'artistAllTimeCount|ARTIST_TIERS|fetchArtistAllTimeCount|countArtistAllTimeAlbums'로 0건)",
+    "Album 청취 3·4·5·7·9·12·16·22·30·40회에서 +1·+2·+3·+4·+5·+6·+7·+8·+9·+10, 3회 미만은 0, 39회는 +9, 40회 이상은 +10이다",
+    "EP·Single 청취는 5·6·8·11·14·18·24·33·45·60회에서 +1~+10이고 4회는 0이다",
+    "재방문은 2·3·4·5개월 이상에서 +1·+2·+3·+4이고 1개월은 0이다",
+    "Favorite 아티스트는 +3이다",
+    "모든 가점을 가진 SSS 앨범(청취 40회·재방문 5개월·소장 2종·Favorite)의 점수가 100점이고 규칙 상한 처리(40)는 그대로다",
+    "npx tsc --noEmit, npm run lint, npm run build:check 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약: albumTasteScore.ts — LISTEN_TIERS 10단계(40/30/22/16/12/9/7/5/4/3회 → +10~+1), REVISIT_TIERS 4단계(5/4/3/2개월 → +4~+1), FAVORITE_POINTS 5→3, TASTE_SCORE_ARTIST_TIERS·'artist' 키·artistAllTimeCount·artist 항목 제거. albumTasteScoreInputs.ts — ArtistAlbumRow·countArtistAllTimeAlbums·fetchArtistAllTimeCount·albumsByArtist 그룹화 제거, 미사용 import(isTasteScoreExcludedAlbumType) 정리. useAlbumTasteScore.ts — artistCount 조달·FetchedInputs.artistCount·artistAllTimeCount 전달 제거. AlbumTasteScoreSection.tsx는 'artist' 직접 참조가 없어(grep 0건) 수정하지 않음(items 배열을 그대로 그리므로 내역에서 자동 제외).\n건너뛴 항목: 없음.\ndone 충족: (1) grep 'artistAllTimeCount|ARTIST_TIERS|fetchArtistAllTimeCount|countArtistAllTimeAlbums' src 0건. (2) albumTasteScore.ts LISTEN_TIERS: 3→+1 … 40→+10, 3회 미만 0(pointsForTier 기본값), 39회는 30 구간 +9, 40 이상 +10. (3) EP·Single은 기존 listenTiersForAlbumType의 ceil(min×1.5) → 5·6·8·11·14·18·24·33·45·60, 4회는 0. (4) REVISIT_TIERS 2/3/4/5 → +1/+2/+3/+4, 1개월 0. (5) TASTE_SCORE_FAVORITE_POINTS=3. (6) 20+10(청취)+4+3+3=40이며 RULE_MAX 40 Math.min 처리와 기본 60·만점 100 불변 → 100점. (7) 아래 검증.\n검증: npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과(체인 실행, 오류 없음).\ngit diff --stat(src): albumTasteScore.ts, albumTasteScoreInputs.ts, useAlbumTasteScore.ts 3개 파일 변경(삭제 위주)."
+}

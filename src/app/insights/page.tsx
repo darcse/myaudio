@@ -4,6 +4,7 @@ import { AlbumStatsContent } from '@/app/albums/stats/_components/AlbumStatsCont
 import { HeadfiUsageStatsContent } from '@/app/headfi/stats/_components/HeadfiUsageStatsContent';
 import { AlbumsTopContent } from './_components/AlbumsTopContent';
 import { GenreStatsContent } from './_components/GenreStatsContent';
+import { LibraryStatsContent } from './_components/LibraryStatsContent';
 import { InsightsTabNav, type InsightsTabId } from './_components/InsightsTabNav';
 
 type Props = {
@@ -11,7 +12,7 @@ type Props = {
 };
 
 function normalizeTab(raw: string | undefined): InsightsTabId | 'archive' {
-  if (raw === 'trend' || raw === 'usage' || raw === 'genre' || raw === 'albums' || raw === 'ranking' || raw === 'archive') {
+  if (raw === 'trend' || raw === 'usage' || raw === 'genre' || raw === 'albums' || raw === 'library' || raw === 'ranking' || raw === 'archive') {
     return raw;
   }
   return 'ranking';
@@ -63,6 +64,12 @@ export default async function InsightsPage({ searchParams }: Props) {
       {tab === 'albums' ? (
         <Suspense fallback={<LoadingFallback />}>
           <AlbumsTopContent />
+        </Suspense>
+      ) : null}
+
+      {tab === 'library' ? (
+        <Suspense fallback={<LoadingFallback />}>
+          <LibraryStatsContent />
         </Suspense>
       ) : null}
     </div>
