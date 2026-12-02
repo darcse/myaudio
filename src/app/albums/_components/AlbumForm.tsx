@@ -599,7 +599,7 @@ export function AlbumForm({
               )}
             </div>
           </div>
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <label className="block text-sm font-semibold mb-1 opacity-90">발매연도</label>
             <input
               type="date"
@@ -609,7 +609,7 @@ export function AlbumForm({
               readOnly={releaseDateReadOnly}
             />
           </div>
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <label className="block text-sm font-semibold mb-1 opacity-90">All time</label>
             <div
               className="flex h-[42px] w-full min-w-0 items-center gap-2 overflow-hidden rounded-xl px-3 text-sm"
