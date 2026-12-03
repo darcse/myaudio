@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2 } from 'lucide-react';
 import type { Headfi, HeadfiCombo } from '@/app/headfi/types';
@@ -11,18 +11,15 @@ import {
   isMatchExcludedCombo,
   isReleasedHeadfiCombo,
 } from '@/app/headfi/headfiComboUtils';
+import { computeMatchScoreDisplay } from '@/lib/headfiMatchScore';
 import {
-  computeMatchScoreDisplay,
-  formatMatchScoreTotalLine,
-} from '@/lib/headfiMatchScore';
-import {
-  ScoreBar,
   ScoreChip,
   cellKey,
   compareHpModelNames,
   hpModelLabel,
   type MatchCacheRow,
 } from './matchMapScoreUi';
+import { MatchMapScoreDetail } from './MatchMapScoreDetail';
 import {
   comboBatchKey,
   hpBatchKey,
@@ -93,7 +90,8 @@ export function MatchMapScoreListModal({
   onRunComboBatch,
   onStopBatch,
 }: MatchMapScoreListModalProps) {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mobileExpandedId, setMobileExpandedId] = useState<string | null>(null);
   const [reanalyzeConfirmId, setReanalyzeConfirmId] = useState<string | null>(null);
   const [forceConfirm, setForceConfirm] = useState(false);
 
@@ -174,6 +172,23 @@ export function MatchMapScoreListModal({
     return sortRows(built);
   }, [cacheByKey, combos, gearById, receivers, target]);
 
+  useEffect(() => {
+    setSelectedId(null);
+    setMobileExpandedId(null);
+    setReanalyzeConfirmId(null);
+    setForceConfirm(false);
+  }, [target]);
+
+  useEffect(() => {
+    if (rows.length === 0) {
+      setSelectedId(null);
+      return;
+    }
+    if (selectedId != null && rows.some((row) => row.id === selectedId)) return;
+    const best = rows.find((row) => row.total != null);
+    setSelectedId(best?.id ?? rows[0].id);
+  }, [rows, selectedId]);
+
   const summary = useMemo(() => {
     const scorableIds = new Set(scorableCombos.map((combo) => combo.id));
     const scored = rows.filter((row) => {
@@ -196,6 +211,11 @@ export function MatchMapScoreListModal({
     };
   }, [receivers.length, rows, scorableCombos, target.mode]);
 
+  const selectedRow = useMemo(
+    () => rows.find((row) => row.id === selectedId) ?? null,
+    [rows, selectedId],
+  );
+
   const title =
     target.mode === 'receiver'
       ? hpModelLabel(target.hp)
@@ -203,13 +223,94 @@ export function MatchMapScoreListModal({
   const thumbnail = target.mode === 'receiver' ? target.hp.image_url : null;
   const category = target.mode === 'receiver' ? target.hp.category : null;
 
+  const selectRow = (rowId: string, expandOnMobile: boolean) => {
+    setSelectedId(rowId);
+    setReanalyzeConfirmId(null);
+    if (expandOnMobile) {
+      setMobileExpandedId((prev) => (prev === rowId ? null : rowId));
+    }
+  };
+
+  const renderListItem = (row: ListRow, options: { showMobileExpand: boolean }) => {
+    const loading = loadingCells.has(cellKey(row.combo.id, row.hp.id));
+    const selected = selectedId === row.id;
+    const mobileExpanded = options.showMobileExpand && mobileExpandedId === row.id;
+    const canAnalyze = Boolean(isAuthenticated) && !row.released && !loading;
+    const highlightStyle = selected
+      ? { background: 'var(--badge-bg)' }
+      : undefined;
+
+    return (
+      <li key={row.id} style={{ borderColor: 'var(--border)' }}>
+        <div
+          className="flex items-center gap-2 px-1 py-2.5"
+          style={highlightStyle}
+        >
+          <button
+            type="button"
+            className="min-w-0 flex-1 rounded-md px-1 text-left"
+            aria-current={selected ? 'true' : undefined}
+            onClick={() => selectRow(row.id, options.showMobileExpand)}
+          >
+            <p className="text-sm font-medium leading-snug">{row.name}</p>
+            {row.connection ? (
+              <p className="mt-0.5 text-[11px] opacity-60">{row.connection}</p>
+            ) : null}
+          </button>
+          {row.released ? (
+            <span className="shrink-0 text-[10px] font-semibold opacity-70">방출</span>
+          ) : null}
+          {loading ? (
+            <Loader2 className="size-4 shrink-0 animate-spin opacity-70" />
+          ) : row.total != null ? (
+            <ScoreChip total={row.total} hasMaster={row.hasMaster} />
+          ) : options.showMobileExpand && !mobileExpanded ? (
+            <button
+              type="button"
+              className="btn-apple btn-apple-secondary flex h-7 shrink-0 items-center px-2.5 text-[11px] disabled:opacity-50"
+              disabled={!canAnalyze}
+              title={row.released ? '새 채점 불가' : undefined}
+              onClick={() => {
+                setSelectedId(row.id);
+                setMobileExpandedId(row.id);
+                setReanalyzeConfirmId(null);
+                if (!canAnalyze) return;
+                void onAnalyze(row.combo, row.hp);
+              }}
+            >
+              {row.released ? '새 채점 불가' : '분석'}
+            </button>
+          ) : options.showMobileExpand ? null : (
+            <span className="shrink-0 text-[11px] opacity-50">미평가</span>
+          )}
+        </div>
+        {mobileExpanded ? (
+          <div className="px-1 pb-3">
+            <MatchMapScoreDetail
+              row={row}
+              loading={loading}
+              isAuthenticated={isAuthenticated}
+              reanalyzeConfirm={reanalyzeConfirmId === row.id}
+              onReanalyzeConfirmChange={(value) =>
+                setReanalyzeConfirmId(value ? row.id : null)
+              }
+              onAnalyze={(combo, hp, force) => {
+                void onAnalyze(combo, hp, force);
+              }}
+            />
+          </div>
+        ) : null}
+      </li>
+    );
+  };
+
   return createPortal(
     <div
       className="modal-overlay-apple fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="modal-panel-apple relative flex max-h-[min(90dvh,44rem)] w-full max-w-lg flex-col overflow-hidden px-5 pb-5 pt-2 sm:px-7 sm:pb-7 sm:pt-2.5"
+        className="modal-panel-apple relative flex max-h-[min(90dvh,44rem)] w-full max-w-lg flex-col overflow-hidden px-5 pb-5 pt-2 sm:px-7 sm:pb-7 sm:pt-2.5 md:h-[min(88dvh,46rem)] md:max-h-none md:max-w-4xl"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -221,7 +322,7 @@ export function MatchMapScoreListModal({
           &times;
         </button>
 
-        <div className="mb-3 border-b pb-3 pr-9" style={{ borderColor: 'var(--border)' }}>
+        <div className="mb-3 shrink-0 border-b pb-3 pr-9" style={{ borderColor: 'var(--border)' }}>
           <div className="flex items-start gap-3 pt-7">
             {thumbnail ? (
               <img
@@ -245,7 +346,7 @@ export function MatchMapScoreListModal({
           </div>
         </div>
 
-        <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2">
           {batchRunning ? (
             <>
               <span className="text-xs tabular-nums opacity-70">
@@ -329,122 +430,38 @@ export function MatchMapScoreListModal({
           )}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="hidden min-h-0 flex-1 md:flex">
+          <div
+            className="min-h-0 min-w-[16rem] w-[40%] shrink-0 overflow-y-auto pr-3"
+            style={{ borderRight: '1px solid var(--border)' }}
+          >
+            <ul className="divide-y" style={{ borderColor: 'var(--border)' }}>
+              {rows.map((row) => renderListItem(row, { showMobileExpand: false }))}
+            </ul>
+          </div>
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto pl-4">
+            {selectedRow ? (
+              <MatchMapScoreDetail
+                row={selectedRow}
+                loading={loadingCells.has(cellKey(selectedRow.combo.id, selectedRow.hp.id))}
+                isAuthenticated={isAuthenticated}
+                reanalyzeConfirm={reanalyzeConfirmId === selectedRow.id}
+                onReanalyzeConfirmChange={(value) =>
+                  setReanalyzeConfirmId(value ? selectedRow.id : null)
+                }
+                onAnalyze={(combo, hp, force) => {
+                  void onAnalyze(combo, hp, force);
+                }}
+              />
+            ) : (
+              <p className="text-sm opacity-60">줄을 선택하세요</p>
+            )}
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto md:hidden">
           <ul className="divide-y" style={{ borderColor: 'var(--border)' }}>
-            {rows.map((row) => {
-              const loading = loadingCells.has(cellKey(row.combo.id, row.hp.id));
-              const expanded = expandedId === row.id;
-              const canAnalyze = Boolean(isAuthenticated) && !row.released && !loading;
-              return (
-                <li key={row.id} style={{ borderColor: 'var(--border)' }}>
-                  <div className="flex items-center gap-2 py-2.5">
-                    <button
-                      type="button"
-                      className="min-w-0 flex-1 text-left disabled:cursor-default"
-                      disabled={!row.entry}
-                      onClick={() => {
-                        if (!row.entry) return;
-                        setExpandedId((prev) => (prev === row.id ? null : row.id));
-                        setReanalyzeConfirmId(null);
-                      }}
-                    >
-                      <p className="text-sm font-medium leading-snug">{row.name}</p>
-                      {row.connection ? (
-                        <p className="mt-0.5 text-[11px] opacity-60">{row.connection}</p>
-                      ) : null}
-                    </button>
-                    {row.released ? (
-                      <span className="shrink-0 text-[10px] font-semibold opacity-70">방출</span>
-                    ) : null}
-                    {loading ? (
-                      <Loader2 className="size-4 shrink-0 animate-spin opacity-70" />
-                    ) : row.total != null ? (
-                      <ScoreChip total={row.total} hasMaster={row.hasMaster} />
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn-apple btn-apple-secondary flex h-7 shrink-0 items-center px-2.5 text-[11px] disabled:opacity-50"
-                        disabled={!canAnalyze}
-                        title={row.released ? '새 채점 불가' : undefined}
-                        onClick={() => {
-                          if (!canAnalyze) return;
-                          void onAnalyze(row.combo, row.hp);
-                        }}
-                      >
-                        {row.released ? '새 채점 불가' : '분석'}
-                      </button>
-                    )}
-                  </div>
-                  {expanded && row.entry ? (
-                    <div className="space-y-3 pb-3 pl-1">
-                      <ScoreBar label="드라이브 능력" value={row.entry.drive} />
-                      <ScoreBar label="음색 시너지" value={row.entry.synergy} />
-                      <ScoreBar label="장르 매칭" value={row.entry.genre} />
-                      <p className="text-sm font-semibold tabular-nums">
-                        {formatMatchScoreTotalLine(
-                          computeMatchScoreDisplay(
-                            row.entry.drive,
-                            row.entry.synergy,
-                            row.entry.genre,
-                            row.hp.pairing_combo_id,
-                            row.combo.id,
-                          ),
-                        )}
-                      </p>
-                      <p className="whitespace-pre-wrap text-sm leading-relaxed opacity-80">
-                        {row.entry.comment || '—'}
-                      </p>
-                      {isAuthenticated ? (
-                        reanalyzeConfirmId === row.id ? (
-                          <div className="space-y-2">
-                            <p className="text-xs opacity-70">캐시를 삭제하고 다시 분석합니다.</p>
-                            <div className="flex gap-2">
-                              <button
-                                type="button"
-                                className="btn-apple btn-apple-secondary flex h-9 flex-1 items-center justify-center text-xs"
-                                disabled={loading}
-                                onClick={() => setReanalyzeConfirmId(null)}
-                              >
-                                취소
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-apple btn-apple-primary flex h-9 flex-1 items-center justify-center text-xs disabled:opacity-50"
-                                disabled={loading || row.released}
-                                onClick={() => {
-                                  void onAnalyze(row.combo, row.hp, true).then(() => {
-                                    setReanalyzeConfirmId(null);
-                                  });
-                                }}
-                              >
-                                {loading ? (
-                                  <Loader2 className="size-4 animate-spin opacity-70" />
-                                ) : (
-                                  '확인'
-                                )}
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            className="btn-apple btn-apple-secondary flex h-9 w-full items-center justify-center text-xs disabled:opacity-50"
-                            disabled={loading || row.released}
-                            onClick={() => setReanalyzeConfirmId(row.id)}
-                          >
-                            {loading ? (
-                              <Loader2 className="size-4 animate-spin opacity-70" />
-                            ) : (
-                              '재분석'
-                            )}
-                          </button>
-                        )
-                      ) : null}
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
+            {rows.map((row) => renderListItem(row, { showMobileExpand: true }))}
           </ul>
         </div>
       </div>
