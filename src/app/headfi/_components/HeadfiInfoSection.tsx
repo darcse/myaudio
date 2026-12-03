@@ -402,7 +402,7 @@ export function HeadfiInfoSection({
           {matchedHeadphones.length === 0 ? (
             <p className="text-sm opacity-70 py-2">이 기기를 매칭으로 선택한 헤드폰이 없습니다.</p>
           ) : (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2">
               {matchedHeadphones.map((h) => (
                 <Link
                   key={h.id}
