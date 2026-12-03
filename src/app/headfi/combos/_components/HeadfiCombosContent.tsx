@@ -39,7 +39,7 @@ export function HeadfiCombosContent() {
       style={{ color: 'var(--foreground)' }}
     >
       <HeadfiPageHeader activeNav="combos" isAuthenticated={isAuthenticated} showDivider />
-      <HeadfiSubHeader icon={Layers} title="조합" />
+      <HeadfiSubHeader icon={Layers} title="매칭 조합" />
 
       {isLoading ? (
         <div className="flex items-center justify-center py-20">

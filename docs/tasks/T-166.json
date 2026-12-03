@@ -1,0 +1,33 @@
+{
+  "id": "T-166",
+  "feature_id": "GEAR-055",
+  "reason": "spec-change",
+  "origin": "JW 요청 — 소비 통계는 모달이라 화면 이동 메뉴인 상단 줄과 맞지 않으니 목록 툴바(판매 관리 다음)로 이동",
+  "review": "none",
+  "goal": "헤드파이 상단 메뉴에서 소비 통계 버튼을 빼고, 목록 툴바(HeadfiList)에 판매 관리 다음으로 옮긴다. 툴바 순서: 액세서리 관리 · 판매 관리 · 소비 통계 · 검색창 · 필터. 상단 메뉴: 포지션 맵 · 매칭맵 · 조합 · 앨범 매칭 · +.",
+  "context": "읽을 스펙: docs/specs/headfi.md, feature_list/GEAR.json의 GEAR-055(설명·steps 갱신됨).\n\n- 상단 메뉴: src/app/headfi/_components/HeadfiPageHeader.tsx. 소비 통계 블록(onStatsClick 버튼 / statsHref Link 분기), onStatsClick prop, statsHref, BarChart2 import, HeadfiNavId의 'stats'를 제거한다(다른 곳에서 쓰지 않는지 grep 확인).\n- 툴바: src/app/headfi/_components/HeadfiList.tsx 92~140줄 부근. 액세서리 관리(Cable)·판매 관리(CircleDollarSign) 아이콘 버튼과 같은 스타일(btn-apple btn-apple-secondary 38px 정사각, aria-label·title '소비 통계')로 판매 관리 바로 뒤에 소비 통계 버튼을 넣는다. 아이콘은 BarChart2(상단 메뉴에서 쓰던 것). 새 prop onSpendingStatsClick을 받는다. 버튼 묶음 컨테이너 lg:w-[370px]은 버튼 하나(38px+gap 8px)가 늘어난 만큼 검색창이 좁아지지 않게 폭을 맞춘다.\n- 연결: src/app/headfi/_components/HeadfiLibraryContent.tsx에서 HeadfiPageHeader의 onStatsClick 대신 HeadfiList에 onSpendingStatsClick={() => setSpendingModalOpen(true)}를 넘긴다. /headfi?panel=stats로 모달을 여는 기존 처리(panelFromUrl === 'stats')는 그대로 둔다.\n- 다른 화면(포지션맵·매칭맵·조합·앨범 매칭·사용 통계)의 상단 메뉴에서는 소비 통계가 사라진다. 의도된 변경이다.",
+  "scope": {
+    "in": [
+      "src/app/headfi/_components/HeadfiPageHeader.tsx",
+      "src/app/headfi/_components/HeadfiList.tsx",
+      "src/app/headfi/_components/HeadfiLibraryContent.tsx",
+      "TASK.json의 status·result"
+    ],
+    "out": [
+      "소비 통계 모달(HeadfiSpendingStatsModal) 내용 변경 금지",
+      "툴바의 다른 버튼·검색·필터 동작 변경 금지",
+      "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지"
+    ]
+  },
+  "done": [
+    "상단 메뉴에 소비 통계가 없고 순서가 포지션 맵 · 매칭맵 · 조합 · 앨범 매칭 · + 이다",
+    "목록 툴바가 액세서리 관리 · 판매 관리 · 소비 통계 · 검색창 · 필터 순서이고 소비 통계 버튼이 모달을 연다",
+    "/headfi?panel=stats 진입 시 모달이 열리는 동작이 유지된다",
+    "미사용 prop·import·타입 값이 남지 않는다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약을 적는다"
+  ],
+  "status": "done",
+  "result": "변경 요약: 상단 메뉴(HeadfiPageHeader)에서 소비 통계 버튼·onStatsClick·statsHref·BarChart2·HeadfiNavId 'stats'를 제거하고, 목록 툴바(HeadfiList) 판매 관리 다음에 동일 스타일 소비 통계 버튼(BarChart2, onSpendingStatsClick)을 추가했다. 버튼 묶음 lg 폭을 370→416(+38+gap8)으로 맞췄다. HeadfiLibraryContent는 Header의 onStatsClick 대신 List에 onSpendingStatsClick={() => setSpendingModalOpen(true)}를 연결했고, panelFromUrl === 'stats' 모달 오픈은 유지.\n\n바뀐 파일:\n- src/app/headfi/_components/HeadfiPageHeader.tsx\n- src/app/headfi/_components/HeadfiList.tsx\n- src/app/headfi/_components/HeadfiLibraryContent.tsx\n- TASK.json (status·result)\n\n정리한 심볼: onStatsClick, statsHref, HeadfiNavId 'stats', Header의 BarChart2 import. 추가: onSpendingStatsClick, List의 BarChart2.\n\n검증: npx tsc --noEmit 통과, npm run lint 통과.\n\ngit diff --stat (구현 파일): HeadfiLibraryContent.tsx 2, HeadfiList.tsx 15(+13-2), HeadfiPageHeader.tsx 28(+2-26); 합계 +16/-29 (TASK.json 제외 시).\n\n리스크/메모: 다른 화면(맵·매칭맵 등) 상단에서 소비 통계 링크가 사라짐은 스펙 의도. 비로그인 시에도 툴바 소비 통계 버튼은 노출되며(액세서리·판매와 동일) 클릭만으로 모달을 연다 — 기존 Header의 비로그인 시 Link 분기와 달리 목록 툴바는 원래 인증 가드 없이 버튼을 보여 주므로 동일 패턴을 따름.\n"
+}

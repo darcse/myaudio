@@ -108,7 +108,7 @@ export function HeadfiMatchMapContent() {
   return (
     <div className="relative mx-auto min-h-screen max-w-6xl px-4 py-8 sm:px-6" style={{ color: 'var(--foreground)' }}>
       <HeadfiPageHeader activeNav="match-map" isAuthenticated={isAuthenticated} showDivider />
-      <HeadfiSubHeader icon={Grid3x3} title="매칭맵" />
+      <HeadfiSubHeader icon={Grid3x3} title="매칭 맵" />
 
       {isLoading ? (
         <div className="flex items-center justify-center py-20">
