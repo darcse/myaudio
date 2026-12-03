@@ -9,6 +9,7 @@
 | `stacks/` | 스택별 규칙(tailwind·supabase·ai-api 등). 프로젝트가 쓰는 파일만 두고 CONVENTIONS.md에 나열한다 |
 | `CONVENTIONS.md` | 프로젝트별 스택·DB·도메인 규칙, 적용 스택 규칙, 커밋 경로(챗 모드) |
 | `TASK.json` | 현재 작업 지시 1건. 새 작업마다 덮어쓴다 |
+| `HANDOFF.md` | 기기·에이전트 전환용 현재 상태 스냅샷(50~100줄). 갱신 때마다 통째로 덮어쓴다. 규칙은 AGENTS.md `세션 인계` |
 | `docs/tasks/` | 지난 TASK.json 보관 ({id}.json). 보관 파일은 수정하지 않는다 |
 | `docs/sql/` | 플래너가 실행한 SQL 전문 ({YYMMDD}_{task id}.sql) |
 | `docs/decisions.tsv` | TASK가 생기지 않는 보류·거절·확정 결정 기록(standard). 열: `ID(D-001), 날짜, 내용, 출처, 결과(보류/거절/확정), 영향 대상` |
@@ -20,6 +21,8 @@
 - TASK.json `status`: `todo`(작성됨) → `in_progress`(착수) → `done`(done 항목 전부 충족) / `blocked`(충족 못 함, result에 이유)
 - feature_list `category`: 기능 카테고리 소문자(`setup`, `book` 등). 버그는 `bug` 카테고리에 `BUG-001` 형식 id로 플래너가 추가한다. 항목 삭제 금지는 BUG에도 적용한다
 - TASK.json `reason`: 변경 사유. `new`·`bug`·`spec-change`(요구 변경)·`rework`(우리 쪽 재작업)·`unknown`. 플래너가 TASK 작성 시 정한다. standard 프로젝트에서 필수
+- TASK.json `assignee`: 담당 에이전트(`claude`·`cursor`·`codex`·`antigravity`). 선택, 플래너가 작성 시 적는다
+- feature_list `priority`: `P1`(최우선)·`P2`·`P3`. 선택. 없으면 P2로 본다. 플래너가 정한다
 - TASK.json `origin`: 요청·피드백 출처 한 줄(선택)
 - TASK.json `review`: `none`(기본)·`codex`·`antigravity`. `none`이 아니면 "검수 단계"를 따른다
 - BUG 항목(standard, 새 BUG부터): `cause`(`rule-missing`·`spec-change`·`impl-error`·`env-or-platform`·`unknown`), `same_as`(선택, 같은 원인의 선행 BUG id), `found_via`(선택, `jw`·`agent-result`·`regression`·`client`). 확신이 없으면 `unknown`을 쓰고 플래너가 검토 때 보정한다
@@ -147,7 +150,8 @@ TASK.json의 done에 따른다. 로직이나 구조를 건드리는 작업은 �
 
 1. TASK.json의 status를 done으로, result에 변경 요약·건너뛴 항목과 이유·검증 결과·`git diff --stat` 요약을 기록한다.
 2. 테스트 루프 통과를 확인한다.
-3. 커밋·푸시: `auto_commit` 필드가 없으면 하지 않는다(플래너가 검토 후 한다). 있으면 auto_commit 기준을 따른다.
+3. 기능 단위 완료·기기/에이전트 전환 시점이면 HANDOFF.md를 덮어쓴다(TASK.json 갱신 후, AGENTS.md `세션 인계`). 작업 도중 중단이 아니면 매번 쓰지 않는다.
+4. 커밋·푸시(HANDOFF.md 포함): `auto_commit` 필드가 없으면 하지 않는다(플래너가 검토 후 한다). 있으면 auto_commit 기준을 따른다.
 
 ---
 
