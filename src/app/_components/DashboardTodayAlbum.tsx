@@ -239,7 +239,7 @@ export function DashboardTodayAlbum({
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold">
-                    {[receiver.brand, receiver.model].filter(Boolean).join(' ')}
+                    {receiver.model}
                   </p>
                   <p className="text-[10.5px]" style={{ color: 'var(--accent)' }}>
                     추천 리시버
