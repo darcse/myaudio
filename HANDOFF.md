@@ -7,7 +7,7 @@
 
 ## 현재 상태
 
-- 직전 완료: T-165~T-167(GEAR-055) — 매칭맵을 상위 메뉴 독립 화면 /headfi/match-map으로 분리, 소비 통계는 목록 툴바(판매 관리 다음)로 이동, 상단 메뉴는 매칭 조합 · 매칭 맵 · 포지션 맵 · 앨범 매칭 · +. 커밋됨, JW 화면 확인 대기(passes false)
+- 직전 완료: T-165~T-167(GEAR-055) — 매칭맵을 상위 메뉴 독립 화면 /headfi/match-map으로 분리, 소비 통계는 목록 툴바(판매 관리 다음)로 이동, 상단 메뉴는 매칭 조합 · 매칭 맵 · 포지션 맵 · 앨범 매칭 · +. JW 확인 완료(passes true)
 - 그 전: T-163·T-164(GEAR-054, passes true) — 매칭 조합 모델명 표시, DAC·AMP 모달 '조합+리시버' 묶음 카드
 - 다음 예정: 매칭맵 UI 전면 개편(JW가 Stitch로 샘플 작업 중)
 - 미커밋 변경: 없음
@@ -30,5 +30,5 @@
 
 ## 다음 첫 액션
 
-1. JW에게 GEAR-055 화면 확인 결과를 묻는다. 통과면 feature_list/GEAR.json GEAR-055 passes true, grep 확인 후 커밋
-2. 매칭맵 개편: JW의 Stitch 샘플을 받아 TASK 작성(context에 docs/specs/headfi.md, match-map 폴더 명시)
+1. 매칭맵 UI 전면 개편: JW의 Stitch 샘플을 받아 TASK 작성(context에 docs/specs/headfi.md, src/app/headfi/match-map/ 명시). 새 feature면 새 워커로 띄운다
+2. 샘플이 아직이면 JW에게 다음 작업을 묻는다

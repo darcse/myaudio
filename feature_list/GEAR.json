@@ -906,6 +906,6 @@
         "예전 주소 /headfi/map?tab=match로 들어가면 /headfi/match-map으로 넘어가는지 확인",
         "매칭맵에서 조합 추가·삭제 후 화면이 갱신되고, 셀 채점·상세 모달이 기존처럼 동작하는지 확인"
       ],
-      "passes": false
+      "passes": true
     }
   ]
