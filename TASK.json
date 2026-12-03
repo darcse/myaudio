@@ -1,33 +1,32 @@
 {
-  "id": "T-172",
+  "id": "T-173",
   "feature_id": "GEAR-056",
   "reason": "spec-change",
-  "origin": "JW 화면 확인 피드백 — 점수 모달이 목록 아래로 상세가 펼쳐져 모달 크기·스크롤 때문에 보기 불편. 웹·태블릿은 좌(목록)·우(상세) 2패널, 모바일은 현재 방식 유지",
-  "review": "codex",
-  "goal": "MatchMapScoreListModal을 md 이상에서 넓은 2패널(왼쪽 목록·점수, 오른쪽 선택 줄 상세)로 바꾸고, 모바일(md 미만)은 지금의 줄 펼침 방식을 유지한다.",
-  "context": "이전 TASK(T-171)의 scope·done은 잊고 이 TASK.json만 기준으로 한다. 스펙: feature_list/GEAR.json GEAR-056. 대상: src/app/headfi/match-map/_components/MatchMapScoreListModal.tsx(필요하면 같은 폴더 새 파일).\n\n[레이아웃]\n- 상단(모델명·썸네일·요약·일괄 채점 영역)은 지금과 같고 고정된다.\n- md 이상: 모달 너비를 넓힌다(max-w-4xl 정도). 모달 높이는 고정(예: h-[min(88dvh,46rem)])하고 하단을 좌·우로 나눈다. 왼쪽(약 2/5, 최소 16rem): 지금 목록(이름·연결·점수 칩·방출·분석 버튼·로딩). 오른쪽: 선택한 줄의 상세. 두 패널은 각자 세로 스크롤되고 사이에 1px 구분선(var(--border)). 선택한 줄은 왼쪽에서 배경으로 강조(aria-current 또는 aria-selected).\n- md 미만: 지금처럼 한 열 목록 + 줄 펼침. 모달 크기도 지금과 같다.\n\n[선택·상세]\n- 선택 상태는 하나(selectedId)로 두고 두 레이아웃이 공유한다. md 이상에서는 오른쪽 패널에, md 미만에서는 줄 아래에 같은 상세 컴포넌트를 보여 준다. JS 미디어쿼리 대신 CSS(hidden md:block / md:hidden)로 나눈다.\n- 모달을 열면 점수가 가장 높은 줄을 기본 선택한다(평가된 줄이 없으면 첫 줄). 단, md 미만에서는 기본 선택해도 펼친 상태로 시작하지 않게 하라(모바일은 사용자가 누른 줄만 펼침). 구현이 복잡하면 모바일 펼침 상태를 따로 두어도 된다.\n- 평가된 줄 상세(지금 펼침 내용 그대로): 제목(조합 또는 리시버 이름·연결), ScoreBar 3개, 합계 줄, 코멘트, 재분석(인라인 확인).\n- 미평가 줄을 선택하면 오른쪽에 '아직 평가하지 않았습니다' 안내와 '분석' 버튼(방출이면 '새 채점 불가' 비활성). 분석이 끝나면 같은 줄의 상세가 바로 보인다. 미평가 줄도 왼쪽에서 선택 가능하게 한다(지금은 disabled).\n- 줄 클릭 시 재분석 확인 상태는 초기화.\n\n[유지] 목록 정렬·대상 집합·요약 계산·일괄 채점·analyze/재분석 호출·방출 차단·5단계 색·M 배지, 기존 CSS 변수와 modal-overlay-apple / modal-panel-apple / btn-apple 클래스. 상세 마크업은 두 곳에 복제하지 말고 컴포넌트 하나로 뽑아 쓴다.",
+  "origin": "JW 화면 확인 피드백 — 점수 모달의 전체 매칭·재채점 포함 버튼을 상단 헤더 영역 오른쪽으로 옮겨 본문 자리를 아끼자",
+  "review": "none",
+  "goal": "MatchMapScoreListModal의 일괄 채점 영역(전체 매칭·재채점 포함·실패 재시도·진행 current/total·중단·재채점 인라인 확인)을 별도 줄에서 빼 상단 헤더(썸네일·이름·요약) 오른쪽에 둔다.",
+  "context": "이전 TASK(T-172)의 scope·done은 잊고 이 TASK.json만 기준으로 한다. 대상: src/app/headfi/match-map/_components/MatchMapScoreListModal.tsx 325~430행 부근.\n\n- 헤더(border-b 블록) 안을 flex로 왼쪽 [썸네일·이름·카테고리·요약] / 오른쪽 [일괄 채점 영역]으로 나눈다. 오른쪽은 shrink-0, 버튼들은 한 줄(flex-wrap, justify-end)로 세로 가운데 또는 아래 정렬. 지금 헤더 아래에 있던 별도 일괄 채점 줄(mb-3 flex …)은 없앤다.\n- 닫기 ×(absolute 오른쪽 위)와 겹치지 않게 한다. 지금 헤더의 pr-9·pt-7 여백을 유지하거나 버튼이 × 아래 줄에 오도록 맞춘다.\n- 재채점 포함 인라인 확인('기존 점수도 다시 채점합니다.' + 취소·확인)과 진행 중 표시(current/total·중단)도 같은 오른쪽 자리에서 바뀌어 보이게 한다. 확인 문구가 길면 오른쪽 영역 안에서 줄바꿈되어도 된다.\n- 모바일(md 미만): 오른쪽 영역이 이름 블록 아래로 내려가 왼쪽 정렬되어도 된다(flex-col md:flex-row 등). 가로 넘침 없게.\n- 버튼 동작·문구·disabled 조건은 그대로. 마크업 이동만 한다.",
   "scope": {
     "in": [
       "src/app/headfi/match-map/_components/MatchMapScoreListModal.tsx",
-      "src/app/headfi/match-map/_components/ 안의 새 파일(상세 컴포넌트 분리 시)",
       "TASK.json의 status·result"
     ],
     "out": [
-      "표 제거·카드·사이드 순위 패널·툴바(다음 TASK)",
-      "useMatchBatch·MatchMapTab의 채점·일괄 로직 변경 금지(모달 props가 꼭 바뀌어야 하면 최소한으로, result에 보고)",
+      "일괄 채점·분석 로직 변경 금지",
+      "2패널·목록·상세 레이아웃 변경 금지",
+      "표 제거·카드·사이드 순위 패널(다음 TASK)",
       "match-map 폴더 밖 수정 금지",
       "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
       "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
     ]
   },
   "done": [
-    "md 이상에서 모달이 넓어지고 왼쪽 목록·오른쪽 상세 2패널이며 각자 스크롤된다",
-    "모달을 열면 최고점 줄이 선택돼 오른쪽에 상세가 보이고, 미평가 줄 선택 시 분석 버튼이 나온다",
-    "md 미만에서는 기존 한 열 목록·줄 펼침으로 동작한다",
-    "상세 마크업이 컴포넌트 하나로 공유된다",
+    "md 이상에서 일괄 채점 버튼이 헤더 오른쪽에 있고 별도 줄이 없다",
+    "× 버튼과 겹치지 않고, 재채점 확인·진행 중 표시도 같은 자리에서 보인다",
+    "모바일에서 가로 넘침 없이 이름 아래로 내려온다",
     "npx tsc --noEmit, npm run lint 통과",
-    "result에 변경 요약, 바뀐·새 파일, 검증 결과, git diff --stat 요약을 적는다"
+    "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약을 적는다"
   ],
   "status": "done",
-  "result": "변경 요약: MatchMapScoreListModal을 md 이상에서 좌(목록)·우(상세) 2패널(max-w-4xl, 고정 높이, 각자 스크롤)로 바꾸고, 모바일은 기존 한 열·줄 펼침을 유지했다. 선택 상태(selectedId)를 공유하고 열 때 최고점 줄을 기본 선택하며, 미평가 줄도 선택 가능하다. 상세 UI는 MatchMapScoreDetail로 분리해 양쪽에 재사용한다.\n\n바뀐 파일: MatchMapScoreListModal.tsx, TASK.json\n새 파일: MatchMapScoreDetail.tsx\n검증: npx tsc --noEmit 통과, npm run lint 통과(경고 1: no-img-element)\ngit diff --stat: MatchMapScoreListModal +/− 정리, MatchMapScoreDetail 신규\n\n검수 수정:\n1. 모바일 목록 분석 버튼 클릭 시 selectedId와 mobileExpandedId를 같은 줄로 맞춤\n2. 펼쳐진 미평가 줄에서는 목록 쪽 분석 버튼을 숨겨 상세의 분석만 보이게 함\n\n검수: 지적 2 / 반영 2 / 반박 0\n- 모바일 목록 분석 클릭 시 선택·펼침을 같은 줄로 맞춤 — MatchMapScoreListModal.tsx\n- 펼쳐진 미평가 줄의 목록 분석 버튼 숨김(중복 제거) — MatchMapScoreListModal.tsx"
+  "result": "변경 요약: MatchMapScoreListModal의 일괄 채점 영역(전체 매칭·재채점 포함·실패 재시도·진행/중단·인라인 확인)을 헤더 아래 별도 줄에서 제거하고, 헤더 안 오른쪽(shrink-0, justify-end wrap)으로 옮겼다. md 미만에서는 이름 블록 아래 왼쪽 정렬로 내려온다. 버튼 동작·문구·disabled는 그대로다.\n\n바뀐 파일: MatchMapScoreListModal.tsx, TASK.json\n검증: npx tsc --noEmit 통과, npm run lint 통과(경고 1: no-img-element)\ngit diff --stat: MatchMapScoreListModal.tsx 헤더 레이아웃만 조정"
 }

@@ -323,111 +323,114 @@ export function MatchMapScoreListModal({
         </button>
 
         <div className="mb-3 shrink-0 border-b pb-3 pr-9" style={{ borderColor: 'var(--border)' }}>
-          <div className="flex items-start gap-3 pt-7">
-            {thumbnail ? (
-              <img
-                src={thumbnail}
-                alt=""
-                className="size-12 shrink-0 rounded-md object-cover"
-                style={{ border: '1px solid var(--border)' }}
-              />
-            ) : null}
-            <div className="min-w-0 flex-1">
-              <h2 className="section-title text-lg leading-snug">{title}</h2>
-              {category ? (
-                <p className="mt-0.5 text-xs opacity-60">{category}</p>
+          <div className="flex flex-col gap-3 pt-7 md:flex-row md:items-end md:justify-between md:gap-4">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              {thumbnail ? (
+                <img
+                  src={thumbnail}
+                  alt=""
+                  className="size-12 shrink-0 rounded-md object-cover"
+                  style={{ border: '1px solid var(--border)' }}
+                />
               ) : null}
-              <p className="mt-1.5 text-xs opacity-70">
-                {summary.average == null
-                  ? `평균 — · 평가 ${summary.evaluated}/${summary.total} · 최고 —`
-                  : `평균 ${summary.average.toFixed(1)} · 평가 ${summary.evaluated}/${summary.total} · 최고 ${summary.max}`}
-              </p>
+              <div className="min-w-0 flex-1">
+                <h2 className="section-title text-lg leading-snug">{title}</h2>
+                {category ? (
+                  <p className="mt-0.5 text-xs opacity-60">{category}</p>
+                ) : null}
+                <p className="mt-1.5 text-xs opacity-70">
+                  {summary.average == null
+                    ? `평균 — · 평가 ${summary.evaluated}/${summary.total} · 최고 —`
+                    : `평균 ${summary.average.toFixed(1)} · 평가 ${summary.evaluated}/${summary.total} · 최고 ${summary.max}`}
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center justify-start gap-2 md:max-w-[55%] md:justify-end">
+              {batchRunning ? (
+                <>
+                  <span className="text-xs tabular-nums opacity-70">
+                    {batch?.current}/{batch?.total}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-apple btn-apple-secondary flex h-8 items-center px-3 text-xs"
+                    onClick={() => onStopBatch(batchKey)}
+                  >
+                    중단
+                  </button>
+                </>
+              ) : forceConfirm ? (
+                <>
+                  <p className="w-full text-xs opacity-70 md:w-auto md:text-right">
+                    기존 점수도 다시 채점합니다.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-apple btn-apple-secondary flex h-8 items-center px-3 text-xs"
+                    onClick={() => setForceConfirm(false)}
+                  >
+                    취소
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-apple btn-apple-primary flex h-8 items-center px-3 text-xs disabled:opacity-50"
+                    disabled={batchDisabled}
+                    onClick={() => {
+                      setForceConfirm(false);
+                      if (target.mode === 'receiver') onRunHpBatch(target.hp, { force: true });
+                      else onRunComboBatch(target.combo, { force: true });
+                    }}
+                  >
+                    확인
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="btn-apple btn-apple-secondary flex h-8 items-center px-3 text-xs disabled:opacity-50"
+                    disabled={batchDisabled}
+                    onClick={() => {
+                      if (target.mode === 'receiver') onRunHpBatch(target.hp, { force: false });
+                      else onRunComboBatch(target.combo, { force: false });
+                    }}
+                  >
+                    전체 매칭
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-apple btn-apple-secondary flex h-8 items-center px-3 text-xs disabled:opacity-50"
+                    disabled={batchDisabled}
+                    onClick={() => setForceConfirm(true)}
+                  >
+                    재채점 포함 전체 매칭
+                  </button>
+                  {failedCount > 0 ? (
+                    <button
+                      type="button"
+                      className="btn-apple btn-apple-secondary flex h-8 items-center px-3 text-xs disabled:opacity-50"
+                      disabled={batchDisabled}
+                      onClick={() => {
+                        if (target.mode === 'receiver') {
+                          onRunHpBatch(target.hp, {
+                            force: batch?.force ?? false,
+                            onlyFailed: true,
+                          });
+                        } else {
+                          onRunComboBatch(target.combo, {
+                            force: batch?.force ?? false,
+                            onlyFailed: true,
+                          });
+                        }
+                      }}
+                    >
+                      실패 {failedCount}개 재시도
+                    </button>
+                  ) : null}
+                </>
+              )}
             </div>
           </div>
-        </div>
-
-        <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2">
-          {batchRunning ? (
-            <>
-              <span className="text-xs tabular-nums opacity-70">
-                {batch?.current}/{batch?.total}
-              </span>
-              <button
-                type="button"
-                className="btn-apple btn-apple-secondary flex h-8 items-center px-3 text-xs"
-                onClick={() => onStopBatch(batchKey)}
-              >
-                중단
-              </button>
-            </>
-          ) : forceConfirm ? (
-            <div className="flex w-full flex-wrap items-center gap-2">
-              <p className="text-xs opacity-70">기존 점수도 다시 채점합니다.</p>
-              <button
-                type="button"
-                className="btn-apple btn-apple-secondary flex h-8 items-center px-3 text-xs"
-                onClick={() => setForceConfirm(false)}
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                className="btn-apple btn-apple-primary flex h-8 items-center px-3 text-xs disabled:opacity-50"
-                disabled={batchDisabled}
-                onClick={() => {
-                  setForceConfirm(false);
-                  if (target.mode === 'receiver') onRunHpBatch(target.hp, { force: true });
-                  else onRunComboBatch(target.combo, { force: true });
-                }}
-              >
-                확인
-              </button>
-            </div>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="btn-apple btn-apple-secondary flex h-8 items-center px-3 text-xs disabled:opacity-50"
-                disabled={batchDisabled}
-                onClick={() => {
-                  if (target.mode === 'receiver') onRunHpBatch(target.hp, { force: false });
-                  else onRunComboBatch(target.combo, { force: false });
-                }}
-              >
-                전체 매칭
-              </button>
-              <button
-                type="button"
-                className="btn-apple btn-apple-secondary flex h-8 items-center px-3 text-xs disabled:opacity-50"
-                disabled={batchDisabled}
-                onClick={() => setForceConfirm(true)}
-              >
-                재채점 포함 전체 매칭
-              </button>
-              {failedCount > 0 ? (
-                <button
-                  type="button"
-                  className="btn-apple btn-apple-secondary flex h-8 items-center px-3 text-xs disabled:opacity-50"
-                  disabled={batchDisabled}
-                  onClick={() => {
-                    if (target.mode === 'receiver') {
-                      onRunHpBatch(target.hp, {
-                        force: batch?.force ?? false,
-                        onlyFailed: true,
-                      });
-                    } else {
-                      onRunComboBatch(target.combo, {
-                        force: batch?.force ?? false,
-                        onlyFailed: true,
-                      });
-                    }
-                  }}
-                >
-                  실패 {failedCount}개 재시도
-                </button>
-              ) : null}
-            </>
-          )}
         </div>
 
         <div className="hidden min-h-0 flex-1 md:flex">
