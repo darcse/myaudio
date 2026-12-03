@@ -1,0 +1,35 @@
+{
+  "id": "T-175",
+  "feature_id": "GEAR-057",
+  "reason": "new",
+  "origin": "JW 요청 — 스프레드시트로 계산해 넣던 Rk·Vrms·구동방식/등급을 폼에서 계산. 원문 저장 안 함, 입력 줄은 Rk 위에 항상 표시",
+  "review": "codex",
+  "goal": "DAC·AMP·DAC/AMP·DAP 등록·수정 폼에 P32·Phigh·Rhigh 입력 줄을 추가해, 세 값이 모두 있으면 Rk·Vrms@32Ω·Vrms@300Ω·구동방식/등급을 JW 시트 수식으로 계산해 기존 칸에 채운다.",
+  "context": "스펙: feature_list/GEAR.json GEAR-057. 폼 섹션: src/app/headfi/_components/HeadfiFormDacAmpSection.tsx(DAC·AMP·DAC/AMP), HeadfiFormDapSection.tsx(DAP). 공용 입력: HeadfiFormSharedFields.tsx(HeadfiFormVrmsField, HeadfiFormAmpTypeSelect). 라벨·옵션: src/app/headfi/dacAmpSpec.ts(AMP_DRIVE_OPTIONS, AMP_GRADE_OPTIONS, HEADFI_DAC_AMP_LABELS). DB 필드: Rk→output_impedance, Vrms@32→vrms_bal, Vrms@300→vrms_single, 구동방식/등급→amp_type('구동방식 / 등급' 형식, 예 '전류형 / 광대역 전력형').\n\n[수식 — 순수 함수로 dacAmpSpec.ts 또는 새 유틸 파일에 둔다]\n입력 P32(mW), Phigh(mW), Rhigh(Ω). 셋 다 양수일 때만 계산하고 아니면 null.\nImax = √(P32/1000/32), Vmax = √(Phigh/1000 × Rhigh), Rk = Vmax/Imax, Vrms32 = √(P32/1000 × 32), Vrms300 = min(Vmax, Imax × 300).\nRk·Vrms32·Vrms300은 소수 2자리로 반올림해 채운다. 구동방식·등급 판정은 반올림한 값으로 한다.\n구동방식: Rk ≥ 120 → 전압형, Rk ≤ 40 → 전류형, 그 외 혼합형.\n등급: Vrms32 ≥ 10 그리고 Vrms300 ≥ 12 → 광대역 전력형 / Vrms32 ≤ 3.5 그리고 Vrms300 ≤ 6 → 저전력 효율형 / 그 외 표준 범용형.\n검산(SHANLING EH2): 4351·710·300 → Rk 39.58, 11.80, 14.59, '전류형 / 광대역 전력형'. (iFi Go Blu Air) 256·52·600 → 62.45, 2.86, 5.59, '혼합형 / 저전력 효율형'. (FiiO M33 R2R) 1100·240·300 → 45.77, 5.93, 8.49, '혼합형 / 표준 범용형'.\n\n[UI]\n두 섹션 모두 Rk 입력 바로 위에 한 줄(col-span-2): 'P32 (mW)', 'Phigh (mW)', 'Rhigh (Ω)' 숫자 입력 3칸. 제목은 '출력 수치 계산' 정도, 작은 안내 '입력하면 아래 Rk·Vrms·구동방식/등급이 채워집니다(저장되지 않음)'. 스타일은 기존 INPUT_BASE_CLASS·라벨 클래스 재사용.\n세 값이 유효하게 모두 입력될 때마다 output_impedance·vrms_bal·vrms_single·amp_type을 계산값 문자열로 setFormData 한다. 하나라도 비거나 유효하지 않으면 아무것도 바꾸지 않는다. 채운 뒤 Rk·Vrms·구동방식/등급 칸은 손으로 고칠 수 있다(계산기 값을 다시 바꾸지 않는 한 덮어쓰지 않음).\n계산기 입력값은 컴포넌트 로컬 state로만 두고 formData·DB에 넣지 않는다. 수정 화면을 열면 비어 있고 기존 저장값은 그대로 보인다.\nDAP 섹션에는 지금 구동방식/등급 선택이 없다. 계산값을 볼 수 있게 HeadfiFormAmpTypeSelect를 DAP 섹션에도 추가한다(Chipset과 같은 줄 배치는 자유). 저장 로직(actions.ts)이 DAP의 amp_type도 이미 저장하는지 확인하고, 안 하면 수정하지 말고 result에 보고한다.\n입력 줄은 새 컴포넌트(예: HeadfiFormOutputCalcRow)로 만들어 두 섹션에서 호출한다.",
+  "scope": {
+    "in": [
+      "src/app/headfi/_components/HeadfiFormDacAmpSection.tsx, HeadfiFormDapSection.tsx, HeadfiFormSharedFields.tsx 수정",
+      "src/app/headfi/_components/ 안 새 컴포넌트 파일 추가",
+      "src/app/headfi/dacAmpSpec.ts에 계산 순수 함수 추가(또는 src/app/headfi/ 아래 새 유틸 파일)",
+      "TASK.json의 status·result"
+    ],
+    "out": [
+      "DB 스키마·SQL·actions.ts 저장 로직 변경 금지(필요해 보이면 result에 보고)",
+      "기존 라벨·옵션 값·formatDacAmpSpecsForPrompt 변경 금지",
+      "헤드폰·이어폰 등 다른 카테고리 폼 변경 금지",
+      "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
+    ]
+  },
+  "done": [
+    "계산 함수가 context의 검산 3건과 같은 값을 낸다(result에 확인 방법과 결과를 적는다)",
+    "DAC·AMP·DAC/AMP·DAP 폼의 Rk 위에 P32·Phigh·Rhigh 입력 줄이 있고, 세 값이 모두 있으면 Rk·Vrms@32·Vrms@300·구동방식/등급이 채워진다",
+    "값이 비거나 유효하지 않으면 기존 칸을 바꾸지 않고, 채운 값은 손으로 고칠 수 있다",
+    "계산기 입력은 저장되지 않고 스키마 변경이 없다",
+    "DAP 폼에 구동방식/등급 선택이 보인다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "result에 변경 요약, 바뀐·새 파일, 건너뛴 항목과 이유, 검증 결과, git diff --stat 요약을 적는다"
+  ],
+  "status": "done",
+  "result": "변경 요약: DAC·AMP·DAC/AMP·DAP 폼에 P32·Phigh·Rhigh 출력 수치 계산 줄을 추가하고, 세 값이 모두 양수일 때 Rk·Vrms@32·Vrms@300·구동방식/등급을 계산해 기존 칸에 채운다. 계산기 입력은 로컬 state만 사용한다.\n\n바뀐·새 파일:\n- 수정: src/app/headfi/dacAmpSpec.ts (calculateOutputSpecs 순수 함수 추가)\n- 수정: src/app/headfi/_components/HeadfiFormDacAmpSection.tsx (계산 줄 삽입)\n- 수정: src/app/headfi/_components/HeadfiFormDapSection.tsx (AmpTypeSelect + 계산 줄, Rk/Vrms 배치 정리)\n- 신규: src/app/headfi/_components/HeadfiFormOutputCalcRow.tsx\n- 수정: TASK.json status·result\n\n건너뛴 항목:\n- HeadfiFormSharedFields.tsx: HeadfiFormAmpTypeSelect·VrmsField 재사용으로 수정 불필요\n- actions.ts: DAP 카테고리 mapHeadfiData에 amp_type이 없음(출력 안 함). scope.out이라 미수정 — DAP에서 계산/선택한 amp_type은 UI에만 보이고 저장되지 않음. 저장하려면 후속 TASK에서 actions.ts DAP 분기 amp_type 추가 필요\n\n검산(node로 calculateOutputSpecs import):\n- EH2 4351·710·300 → rk 39.58, vrms32 11.80, vrms300 14.59, 전류형 / 광대역 전력형 OK\n- Go Blu Air 256·52·600 → 62.45, 2.86, 5.59, 혼합형 / 저전력 효율형 OK\n- M33 R2R 1100·240·300 → 45.77, 5.93, 8.49, 혼합형 / 표준 범용형 OK\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 match-map no-img-element warning 3건만, 이번 변경 무관).\n\ngit diff --stat(작업 범위): HeadfiFormDacAmpSection.tsx +2, HeadfiFormDapSection.tsx +12/-2, dacAmpSpec.ts +44, HeadfiFormOutputCalcRow.tsx(신규), TASK.json status/result.\n\n발견(미수정): DAP amp_type 미저장. feature_list GEAR-057 description 수식이 /1000 없이 적혀 있어 TASK context와 불일치(구현은 TASK 수식 따름).\n\n플래너 직접 수정(scope 밖, 한 줄씩): 워커가 보고한 DAP amp_type 미저장을 actions.ts DAP 매핑에 amp_type 추가로 해결, DAP 상세 보기에 구동방식/등급 표시(HeadfiInfoSection.tsx). feature_list 수식 표기에 'mW는 W로 환산' 추가.\n사전 데이터 정리: docs/sql/261203_T-175.sql(M23·M33 R2R·ZEN DAC 3 amp_type 보정).\n\n검수: 지적 2 / 반영 1 / 반박 1\n- result를 플래너 직접 수정 반영 상태로 갱신 — TASK.json"
+}

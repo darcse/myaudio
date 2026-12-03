@@ -1,11 +1,18 @@
 'use client';
 
+import { useState } from 'react';
 import {
   HeadfiFormMemoField,
   HeadfiFormPriceStatusRow,
   HeadfiFormPurchaseStatusRow,
   HeadfiFormTextInput,
 } from './HeadfiFormSharedFields';
+import {
+  applySensitivityFromDb1,
+  applySensitivityFromDb2,
+  applySensitivityFromImpedance,
+  type SensitivityBasis,
+} from '../sensitivityUnit';
 import { HEADFI_CONNECTOR_OPTIONS } from '../utils';
 import type { HeadfiFormSectionProps } from './headfiFormTypes';
 import { getHeadfiFormCategoryFlags, INPUT_BASE_CLASS } from './headfiFormUtils';
@@ -52,6 +59,7 @@ export function HeadfiFormWiredSection({
   comboOptions,
 }: HeadfiFormWiredSectionProps) {
   const { cat, isHeadphone, isEarphoneType } = getHeadfiFormCategoryFlags(formData.category);
+  const [sensitivityBasis, setSensitivityBasis] = useState<SensitivityBasis>('db1');
 
   return (
     <>
@@ -94,11 +102,49 @@ export function HeadfiFormWiredSection({
       </div>
       <div className="col-span-2 flex flex-col gap-4 sm:grid sm:grid-cols-4 sm:gap-x-6">
         <div className="sm:col-span-2">
-          <HeadfiFormTextInput label="임피던스 (Ω)" field="impedance" type="number" formData={formData} setFormData={setFormData} />
+          <HeadfiFormTextInput
+            label="임피던스 (Ω)"
+            field="impedance"
+            type="number"
+            formData={formData}
+            setFormData={setFormData}
+            onValueChange={(value) => {
+              setFormData((prev) => ({
+                ...prev,
+                ...applySensitivityFromImpedance(prev, value, sensitivityBasis),
+              }));
+            }}
+          />
         </div>
         <div className="grid grid-cols-2 gap-x-6 sm:contents">
-          <HeadfiFormTextInput label="db SPL/V" field="db1" type="number" formData={formData} setFormData={setFormData} />
-          <HeadfiFormTextInput label="db/mW" field="db2" type="number" formData={formData} setFormData={setFormData} />
+          <HeadfiFormTextInput
+            label="db SPL/V"
+            field="db1"
+            type="number"
+            formData={formData}
+            setFormData={setFormData}
+            onValueChange={(value) => {
+              setSensitivityBasis('db1');
+              setFormData((prev) => ({
+                ...prev,
+                ...applySensitivityFromDb1(prev, value),
+              }));
+            }}
+          />
+          <HeadfiFormTextInput
+            label="db/mW"
+            field="db2"
+            type="number"
+            formData={formData}
+            setFormData={setFormData}
+            onValueChange={(value) => {
+              setSensitivityBasis('db2');
+              setFormData((prev) => ({
+                ...prev,
+                ...applySensitivityFromDb2(prev, value),
+              }));
+            }}
+          />
         </div>
       </div>
       <div className="col-span-2">

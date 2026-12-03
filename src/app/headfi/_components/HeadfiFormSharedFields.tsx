@@ -14,6 +14,7 @@ type HeadfiFormTextInputProps = HeadfiFormSectionProps & {
   field: keyof HeadfiFormData;
   type?: string;
   isActive?: boolean;
+  onValueChange?: (value: string) => void;
 };
 
 export function HeadfiFormTextInput({
@@ -23,6 +24,7 @@ export function HeadfiFormTextInput({
   isActive = true,
   formData,
   setFormData,
+  onValueChange,
 }: HeadfiFormTextInputProps) {
   return (
     <div>
@@ -31,7 +33,14 @@ export function HeadfiFormTextInput({
         type={type}
         className={`${INPUT_BASE_CLASS} ${!isActive ? DISABLED_CLASS : ''}`}
         value={formData[field]}
-        onChange={(e) => setFormData({ ...formData, [field]: e.target.value })}
+        onChange={(e) => {
+          const value = e.target.value;
+          if (onValueChange) {
+            onValueChange(value);
+            return;
+          }
+          setFormData({ ...formData, [field]: value });
+        }}
         disabled={!isActive}
         placeholder={!isActive ? '해당 없음' : ''}
       />
