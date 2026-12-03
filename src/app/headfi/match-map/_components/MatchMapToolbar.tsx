@@ -3,25 +3,20 @@
 import type { CSSProperties } from 'react';
 import type { ConnectionGroup } from './connectionGroup';
 
-export type CategoryFilter = '전체' | '헤드폰' | '이어폰';
 export type ConnectionFilter = '전체' | ConnectionGroup;
+export type MatchMapListTab = 'headphone' | 'earphone' | 'combo';
 
 type MatchMapToolbarProps = {
+  listTab: MatchMapListTab;
   searchQuery: string;
   onSearchChange: (value: string) => void;
-  evaluatedOnly: boolean;
-  onEvaluatedOnlyChange: (value: boolean) => void;
-  evaluatedCompleteCount: number;
   connectionFilter: ConnectionFilter;
   onConnectionFilterChange: (value: ConnectionFilter) => void;
-  categoryFilter: CategoryFilter;
-  onCategoryFilterChange: (value: CategoryFilter) => void;
 };
 
-const CATEGORY_FILTER_OPTIONS: CategoryFilter[] = ['전체', '헤드폰', '이어폰'];
 const CONNECTION_FILTER_OPTIONS: ConnectionFilter[] = ['전체', 'USB', 'XLR', 'LP·CD·광'];
 
-const LEGEND_ITEMS: { label: string; swatch: string; border?: string }[] = [
+const LEGEND_ITEMS: { label: string; swatch: string }[] = [
   {
     label: '285+ · 마스터 M',
     swatch: 'color-mix(in srgb, #22a06b 62%, var(--card-bg))',
@@ -63,20 +58,22 @@ const dividerStyle: CSSProperties = {
   background: 'var(--border)',
 };
 
+function searchPlaceholder(listTab: MatchMapListTab): string {
+  if (listTab === 'headphone') return '헤드폰 검색';
+  if (listTab === 'earphone') return '이어폰 검색';
+  return '조합 검색';
+}
+
 export function MatchMapToolbar({
+  listTab,
   searchQuery,
   onSearchChange,
-  evaluatedOnly,
-  onEvaluatedOnlyChange,
-  evaluatedCompleteCount,
   connectionFilter,
   onConnectionFilterChange,
-  categoryFilter,
-  onCategoryFilterChange,
 }: MatchMapToolbarProps) {
   return (
     <div
-      className="space-y-2 py-3"
+      className="py-3"
       style={{
         borderTop: '1px solid var(--border)',
         borderBottom: '1px solid var(--border)',
@@ -87,7 +84,7 @@ export function MatchMapToolbar({
           type="search"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="헤드폰·조합 검색"
+          placeholder={searchPlaceholder(listTab)}
           className="h-8 w-full rounded-md px-2.5 text-xs sm:w-60 sm:shrink-0"
           style={{
             background: 'var(--badge-bg)',
@@ -95,60 +92,40 @@ export function MatchMapToolbar({
             color: 'var(--foreground)',
           }}
         />
-        <button
-          type="button"
-          onClick={() => onEvaluatedOnlyChange(!evaluatedOnly)}
-          className="flex h-8 shrink-0 items-center rounded-full px-2.5 font-medium transition-colors"
-          style={filterToggleStyle(evaluatedOnly)}
-          aria-pressed={evaluatedOnly}
-        >
-          평가 완료 모델만 ({evaluatedCompleteCount})
-        </button>
-        <span className="hidden h-5 sm:inline-block" style={dividerStyle} aria-hidden />
-        <span className="shrink-0 text-xs font-semibold opacity-60">연결</span>
-        {CONNECTION_FILTER_OPTIONS.map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => onConnectionFilterChange(option)}
-            className="flex h-8 shrink-0 items-center rounded-full px-2.5 font-medium transition-colors"
-            style={filterToggleStyle(connectionFilter === option)}
-            aria-pressed={connectionFilter === option}
-          >
-            {option}
-          </button>
-        ))}
-        <span className="hidden h-5 sm:inline-block" style={dividerStyle} aria-hidden />
-        <span className="shrink-0 text-xs font-semibold opacity-60">카테고리</span>
-        {CATEGORY_FILTER_OPTIONS.map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => onCategoryFilterChange(option)}
-            className="flex h-8 shrink-0 items-center rounded-full px-2.5 font-medium transition-colors"
-            style={filterToggleStyle(categoryFilter === option)}
-            aria-pressed={categoryFilter === option}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="shrink-0 text-xs font-semibold opacity-60">등급</span>
-        {LEGEND_ITEMS.map((item) => (
-          <span key={item.label} className="inline-flex items-center gap-1.5 text-[10px] opacity-80">
-            <span
-              className="inline-block size-2.5 shrink-0 rounded-sm"
-              style={{
-                background: item.swatch,
-                border: '1px solid var(--border)',
-              }}
-              aria-hidden
-            />
-            {item.label}
-          </span>
-        ))}
+        {listTab === 'combo' ? (
+          <>
+            <span className="hidden h-5 sm:inline-block" style={dividerStyle} aria-hidden />
+            <span className="shrink-0 text-xs font-semibold opacity-60">연결</span>
+            {CONNECTION_FILTER_OPTIONS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => onConnectionFilterChange(option)}
+                className="flex h-8 shrink-0 items-center rounded-full px-2.5 font-medium transition-colors"
+                style={filterToggleStyle(connectionFilter === option)}
+                aria-pressed={connectionFilter === option}
+              >
+                {option}
+              </button>
+            ))}
+          </>
+        ) : null}
+        <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="shrink-0 text-xs font-semibold opacity-60">등급</span>
+          {LEGEND_ITEMS.map((item) => (
+            <span key={item.label} className="inline-flex items-center gap-1.5 text-[10px] opacity-80">
+              <span
+                className="inline-block size-2.5 shrink-0 rounded-sm"
+                style={{
+                  background: item.swatch,
+                  border: '1px solid var(--border)',
+                }}
+                aria-hidden
+              />
+              {item.label}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );

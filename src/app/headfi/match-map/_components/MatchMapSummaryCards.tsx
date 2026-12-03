@@ -1,6 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
+import { scoreTextColor } from './matchMapScoreUi';
 
 export type MatchMapBestCell = {
   hpName: string;
@@ -42,7 +43,7 @@ export function MatchMapSummaryCards({
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
       <div className="rounded-xl p-3" style={cardStyle}>
-        <p className="text-[11px] font-semibold opacity-60">최고 매칭 조합</p>
+        <p className="text-[11px] font-semibold opacity-60">베스트 매칭</p>
         {bestCell ? (
           <div className="mt-1.5 space-y-1">
             <p className="text-sm font-semibold leading-snug">
@@ -57,11 +58,11 @@ export function MatchMapSummaryCards({
                 </span>
               ) : null}
             </p>
-            <p className="text-lg font-semibold tabular-nums">
+            <p className="text-sm font-semibold tabular-nums opacity-80">
               {bestCell.score}
               <span className="ml-1 text-xs font-medium opacity-60">/ 300</span>
             </p>
-            <p className="text-xs opacity-70">{bestCell.comboLabel}</p>
+            <p className="truncate text-base font-semibold leading-snug" title={bestCell.comboLabel}>{bestCell.comboLabel}</p>
           </div>
         ) : (
           <p className="mt-2 text-sm opacity-50">—</p>
@@ -69,11 +70,14 @@ export function MatchMapSummaryCards({
       </div>
 
       <div className="rounded-xl p-3" style={cardStyle}>
-        <p className="text-[11px] font-semibold opacity-60">평균 최고 조합</p>
+        <p className="text-[11px] font-semibold opacity-60">베스트 구동 조합</p>
         {bestAvgCombo ? (
           <div className="mt-1.5 space-y-1">
-            <p className="text-sm font-semibold leading-snug">{bestAvgCombo.comboLabel}</p>
-            <p className="text-lg font-semibold tabular-nums">
+            <p className="truncate text-sm font-semibold leading-snug" title={bestAvgCombo.comboLabel}>{bestAvgCombo.comboLabel}</p>
+            <p
+              className="text-lg font-semibold tabular-nums"
+              style={{ color: scoreTextColor(bestAvgCombo.average) }}
+            >
               {bestAvgCombo.average.toFixed(1)}
             </p>
             <p className="text-xs opacity-70">
@@ -86,11 +90,14 @@ export function MatchMapSummaryCards({
       </div>
 
       <div className="rounded-xl p-3" style={cardStyle}>
-        <p className="text-[11px] font-semibold opacity-60">평균 최고 헤드폰</p>
+        <p className="text-[11px] font-semibold opacity-60">베스트 매칭 리시버</p>
         {bestAvgHeadphone ? (
           <div className="mt-1.5 space-y-1">
             <p className="text-sm font-semibold leading-snug">{bestAvgHeadphone.hpName}</p>
-            <p className="text-lg font-semibold tabular-nums">
+            <p
+              className="text-lg font-semibold tabular-nums"
+              style={{ color: scoreTextColor(bestAvgHeadphone.average) }}
+            >
               {bestAvgHeadphone.average.toFixed(1)}
             </p>
             <p className="text-xs opacity-70">

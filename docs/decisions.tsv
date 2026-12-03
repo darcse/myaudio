@@ -3,3 +3,4 @@ D-001	2026-12-03	헤드파이 상세 등록 앨범은 best_match_headphone_id �
 D-002	2026-12-03	album.manual_recommended_headphone_ids 컬럼 DROP — 1순위는 best_match_headphone_id로 이관 완료, 앱 미사용. DROP은 JW 확인 후 별도 진행	플래너 (T-161)	보류	album 테이블, docs/sql/261203_T-161.sql
 D-003	2026-12-03	T-168 codex 지적 "feature_list/GEAR.json·docs/tasks/T-167.json이 TASK scope 밖 미커밋 변경" 반박 — 플래너의 GEAR-056 등록과 T-167 보관이라 정상	codex 검수 T-168	거절	feature_list/GEAR.json, docs/tasks/T-167.json
 D-004	2026-12-03	T-171 codex 지적 "방출·매칭 제외 조합 모달 요약이 채점 불가 대상의 기존 점수까지 포함" 반박 — 방출 조합도 기존 점수는 계속 보여 주므로 그 평균·평가 수를 요약하는 게 맞다	codex 검수 T-171	거절	MatchMapScoreListModal.tsx
+D-005	2026-12-04	T-174 codex 지적 "순위 패널 막대 최소 8%가 230~300 구간 비율과 다름" 반박 — 낮은 점수도 막대가 보이게 한 의도(샘플 A안과 동일)	codex 검수 T-174	거절	MatchMapRankingPanel.tsx

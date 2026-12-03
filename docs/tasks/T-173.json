@@ -1,0 +1,32 @@
+{
+  "id": "T-173",
+  "feature_id": "GEAR-056",
+  "reason": "spec-change",
+  "origin": "JW 화면 확인 피드백 — 점수 모달의 전체 매칭·재채점 포함 버튼을 상단 헤더 영역 오른쪽으로 옮겨 본문 자리를 아끼자",
+  "review": "none",
+  "goal": "MatchMapScoreListModal의 일괄 채점 영역(전체 매칭·재채점 포함·실패 재시도·진행 current/total·중단·재채점 인라인 확인)을 별도 줄에서 빼 상단 헤더(썸네일·이름·요약) 오른쪽에 둔다.",
+  "context": "이전 TASK(T-172)의 scope·done은 잊고 이 TASK.json만 기준으로 한다. 대상: src/app/headfi/match-map/_components/MatchMapScoreListModal.tsx 325~430행 부근.\n\n- 헤더(border-b 블록) 안을 flex로 왼쪽 [썸네일·이름·카테고리·요약] / 오른쪽 [일괄 채점 영역]으로 나눈다. 오른쪽은 shrink-0, 버튼들은 한 줄(flex-wrap, justify-end)로 세로 가운데 또는 아래 정렬. 지금 헤더 아래에 있던 별도 일괄 채점 줄(mb-3 flex …)은 없앤다.\n- 닫기 ×(absolute 오른쪽 위)와 겹치지 않게 한다. 지금 헤더의 pr-9·pt-7 여백을 유지하거나 버튼이 × 아래 줄에 오도록 맞춘다.\n- 재채점 포함 인라인 확인('기존 점수도 다시 채점합니다.' + 취소·확인)과 진행 중 표시(current/total·중단)도 같은 오른쪽 자리에서 바뀌어 보이게 한다. 확인 문구가 길면 오른쪽 영역 안에서 줄바꿈되어도 된다.\n- 모바일(md 미만): 오른쪽 영역이 이름 블록 아래로 내려가 왼쪽 정렬되어도 된다(flex-col md:flex-row 등). 가로 넘침 없게.\n- 버튼 동작·문구·disabled 조건은 그대로. 마크업 이동만 한다.",
+  "scope": {
+    "in": [
+      "src/app/headfi/match-map/_components/MatchMapScoreListModal.tsx",
+      "TASK.json의 status·result"
+    ],
+    "out": [
+      "일괄 채점·분석 로직 변경 금지",
+      "2패널·목록·상세 레이아웃 변경 금지",
+      "표 제거·카드·사이드 순위 패널(다음 TASK)",
+      "match-map 폴더 밖 수정 금지",
+      "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
+    ]
+  },
+  "done": [
+    "md 이상에서 일괄 채점 버튼이 헤더 오른쪽에 있고 별도 줄이 없다",
+    "× 버튼과 겹치지 않고, 재채점 확인·진행 중 표시도 같은 자리에서 보인다",
+    "모바일에서 가로 넘침 없이 이름 아래로 내려온다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약을 적는다"
+  ],
+  "status": "done",
+  "result": "변경 요약: MatchMapScoreListModal의 일괄 채점 영역(전체 매칭·재채점 포함·실패 재시도·진행/중단·인라인 확인)을 헤더 아래 별도 줄에서 제거하고, 헤더 안 오른쪽(shrink-0, justify-end wrap)으로 옮겼다. md 미만에서는 이름 블록 아래 왼쪽 정렬로 내려온다. 버튼 동작·문구·disabled는 그대로다.\n\n바뀐 파일: MatchMapScoreListModal.tsx, TASK.json\n검증: npx tsc --noEmit 통과, npm run lint 통과(경고 1: no-img-element)\ngit diff --stat: MatchMapScoreListModal.tsx 헤더 레이아웃만 조정"
+}

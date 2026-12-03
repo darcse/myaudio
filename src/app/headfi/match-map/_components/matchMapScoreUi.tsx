@@ -15,10 +15,6 @@ export function cellKey(comboId: string, hpId: number): string {
   return `${comboId}-${hpId}`;
 }
 
-export function deviceName(brand: string | null | undefined, model: string | null | undefined): string {
-  return `${brand ?? ''} ${model ?? ''}`.trim() || '—';
-}
-
 export function hpModelLabel(item: Headfi): string {
   return (item.model || item.brand || '').trim();
 }
@@ -41,6 +37,33 @@ export function scoreCellBackground(total: number): string {
     return 'var(--match-score-gray-strong)';
   }
   return 'var(--match-score-gray-soft)';
+}
+
+export function scoreTextColor(total: number): string {
+  if (total >= 285) return '#22a06b';
+  if (total >= 270) return '#e5a100';
+  if (total >= 240) return '#5bb8e8';
+  return 'var(--foreground)';
+}
+
+export function averageScoreBarWidth(average: number): number {
+  return Math.max(8, Math.min(100, ((average - 230) / 70) * 100));
+}
+
+export function AverageScoreBar({ average }: { average: number | null }) {
+  return (
+    <div className="h-1 overflow-hidden rounded-full" style={{ background: 'var(--badge-bg)' }}>
+      {average != null ? (
+        <div
+          className="h-full rounded-full"
+          style={{
+            width: `${averageScoreBarWidth(average)}%`,
+            background: scoreCellBackground(average),
+          }}
+        />
+      ) : null}
+    </div>
+  );
 }
 
 export function ScoreBar({ label, value }: { label: string; value: number }) {
