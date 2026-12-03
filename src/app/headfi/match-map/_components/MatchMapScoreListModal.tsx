@@ -322,9 +322,9 @@ export function MatchMapScoreListModal({
           &times;
         </button>
 
-        <div className="mb-3 shrink-0 border-b pb-3 pr-9" style={{ borderColor: 'var(--border)' }}>
+        <div className="mb-3 shrink-0 border-b pb-3" style={{ borderColor: 'var(--border)' }}>
           <div className="flex flex-col gap-3 pt-7 md:flex-row md:items-end md:justify-between md:gap-4">
-            <div className="flex min-w-0 flex-1 items-start gap-3">
+            <div className="flex min-w-0 flex-1 items-start gap-3 pr-9">
               {thumbnail ? (
                 <img
                   src={thumbnail}
