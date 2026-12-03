@@ -7,30 +7,43 @@
 
 ## 현재 상태
 
-- 완료: GEAR-056 매칭 맵 개편(T-168~T-174). JW 확인 완료, passes true. 매트릭스 표는 없어졌고 헤드폰|이어폰|조합 탭 카드 + 오른쪽 평균 순위(상위 10) + 2패널 점수 모달 구조
-- 다음: 정해진 작업 없음. JW가 쓰면서 문제 나오면 BUG 항목·새 TASK로 처리
-- 보류: 1:1 비교(나머지 완료 후 재논의하기로 함), 조합 모달 안 연결 필터(넣지 않음)
+- 직전 완료: GEAR-056 매칭 맵 개편(T-168~T-174), passes true. TASK.json은 T-174(done) 그대로
+- 다음 작업(미착수, 논의 중): DAC·AMP·DAP 등록 폼에 출력 수치 계산 기능 추가 — GEAR-057로 등록 예정, feature_list·TASK 아직 없음
+- 보류: 매칭 맵 1:1 비교
 - 미커밋 변경: 없음
 
-## 핵심 결정
+## 다음 작업 맥락 (출력 수치 계산기)
 
-- 스티치 샘플은 배치만 참고(JW). 채점은 기존 AI 프로세스(드라이브+시너지+장르, 마스터 조합 +20) 그대로, 수동 점수 입력 없음. 색·폰트는 마이오디오 CSS 변수, 등급 5단계(285/270/240/210)
-- 요약 카드: 베스트 매칭(최고 셀, 조합 이름 강조) · 베스트 구동 조합(조합 평균 최고) · 베스트 매칭 리시버(리시버 평균 최고). 조합 이름은 연결 정보 없이 truncate, 평균 점수는 등급 글자색
-- 사이드 패널은 A안(현재 탭 기준 평균 순위표, 클릭 시 같은 모달). B안(선택 미리보기)은 클릭 의미가 폭마다 달라져 버림
-- 카드 막대는 평가 진행률이 아니라 평균 점수 막대(진행률은 전부 채점하면 의미 없음). 평가 수는 '평균 X · 평가 n/N' 텍스트
-- 채점은 모달에서만. md 이상 좌목록·우상세 2패널, 모바일은 줄 펼침. 일괄 채점은 리시버·조합 양방향(useMatchBatch), 상태는 MatchMapTab에 있어 모달을 닫아도 진행. 진행 중 칸·실행 중 키는 동기 ref로 중복 방지
-- 연결 그룹: device_link XLR → XLR / LP·CD·Cassette 또는 광·동축·포노 아웃 → LP·CD·광 / 그 외 USB (connectionGroup.ts)
-- 매칭맵 데이터 원본(다른 앱 참고용): headfi_match_cache(점수) + headfi_combos(조합) + headfi(pairing_combo_id·status2)
+- 기존 필드(DAC·AMP·DAC/AMP·DAP 공통, 라벨은 src/app/headfi/dacAmpSpec.ts HEADFI_DAC_AMP_LABELS):
+  - 정합 임피던스 (Rk) → DB `output_impedance`(Ω)
+  - Vrms@32Ω → DB `vrms_bal`(V), Vrms@300Ω → DB `vrms_single`(V) — 컬럼명은 예전 BAL/Single 시절 이름(GEAR 이력 참고)
+- 폼 위치: src/app/headfi/_components/HeadfiFormDacAmpSection.tsx, HeadfiFormDapSection.tsx, 입력칸은 HeadfiFormSharedFields.tsx의 HeadfiFormVrmsField
+- 이 값들은 포지션맵·매칭 점수 Gemini 프롬프트에도 들어간다(formatDacAmpSpecsForPrompt)
+- 플래너가 JW에게 제안한 계산:
+  - ① mW@부하 → Vrms: V = √(P[W] × R). 예 1000mW@32Ω → 5.66V, 300mW@300Ω → 9.49V (정확)
+  - ② 무부하 전압 + Zout → 부하 전압: V = Voc × RL/(RL+Zout) (추정 — 저부하는 전류 한계로 과대 추정 가능, '추정' 표시 권장)
+  - ③ Rk 참고 표시: 1/8 법칙, 권장 리시버 임피던스 8×Rk Ω 이상
+- JW 답을 받아야 할 질문(아직 미답):
+  1. 범위: ①만 / ①+②(추정 표시) — 플래너 추천 ①+②
+  2. 입력 방식: A 각 Vrms 칸 옆 '계산' 팝오버(부하 32/300 미리 채움, mW 입력 → V 채움) / B 폼 하단 계산기 영역 — 추천 A
+  3. 밸런스·싱글 중 어느 출력을 @32/@300 칸에 넣어 왔는지(기준을 안내 문구에 반영)
+  4. '정합 임피던스(Rk)'가 앰프 출력 임피던스를 뜻하는지(맞으면 ③ 추가 가능)
+  5. 원문 스펙('1000mW@32Ω') 저장 여부 — 추천: 저장 안 함, 스키마 변경 없음
+- JW는 시각 결정 전에 HTML 샘플을 원할 수 있다(A/B 계산기 모양)
+
+## 핵심 결정 (최근)
+
+- 매칭 맵: 헤드폰|이어폰|조합 탭 카드 + 평균 순위 패널(A안) + 2패널 점수 모달. 채점은 기존 AI 프로세스, 수동 입력 없음. 상세는 feature_list/GEAR.json GEAR-056, docs/decisions.tsv D-003~D-005
+- 매칭맵 데이터 원본(다른 앱 참고용): headfi_match_cache + headfi_combos + headfi(pairing_combo_id·status2)
 
 ## 주의사항
 
-- 매칭맵 코드: src/app/headfi/match-map/_components/ (MatchMapTab, SummaryCards, Toolbar, ReceiverCard, ComboCard, RankingPanel, ScoreListModal, ScoreDetail, useMatchBatch, matchMapScoreUi, connectionGroup)
-- headfiMatchScore.ts·headfiComboUtils.ts·점수 API는 가져다 쓰기만 했다
-- lint 경고 no-img-element 3건(썸네일 <img>)은 기존 HeadfiList와 같은 패턴이라 허용
+- 세션 시작 시 HARNESS.md·CONVENTIONS.md 먼저, 작업 대상의 docs/specs/headfi.md도 읽는다
+- 신규 기능 TASK는 review·reason·origin 필수. 이번 작업은 신규 기능이라 review codex 권장
 - 워커 지시 전 TASK.json 쓰기 성공을 먼저 확인한다(같은 병렬 호출로 묶다가 두 번 사고)
-- 신규 기능 TASK는 review·reason·origin 필수, 반박 지적은 docs/decisions.tsv(D-003~D-005가 이번 개편분)
+- 계산 로직은 순수 함수(예: src/app/headfi/dacAmpSpec.ts 또는 새 유틸)로 두고 폼은 호출만
 
 ## 다음 첫 액션
 
-1. 세션 시작 절차 후 JW에게 다음 작업을 묻는다
-2. 매칭맵 버그 제보가 오면 feature_list/GEAR.json에 BUG 항목 추가 → TASK.json 작성(docs/tasks/T-174.json 다음 번호 T-175)
+1. 세션 시작 절차 후 JW에게 위 질문 1~5 답을 받는다(필요하면 계산기 A/B HTML 샘플 먼저)
+2. feature_list/GEAR.json에 GEAR-057 추가 → TASK.json을 docs/tasks/T-174.json으로 보관 → T-175 작성 → Cursor 워커(새 feature라 새로 띄움, --worktree current --keep-open)
