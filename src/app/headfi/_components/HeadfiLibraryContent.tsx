@@ -35,7 +35,10 @@ import type {
   HeadfiSaleFormData,
   SelectedHeadfi,
 } from '../types';
-import { fetchMatchedHeadphonesForGear } from '../fetchMatchedHeadphonesForGear';
+import {
+  fetchMatchedHeadphonesForGear,
+  type MatchedHeadphone,
+} from '../fetchMatchedHeadphonesForGear';
 import { buildGearByIdMap, formatComboLabel, HEADFI_COMBO_SELECT, isActiveHeadfiCombo, isSourceOnlyCombo, resolvePairingComboLabel } from '../headfiComboUtils';
 import { HeadfiSpendingStatsModal } from './HeadfiSpendingStatsModal';
 import { HeadfiAccessoryModal } from './HeadfiAccessoryModal';
@@ -91,9 +94,7 @@ export function HeadfiLibraryContent() {
   const [matchedMatchingDevice, setMatchedMatchingDevice] = useState<{ id: number; brand: string; model: string } | null>(
     null,
   );
-  const [matchedHeadphones, setMatchedHeadphones] = useState<
-    { id: number; brand: string; model: string; category: string; image_url?: string | null }[]
-  >([]);
+  const [matchedHeadphones, setMatchedHeadphones] = useState<MatchedHeadphone[]>([]);
   const [viewingAlbum, setViewingAlbum] = useState<Album | null>(null);
   const [audioTags, setAudioTags] = useState<string[]>([]);
   const [albumIntroLoading, setAlbumIntroLoading] = useState(false);

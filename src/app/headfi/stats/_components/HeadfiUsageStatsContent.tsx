@@ -9,7 +9,10 @@ import { fetchAllRows, fetchSmallTableRows, selectCountOptions } from '@/lib/sup
 import { useAuthState } from '@/hooks/useAuthState';
 import { HeadfiDetailModal } from '@/app/headfi/_components/HeadfiDetailModal';
 import { HeadfiPageHeader, HeadfiSubHeader } from '@/app/headfi/_components/HeadfiPageHeader';
-import { fetchMatchedHeadphonesForGear } from '@/app/headfi/fetchMatchedHeadphonesForGear';
+import {
+  fetchMatchedHeadphonesForGear,
+  type MatchedHeadphone,
+} from '@/app/headfi/fetchMatchedHeadphonesForGear';
 import { buildGearByIdMap, HEADFI_COMBO_SELECT, resolvePairingComboLabel } from '@/app/headfi/headfiComboUtils';
 import type { Headfi, HeadfiCombo } from '@/app/headfi/types';
 import { isDacAmpDapCategory } from '@/lib/headfiMatchScore';
@@ -61,9 +64,7 @@ export function HeadfiUsageStatsContent({ embedded = false }: { embedded?: boole
     brand: string;
     model: string;
   } | null>(null);
-  const [matchedHeadphones, setMatchedHeadphones] = useState<
-    { id: number; brand: string; model: string; category: string; image_url?: string | null }[]
-  >([]);
+  const [matchedHeadphones, setMatchedHeadphones] = useState<MatchedHeadphone[]>([]);
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);

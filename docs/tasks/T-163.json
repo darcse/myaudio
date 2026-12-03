@@ -1,0 +1,36 @@
+{
+  "id": "T-163",
+  "feature_id": "GEAR-054",
+  "reason": "spec-change",
+  "origin": "JW 요청 — 헤드폰 모달 매칭 조합 표시가 길다(소스·연결·브랜드 포함), DAC/AMP 모달에 조합으로 등록한 매칭 헤드폰이 안 나온다",
+  "review": "none",
+  "goal": "(1) 헤드폰·이어폰 상세 모달의 매칭 조합 표시를 기기 모델명만으로 줄인다. 예: 'Windows Desktop → iFi ZEN Air DAC 2 + FiiO Jadeaudio GIGAS 1 · 스트리밍 · USB · RCA / 12 DB' → 'ZEN Air DAC 2 + GIGAS 1 / 12 DB'. (2) DAC·AMP·DAC/AMP·DAP 상세 모달의 '매칭 모델'에 이 기기를 조합의 기기1(select1_id)·기기2(select2_id)로 포함한 조합을 pairing_combo_id로 등록한 헤드폰·이어폰도 표시한다.",
+  "context": "읽을 스펙: docs/specs/headfi.md, feature_list/GEAR.json의 GEAR-054(그리고 참고로 GEAR-036·GEAR-037).\n\n(1) 표시 라벨\n- 라벨은 src/app/headfi/headfiComboUtils.ts의 resolvePairingComboLabel → formatComboPairingDisplayLabel이 만든다. 현재 소스('소스 → ')·브랜드·연결 접미사(formatComboConnectionSuffix)가 붙는다.\n- resolvePairingComboLabel(=모달 표시 전용, 사용처: HeadfiLibraryContent·useHeadfiComboOptions·HeadfiUsageStatsContent)이 '기기1 모델 + 기기2 모델'만 돌려주게 한다. 모델명은 기존 formatGearMapLabel(model 우선, 없으면 brand)을 재사용한다.\n- 기기1만 있으면 기기1 모델만, 소스 단독 조합(select1_id null)이면 소스 모델명만 표시한다.\n- gain 붙이는 부분(HeadfiInfoSection renderMatchingLink의 ' / gain')은 그대로 둔다.\n- formatComboPairingDisplayLabel·formatGearPairingDisplayLabel이 이 변경으로 미사용이 되면 정리한다. formatComboLabel·formatComboMapLabel·청취 이력 라벨 등 다른 라벨은 건드리지 않는다.\n\n(2) 역방향 매칭 모델\n- 현재 4곳이 headfi에서 category in (헤드폰,이어폰) and matching = String(id)로만 조회한다(레거시 컬럼 경로):\n  src/app/headfi/_components/HeadfiLibraryContent.tsx(~340줄), src/app/_components/DashboardContent.tsx(~316줄), src/app/albums/stats/_components/AlbumStatsContent.tsx(~527줄), src/app/headfi/stats/_components/HeadfiUsageStatsContent.tsx(~179줄).\n- 추가 경로: headfi_combos에서 select1_id = id 또는 select2_id = id 인 조합 id 목록(삭제된 조합 포함 — GEAR-037상 삭제 조합을 참조한 헤드폰도 매칭 표시가 유지되므로)을 구하고, 헤드폰·이어폰 중 pairing_combo_id가 그 목록에 있는 기기를 합친다. source_id로만 들어간 경우는 제외한다(DAP가 소스로 쓰인 조합 포함).\n- 레거시 matching 결과와 합칠 때 id로 중복 제거하고, 기존처럼 brand·model 순으로 정렬한다.\n- 4곳이 같은 로직을 복붙하지 않도록 조회 함수를 하나 만들어(예: headfi 폴더의 유틸/액션) 4곳에서 호출한다. 이미 조합 목록을 메모리에 가진 화면이라도 단순화를 위해 같은 함수를 써도 된다. 기존 effect deps·취소 처리 방식은 유지한다.\n- 표시 대상 카테고리 조건(isDacAmpDapCategory)은 그대로 둔다. Source 카테고리 모달은 대상이 아니다.\n- 빈 목록 문구('이 기기를 매칭으로 선택한 헤드폰이 없습니다.')는 그대로 둔다.",
+  "scope": {
+    "in": [
+      "src/app/headfi/headfiComboUtils.ts",
+      "src/app/headfi/_components/HeadfiLibraryContent.tsx",
+      "src/app/_components/DashboardContent.tsx",
+      "src/app/albums/stats/_components/AlbumStatsContent.tsx",
+      "src/app/headfi/stats/_components/HeadfiUsageStatsContent.tsx",
+      "공용 조회 함수를 둘 headfi 폴더의 파일 1개(기존 파일 또는 신규)",
+      "TASK.json의 status·result"
+    ],
+    "out": [
+      "DB 스키마·SQL 변경 금지",
+      "HeadfiInfoSection.tsx의 UI 구조 변경 금지(필요해 보이면 result에 보고)",
+      "조합 관리·매칭맵·청취 이력 라벨 변경 금지",
+      "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지"
+    ]
+  },
+  "done": [
+    "헤드폰·이어폰 모달 매칭 표시가 소스·연결·브랜드 없이 '기기1 모델 + 기기2 모델'(소스 단독은 소스 모델)로 나온다",
+    "DAC·AMP·DAC/AMP·DAP 모달 매칭 모델에 조합 기기1·기기2 경로로 등록한 헤드폰·이어폰이 레거시 경로와 합쳐 중복 없이 나오고, 소스 경로는 제외된다",
+    "역방향 조회 로직이 공용 함수 하나에 있고 4곳이 그것을 호출한다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "result에 변경 요약, 바뀐 파일, 미사용으로 정리한 함수, 검증 결과, git diff --stat 요약을 적는다"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n(1) resolvePairingComboLabel이 소스·연결·브랜드 없이 formatGearMapLabel 기준 '기기1 모델 + 기기2 모델'(소스 단독은 소스 모델)만 반환하도록 변경. gain 접미사(HeadfiInfoSection)는 미변경.\n(2) fetchMatchedHeadphonesForGear 공용 함수 추가 — 레거시 matching 경로 + select1_id/select2_id 조합(삭제 포함)의 pairing_combo_id 경로를 합쳐 id 중복 제거 후 brand·model 정렬. source_id만 매칭된 조합은 제외.\n(3) HeadfiLibraryContent·DashboardContent·AlbumStatsContent·HeadfiUsageStatsContent 4곳이 공용 함수를 호출하도록 교체. effect deps 유지.\n\n바뀐 파일:\n- src/app/headfi/headfiComboUtils.ts\n- src/app/headfi/fetchMatchedHeadphonesForGear.ts (신규)\n- src/app/headfi/_components/HeadfiLibraryContent.tsx\n- src/app/_components/DashboardContent.tsx\n- src/app/albums/stats/_components/AlbumStatsContent.tsx\n- src/app/headfi/stats/_components/HeadfiUsageStatsContent.tsx\n- TASK.json (status·result)\n\n미사용 정리: formatGearPairingDisplayLabel, formatComboPairingDisplayLabel 삭제.\n\n검증: npx tsc --noEmit 통과, npm run lint 통과.\n\ngit diff --stat (이번 작업 관련):\n headfiComboUtils.ts | 미사용 페어링 라벨 2함수 제거·resolvePairingComboLabel 간소화\n fetchMatchedHeadphonesForGear.ts | 신규\n 호출부 4파일 | 레거시 matching 조회 → 공용 함수 호출\n(+ TASK.json status/result)\n\n리스크/참고: useHeadfiComboOptions도 resolvePairingComboLabel을 쓰므로 폼의 매칭 조합 옵션 라벨도 동일하게 간소화됨(TASK context에 사용처로 명시됨). 조합 관리·매칭맵·청취 이력 라벨(formatComboLabel/formatComboMapLabel 등)은 미변경.\n"
+}

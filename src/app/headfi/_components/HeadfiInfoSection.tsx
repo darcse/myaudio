@@ -16,6 +16,7 @@ import {
 } from '../headfiStatus';
 import { formatKrw } from '../spendingStats';
 import type { Headfi, HeadfiAccessory, HeadfiAccessoryLinkedGear, HeadfiSale } from '../types';
+import type { MatchedHeadphone } from '../fetchMatchedHeadphonesForGear';
 import {
   HEADFI_DAC_AMP_LABELS,
   formatAmpTypeDisplay,
@@ -122,7 +123,7 @@ type HeadfiInfoSectionProps = {
   viewingItem: Headfi;
   matchedMatchingDevice: { id: number; brand: string; model: string } | null;
   pairingComboLabel?: string | null;
-  matchedHeadphones: { id: number; brand: string; model: string; category: string; image_url?: string | null }[];
+  matchedHeadphones: MatchedHeadphone[];
   accessories?: HeadfiAccessory[];
   linkedGear?: HeadfiAccessoryLinkedGear[];
   accessoryCacheReady?: boolean;
@@ -425,7 +426,7 @@ export function HeadfiInfoSection({
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[11px] opacity-70">{h.brand}</p>
+                    <p className="line-clamp-2 text-[11px] opacity-70">{h.devicesLabel}</p>
                     <p className="truncate text-sm font-semibold">{h.model}</p>
                   </div>
                 </Link>

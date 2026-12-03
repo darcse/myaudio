@@ -21,7 +21,10 @@ import { HeadfiDetailModal } from '@/app/headfi/_components/HeadfiDetailModal';
 import { HeadfiForm } from '@/app/headfi/_components/HeadfiForm';
 import type { Headfi, HeadfiFormData, SelectedHeadfi } from '@/app/headfi/types';
 import { emptyHeadfiFormData, headfiToFormData } from '@/app/headfi/utils';
-import { fetchMatchedHeadphonesForGear } from '@/app/headfi/fetchMatchedHeadphonesForGear';
+import {
+  fetchMatchedHeadphonesForGear,
+  type MatchedHeadphone,
+} from '@/app/headfi/fetchMatchedHeadphonesForGear';
 import { useHeadfiComboOptions } from '@/app/headfi/useHeadfiComboOptions';
 import { isDacAmpDapCategory } from '@/lib/headfiMatchScore';
 import { buildListenHistoryIndex } from '@/app/artists/utils';
@@ -245,9 +248,7 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
     brand: string;
     model: string;
   } | null>(null);
-  const [matchedHeadphones, setMatchedHeadphones] = useState<
-    { id: number; brand: string; model: string; category: string; image_url?: string | null }[]
-  >([]);
+  const [matchedHeadphones, setMatchedHeadphones] = useState<MatchedHeadphone[]>([]);
   const [headfiFormItem, setHeadfiFormItem] = useState<SelectedHeadfi | null>(null);
   const [headfiFormData, setHeadfiFormData] = useState<HeadfiFormData>(emptyHeadfiFormData);
   const [isSavingHeadfi, setIsSavingHeadfi] = useState(false);

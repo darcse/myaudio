@@ -9,6 +9,7 @@ import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { createClient } from '@/lib/supabase/client';
 import { DeletingLabel } from '@/components/AsyncMutationUi';
 import type { Headfi, HeadfiAccessory, HeadfiAccessoryLinkedGear, HeadfiSale } from '../types';
+import type { MatchedHeadphone } from '../fetchMatchedHeadphonesForGear';
 import { HeadfiInfoSection, HeadfiInfoHeroSection } from './HeadfiInfoSection';
 import { HeadfiRadarSection } from './HeadfiRadarSection';
 import { HeadfiMatchedAlbumsSection } from './HeadfiMatchedAlbumsSection';
@@ -23,7 +24,7 @@ type HeadfiDetailModalProps = {
   viewingItem: Headfi;
   matchedMatchingDevice: { id: number; brand: string; model: string } | null;
   pairingComboLabel?: string | null;
-  matchedHeadphones: { id: number; brand: string; model: string; category: string; image_url?: string | null }[];
+  matchedHeadphones: MatchedHeadphone[];
   accessories?: HeadfiAccessory[];
   linkedGear?: HeadfiAccessoryLinkedGear[];
   accessoryCacheReady?: boolean;

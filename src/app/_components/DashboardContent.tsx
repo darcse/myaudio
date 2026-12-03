@@ -19,7 +19,10 @@ import { emptyHeadfiFormData, headfiToFormData } from '@/app/headfi/utils';
 import { getClientErrorMessage } from '@/lib/supabase-error';
 import type { WeeklyHotSnapshot } from '@/lib/weeklyHot';
 import { buildSortedHeadfiCategories, HEADFI_CATEGORY_ICON } from './dashboard-icons';
-import { fetchMatchedHeadphonesForGear } from '@/app/headfi/fetchMatchedHeadphonesForGear';
+import {
+  fetchMatchedHeadphonesForGear,
+  type MatchedHeadphone,
+} from '@/app/headfi/fetchMatchedHeadphonesForGear';
 import { useHeadfiComboOptions } from '@/app/headfi/useHeadfiComboOptions';
 import { isDacAmpDapCategory } from '@/lib/headfiMatchScore';
 import { useHeadfiDacAmpMapLazyAnalysis } from '@/app/headfi/useHeadfiDacAmpMapLazyAnalysis';
@@ -176,9 +179,7 @@ export function DashboardContent({
     brand: string;
     model: string;
   } | null>(null);
-  const [matchedHeadphones, setMatchedHeadphones] = useState<
-    { id: number; brand: string; model: string; category: string; image_url?: string | null }[]
-  >([]);
+  const [matchedHeadphones, setMatchedHeadphones] = useState<MatchedHeadphone[]>([]);
   const [editingAlbum, setEditingAlbum] = useState<Album | null>(null);
   const [albumFormData, setAlbumFormData] = useState<AlbumFormData>(initialAlbumFormData);
   const [editingHeadfi, setEditingHeadfi] = useState<Headfi | null>(null);
