@@ -57,6 +57,12 @@ function filterToggleStyle(active: boolean): CSSProperties {
   };
 }
 
+const dividerStyle: CSSProperties = {
+  width: '1px',
+  height: '1.25rem',
+  background: 'var(--border)',
+};
+
 export function MatchMapToolbar({
   searchQuery,
   onSearchChange,
@@ -69,14 +75,14 @@ export function MatchMapToolbar({
   onCategoryFilterChange,
 }: MatchMapToolbarProps) {
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="헤드폰·조합 검색"
-          className="h-8 w-full rounded-md px-2.5 text-xs sm:max-w-xs"
+          className="h-8 w-full rounded-md px-2.5 text-xs sm:w-60 sm:shrink-0"
           style={{
             background: 'var(--badge-bg)',
             border: '1px solid var(--border)',
@@ -86,38 +92,34 @@ export function MatchMapToolbar({
         <button
           type="button"
           onClick={() => onEvaluatedOnlyChange(!evaluatedOnly)}
-          className="shrink-0 rounded-full px-2.5 py-1 font-medium transition-colors"
+          className="flex h-8 shrink-0 items-center rounded-full px-2.5 font-medium transition-colors"
           style={filterToggleStyle(evaluatedOnly)}
           aria-pressed={evaluatedOnly}
         >
           평가 완료 모델만 ({evaluatedCompleteCount})
         </button>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
+        <span className="hidden h-5 sm:inline-block" style={dividerStyle} aria-hidden />
         <span className="shrink-0 text-xs font-semibold opacity-60">연결</span>
         {CONNECTION_FILTER_OPTIONS.map((option) => (
           <button
             key={option}
             type="button"
             onClick={() => onConnectionFilterChange(option)}
-            className="shrink-0 rounded-full px-2.5 py-1 font-medium transition-colors"
+            className="flex h-8 shrink-0 items-center rounded-full px-2.5 font-medium transition-colors"
             style={filterToggleStyle(connectionFilter === option)}
             aria-pressed={connectionFilter === option}
           >
             {option}
           </button>
         ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
+        <span className="hidden h-5 sm:inline-block" style={dividerStyle} aria-hidden />
         <span className="shrink-0 text-xs font-semibold opacity-60">카테고리</span>
         {CATEGORY_FILTER_OPTIONS.map((option) => (
           <button
             key={option}
             type="button"
             onClick={() => onCategoryFilterChange(option)}
-            className="shrink-0 rounded-full px-2.5 py-1 font-medium transition-colors"
+            className="flex h-8 shrink-0 items-center rounded-full px-2.5 font-medium transition-colors"
             style={filterToggleStyle(categoryFilter === option)}
             aria-pressed={categoryFilter === option}
           >

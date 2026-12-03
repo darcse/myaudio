@@ -788,10 +788,10 @@ export function MatchMapTab({
                     <button
                       type="button"
                       onClick={() => cycleColumnSort(combo.id)}
-                      className="mx-auto flex w-full flex-col items-center gap-0.5 rounded-md px-0.5 py-0.5 transition-opacity hover:opacity-80"
+                      className="mx-auto flex w-full min-w-0 flex-col items-center gap-0.5 rounded-md px-0.5 py-0.5 transition-opacity hover:opacity-80"
                     >
-                      <span className="flex items-start justify-center gap-0.5">
-                        <span className="line-clamp-2 text-center text-[10px] break-words">
+                      <span className="flex w-full min-w-0 items-start justify-center gap-0.5">
+                        <span className="min-w-0 flex-1 line-clamp-2 text-center text-[10px] break-words">
                           {baseLabel}
                         </span>
                         {isSorted ? (
@@ -803,7 +803,7 @@ export function MatchMapTab({
                         ) : null}
                       </span>
                       {connectionLabel ? (
-                        <span className="line-clamp-2 text-center text-[9px] font-normal opacity-60 break-words">
+                        <span className="w-full min-w-0 line-clamp-2 text-center text-[9px] font-normal opacity-60 break-words">
                           {connectionLabel}
                         </span>
                       ) : null}
