@@ -1,0 +1,34 @@
+{
+  "id": "T-170",
+  "feature_id": "GEAR-056",
+  "reason": "spec-change",
+  "origin": "JW 화면 확인 피드백 — 툴바가 다닥다닥 붙음(위아래 구분선·간격), 상단 '조합 관리' 링크 제거, 평가 진행률 카드를 평균 최고 헤드폰 카드로 교체(A안)",
+  "review": "none",
+  "goal": "매칭 맵 툴바 위아래에 구분선과 여백을 두고, 상단 우측 '조합 관리' 링크를 지우고, 세 번째 요약 카드 '평가 진행률'을 '평균 최고 헤드폰'으로 바꾼다.",
+  "context": "이전 TASK(T-169)의 scope·done은 잊고 이 TASK.json만 기준으로 한다. 스펙: feature_list/GEAR.json GEAR-056.\n\n1. 툴바 간격: MatchMapToolbar 영역(검색·필터 줄 + 등급 범례 줄)을 위아래 1px 구분선(var(--border))으로 감싸고 안쪽 위아래 여백을 준다(py-3 정도). 요약 카드와 표 사이 간격도 지금보다 조금 넓어 보이게 하되 다른 배치는 바꾸지 않는다.\n2. MatchMapTab.tsx 상단 설명 줄 오른쪽의 '조합 관리' Link를 지운다. 설명 문구는 유지한다. 조합이 없을 때 빈 상태 화면의 '조합 관리' 링크는 유지한다.\n3. 요약 카드 3번 교체 — '평균 최고 헤드폰':\n   - 대상: 기존 요약 카드와 같다(보유중 유선 헤드폰·이어폰 전체 × 채점 가능 조합, displayTotal 기준, 카테고리·검색 필터 무관).\n   - 평가 셀이 1개 이상인 헤드폰 중 평균이 가장 높은 모델. 평균 동점이면 평가 셀 수가 많은 쪽.\n   - 표시: 제목 '평균 최고 헤드폰', 모델명, 평균(소수 1자리), 'N개 조합 평가 · 최고 X점'. 평가가 없으면 '—'. 카드 2(평균 최고 조합)와 같은 모양.\n   - 이미 계산 중인 hpAverages가 있으면 재사용해도 된다. 평가 진행률 계산·MatchMapProgress 타입·진행 막대는 지운다(쓰지 않게 된 코드 정리). 진행률 숫자를 다른 곳에 옮기지 않는다.",
+  "scope": {
+    "in": [
+      "src/app/headfi/match-map/_components/MatchMapTab.tsx",
+      "src/app/headfi/match-map/_components/MatchMapSummaryCards.tsx",
+      "src/app/headfi/match-map/_components/MatchMapToolbar.tsx",
+      "TASK.json의 status·result"
+    ],
+    "out": [
+      "필터·검색·정렬·셀·행 메뉴 로직 변경 금지",
+      "'평가 완료 모델만' 토글은 그대로 둔다",
+      "순위 사이드 패널·1:1 비교(다음 TASK)",
+      "match-map 폴더 밖 수정 금지",
+      "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
+    ]
+  },
+  "done": [
+    "툴바 위아래에 구분선과 여백이 있다",
+    "상단 '조합 관리' 링크가 없고 빈 상태 링크는 남아 있다",
+    "세 번째 카드가 '평균 최고 헤드폰'이고 정의대로 계산된다. 진행률 관련 코드가 남지 않는다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약을 적는다"
+  ],
+  "status": "done",
+  "result": "변경 요약: 툴바에 위·아래 1px 구분선과 py-3 여백을 넣고, 상단 '조합 관리' 링크를 제거했으며(빈 상태 링크 유지), 세 번째 요약 카드를 '평균 최고 헤드폰'으로 교체하고 평가 진행률·MatchMapProgress·진행 막대 코드를 삭제했다. 루트 간격은 space-y-5로 조금 넓혔다.\n\n바뀐 파일: MatchMapToolbar.tsx, MatchMapTab.tsx, MatchMapSummaryCards.tsx, TASK.json\n검증: npx tsc --noEmit 통과, npm run lint 통과\ngit diff --stat: 3 components +70/-58"
+}
