@@ -1,38 +1,34 @@
 {
-  "id": "T-164",
-  "feature_id": "GEAR-054",
+  "id": "T-165",
+  "feature_id": "GEAR-055",
   "reason": "spec-change",
-  "origin": "JW 요청 — DAC/AMP 단독으로는 리시버와 안 맞을 수 있으니 역방향 매칭 모델을 '조합 + 리시버' 묶음 카드로 표시(샘플 B안 확정)",
+  "origin": "JW 요청 — 매칭맵을 포지션맵 안 토글에서 상위 메뉴로 분리(이후 매칭맵 UI 전면 개편 예정, Stitch 샘플 작업 중)",
   "review": "none",
-  "goal": "DAC·AMP·DAC/AMP·DAP 상세 모달의 '매칭 모델' 카드를 리시버 단독이 아니라 '조합 기기 + 리시버' 묶음으로 보여준다. 카드: 왼쪽 리시버 이미지, 오른쪽 위 작은 글씨로 조합 기기 모델('ZEN Air DAC 2 + GIGAS 1'), 아래 굵게 리시버 모델('HD620S'). 카드 클릭은 지금처럼 리시버 모달(/headfi?view={리시버 id}).",
-  "context": "읽을 스펙: docs/specs/headfi.md, feature_list/GEAR.json의 GEAR-054(steps 갱신됨). 직전 작업 T-163(docs/tasks/T-163.json)에서 만든 src/app/headfi/fetchMatchedHeadphonesForGear.ts를 확장한다.\n\n데이터\n- fetchMatchedHeadphonesForGear가 리시버마다 조합 기기 라벨(devicesLabel)을 함께 돌려주게 한다. 반환 타입 예: { id, brand, model, category, image_url, devicesLabel }.\n- 조합 경로: headfi_combos에서 select1_id·select2_id도 함께 조회하고, 그 기기들의 model(없으면 brand — headfiComboUtils.ts formatGearMapLabel과 같은 기준)을 headfi에서 조회해 '기기1 모델 + 기기2 모델'(기기2 없으면 기기1만)을 만든다. 소스(source_id)는 라벨에 넣지 않고, 소스로만 들어간 조합은 지금처럼 제외한다.\n- 레거시 matching 경로: 조합이 없으므로 devicesLabel은 현재 보고 있는 기기의 모델명이다. 함수가 기기 모델을 알 수 있도록 인자를 추가하거나 함수 안에서 조회한다(더 단순한 쪽을 고르고 result에 적는다).\n- 리시버의 pairing_combo_id는 하나뿐이므로 리시버당 카드 1개다. 같은 리시버가 레거시·조합 두 경로에 모두 걸리면 조합 경로 라벨을 쓴다.\n- 정렬은 지금처럼 리시버 brand·model 순.\n\n화면\n- src/app/headfi/_components/HeadfiInfoSection.tsx의 '매칭 모델' 카드(현재 위 brand 작은 글씨 / 아래 model 굵게)에서 위 줄을 devicesLabel로 바꾼다. 위 줄은 truncate 대신 두 줄까지(line-clamp-2) 보여준다. 아래 줄은 리시버 model 굵게(현재 스타일 유지). 이미지·링크·그리드·빈 목록 문구는 그대로.\n- matchedHeadphones prop 타입을 새 타입으로 바꾸고, 빈 배열을 넘기는 호출부(MonthlyHeadfiActivity·AlbumsLibraryContent·HeadfiMatchContent)와 state를 가진 4곳(HeadfiLibraryContent·DashboardContent·AlbumStatsContent·HeadfiUsageStatsContent)의 타입을 맞춘다. 타입은 fetchMatchedHeadphonesForGear.ts에서 export한 것을 재사용하고 인라인 타입을 중복 정의하지 않는다.",
+  "goal": "포지션맵 화면 안의 매칭맵 토글을 없애고 매칭맵을 독립 화면 /headfi/match-map으로 꺼낸다. 헤드파이 상단 메뉴 순서는 소비 통계 · 포지션 맵 · 매칭맵 · 조합 · 앨범 매칭 · 등록(+). 매칭맵 화면 내용·동작은 지금과 같게 유지한다(UI 개편은 다음 작업).",
+  "context": "읽을 스펙: docs/specs/headfi.md, feature_list/GEAR.json의 GEAR-055.\n\n현재 구조\n- src/app/headfi/map/_components/HeadfiMapContent.tsx가 ?tab=position|match 토글(HeadfiSubHeader trailing의 버튼 2개)로 PositionMapTab/MatchMapTab을 바꿔 보여주고, library·combos(활성·is_matching·isMatchExcludedCombo 제외)·matchCache(headfi_match_cache)를 한 번에 불러온다. HEADFI_COMBOS_CHANGED_EVENT로 백그라운드 재조회한다.\n- 상단 메뉴: src/app/headfi/_components/HeadfiPageHeader.tsx (HeadfiNavId = 'stats' | 'position' | 'combos' | 'album-match').\n\n할 일\n1. 새 라우트 src/app/headfi/match-map/page.tsx(+ _components/HeadfiMatchMapContent.tsx). map/page.tsx와 같은 Suspense 패턴. HeadfiPageHeader activeNav='match-map', HeadfiSubHeader 제목 '매칭맵'(토글 없음). 매칭맵에 필요한 데이터(library·combos·matchCache) 조회와 콤보 변경 이벤트 재조회를 HeadfiMapContent에서 옮겨온다.\n2. MatchMapTab.tsx는 src/app/headfi/match-map/_components/로 git mv 하고 import 경로를 고친다. positionMapUtils 등 map 폴더 유틸을 쓰고 있으면 import 경로만 맞추고 유틸은 옮기지 않는다.\n3. HeadfiMapContent는 포지션맵만 남긴다: 토글·MapTab 타입·parseMapTab·setActiveTab 제거, 포지션맵에 필요 없는 조회(combos·matchCache)와 이벤트 구독은 제거한다(포지션맵이 쓰는지 먼저 확인). 단, /headfi/map?tab=match로 들어오면 router.replace('/headfi/match-map')로 넘긴다(옛 주소 호환).\n4. HeadfiPageHeader: HeadfiNavId에 'match-map' 추가, 포지션 맵 다음·조합 앞에 '매칭맵' Link(/headfi/match-map) 추가. 아이콘은 lucide의 Grid3x3(없으면 비슷한 격자 아이콘), 스타일·모바일 아이콘 전용 규칙은 다른 버튼과 같게.\n5. 이 변경으로 미사용이 된 import·함수만 정리한다.",
   "scope": {
     "in": [
-      "src/app/headfi/fetchMatchedHeadphonesForGear.ts",
-      "src/app/headfi/_components/HeadfiInfoSection.tsx",
-      "src/app/headfi/_components/HeadfiLibraryContent.tsx",
-      "src/app/_components/DashboardContent.tsx",
-      "src/app/albums/stats/_components/AlbumStatsContent.tsx",
-      "src/app/headfi/stats/_components/HeadfiUsageStatsContent.tsx",
-      "타입 맞춤이 필요할 때만: src/app/archive/[year]/[month]/_components/MonthlyHeadfiActivity.tsx, src/app/albums/_components/AlbumsLibraryContent.tsx, src/app/headfi/match/_components/HeadfiMatchContent.tsx, src/app/headfi/_components/HeadfiDetailModal.tsx",
+      "src/app/headfi/match-map/ (새 폴더: page.tsx, _components/HeadfiMatchMapContent.tsx, _components/MatchMapTab.tsx는 git mv)",
+      "src/app/headfi/map/_components/HeadfiMapContent.tsx",
+      "src/app/headfi/map/_components/MatchMapTab.tsx (이동)",
+      "src/app/headfi/_components/HeadfiPageHeader.tsx",
       "TASK.json의 status·result"
     ],
     "out": [
-      "DB 스키마·SQL 변경 금지",
-      "헤드폰 모달의 매칭 조합 라벨(resolvePairingComboLabel)·조합 관리·매칭맵·청취 이력 라벨 변경 금지",
-      "매칭 모델 절 외 HeadfiInfoSection UI 변경 금지",
+      "MatchMapTab 내부 UI·채점 로직 변경 금지(import 경로만)",
+      "포지션맵(PositionMapTab 등) 동작 변경 금지",
+      "DB·SQL 변경 금지",
       "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
-      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지"
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지(git mv는 허용)"
     ]
   },
   "done": [
-    "DAC·AMP·DAC/AMP·DAP 모달 매칭 모델 카드가 위 작은 글씨 조합 기기 모델(두 줄까지) / 아래 굵게 리시버 모델로 나온다",
-    "기기 하나짜리 조합·레거시 매칭은 위 줄에 기기 모델 하나만 나오고, 리시버당 카드는 1개다",
-    "소스로만 들어간 조합은 제외되고, 카드 클릭은 리시버 모달로 간다",
-    "매칭 헤드폰 타입이 fetchMatchedHeadphonesForGear.ts 한 곳에 정의되고 호출부가 재사용한다",
-    "npx tsc --noEmit, npm run lint 통과",
-    "result에 변경 요약, 바뀐 파일, 레거시 라벨 처리 방식, 검증 결과, git diff --stat 요약을 적는다"
+    "상단 메뉴가 소비 통계 · 포지션 맵 · 매칭맵 · 조합 · 앨범 매칭 · + 순서이고 /headfi/match-map에서 매칭맵이 활성이다",
+    "/headfi/match-map이 기존 매칭맵과 같은 내용·동작을 보여준다(조합 변경 이벤트 재조회 포함)",
+    "포지션맵 화면에 토글이 없고, /headfi/map?tab=match는 /headfi/match-map으로 넘어간다",
+    "npx tsc --noEmit, npm run lint 통과. 라우트 추가라 npm run build:check도 실행",
+    "result에 변경 요약, 바뀐·이동한 파일, 정리한 코드, 검증 결과, git diff --stat 요약을 적는다"
   ],
   "status": "done",
-  "result": "변경 요약: MatchedHeadphone에 devicesLabel 추가. 조합 경로는 select1/select2 모델로 '기기1 + 기기2'(기기2 없으면 기기1만) 라벨 생성. 레거시 matching 경로는 함수 안에서 현재 gearId의 brand/model을 조회해 devicesLabel로 씀(호출부 시그니처 유지가 더 단순). 동일 리시버가 양쪽에 있으면 조합 경로가 Map에 나중에 들어가 조합 라벨을 덮어씀. HeadfiInfoSection 매칭 모델 카드 위 줄을 devicesLabel + line-clamp-2로 교체.\n\n바뀐 파일:\n- src/app/headfi/fetchMatchedHeadphonesForGear.ts\n- src/app/headfi/_components/HeadfiInfoSection.tsx\n- src/app/headfi/_components/HeadfiDetailModal.tsx\n- src/app/headfi/_components/HeadfiLibraryContent.tsx\n- src/app/_components/DashboardContent.tsx\n- src/app/albums/stats/_components/AlbumStatsContent.tsx\n- src/app/headfi/stats/_components/HeadfiUsageStatsContent.tsx\n- TASK.json\n\n정리한 함수: fetchMatchedHeadphonesForGear(devicesLabel·combo select 조회 확장), 로컬 gearModelLabel/comboDevicesLabel 추가. MonthlyHeadfiActivity·AlbumsLibraryContent·HeadfiMatchContent는 빈 배열만 넘기므로 수정 불필요.\n\n레거시 라벨 처리: 인자 추가 대신 함수 내부에서 gearId의 headfi.brand/model을 maybeSingle 조회.\n\n검증: npx tsc --noEmit 통과, npm run lint 통과.\n\ngit diff --stat(이번 작업분): fetchMatchedHeadphonesForGear.ts +76, HeadfiInfoSection·DetailModal·Library·Dashboard·AlbumStats·HeadfiUsageStats·TASK.json 타입/UI 맞춤. (feature_list/GEAR.json·docs/tasks/T-163.json은 사전 변경분, 미수정)\n\n설계 메모: gearModelLabel은 formatGearMapLabel과 동일 기준(model||brand||—)을 로컬에 두어 Headfi 전체 타입 캐스트 없이 씀."
+  "result": "변경 요약: 매칭맵을 /headfi/match-map 독립 화면으로 분리. 포지션맵 토글 제거, 상단 메뉴에 매칭맵(Grid3x3) 추가, ?tab=match는 /headfi/match-map으로 리다이렉트.\n\n바뀐·이동한 파일:\n- 추가: src/app/headfi/match-map/page.tsx, src/app/headfi/match-map/_components/HeadfiMatchMapContent.tsx\n- git mv: map/_components/MatchMapTab.tsx → match-map/_components/MatchMapTab.tsx (내용·UI 로직 변경 없음)\n- 수정: HeadfiPageHeader.tsx (HeadfiNavId 'match-map', 포지션 맵 다음·조합 앞 Link)\n- 수정: HeadfiMapContent.tsx (포지션맵만 유지, ?tab=match 리다이렉트)\n\n정리한 코드: HeadfiMapContent에서 MapTab·parseMapTab·setActiveTab, MatchMapTab import, combos·matchCache 조회, HEADFI_COMBOS_CHANGED_EVENT 구독, filterToggleStyle/토글 UI 제거. 매칭맵 조회·이벤트 재조회는 HeadfiMatchMapContent로 이전.\n\n검증: npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과(/headfi/match-map 라우트 생성 확인).\n\ngit diff --stat 요약(이번 작업 범위):\n HeadfiPageHeader.tsx | +Grid3x3·match-map 메뉴\n HeadfiMapContent.tsx | 토글·매칭 조회 제거, 리다이렉트 추가 (~158줄 축소)\n MatchMapTab.tsx | git mv (내용 동일)\n match-map/page.tsx, HeadfiMatchMapContent.tsx | 신규\n\n리스크/제안: 없음. MatchMapTab 내부 UI 개편은 다음 작업으로 남겨둠.\n"
 }

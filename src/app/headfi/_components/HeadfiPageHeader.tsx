@@ -3,9 +3,9 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
-import { BarChart2, ChevronLeft, Headphones, Layers, Map, Music } from 'lucide-react';
+import { BarChart2, ChevronLeft, Grid3x3, Headphones, Layers, Map, Music } from 'lucide-react';
 
-export type HeadfiNavId = 'stats' | 'position' | 'combos' | 'album-match';
+export type HeadfiNavId = 'stats' | 'position' | 'match-map' | 'combos' | 'album-match';
 
 type HeadfiPageHeaderProps = {
   activeNav?: HeadfiNavId | null;
@@ -65,6 +65,10 @@ export function HeadfiPageHeader({
         <Link href="/headfi/map" className={navButtonClass(activeNav === 'position')}>
           <Map className="size-4 shrink-0 opacity-80" strokeWidth={1.5} />
           <span className="hidden sm:inline">포지션 맵</span>
+        </Link>
+        <Link href="/headfi/match-map" className={navButtonClass(activeNav === 'match-map')} aria-label="매칭맵">
+          <Grid3x3 className="size-4 shrink-0 opacity-80" strokeWidth={1.5} />
+          <span className="hidden sm:inline">매칭맵</span>
         </Link>
         <Link href="/headfi/combos" className={navButtonClass(activeNav === 'combos')}>
           <Layers className="size-4 shrink-0 opacity-80" strokeWidth={1.5} />

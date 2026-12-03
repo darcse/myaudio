@@ -7,7 +7,9 @@
 
 ## 현재 상태
 
-- 직전 완료: T-163·T-164(GEAR-054) — 헤드폰 모달 매칭 조합을 모델명만('기기1 + 기기2 / gain')으로 표시. DAC·AMP·DAC/AMP·DAP 모달 '매칭 모델'은 '조합 기기(위 작은 글씨) + 리시버(아래 굵게)' 묶음 카드(샘플 B안). 카드는 한 줄 전체 폭(1열). JW 확인 완료
+- 직전 완료: T-165(GEAR-055) — 매칭맵을 포지션맵 토글에서 상위 메뉴 독립 화면 /headfi/match-map으로 분리. 커밋됨, JW 화면 확인 대기(passes false)
+- 그 전: T-163·T-164(GEAR-054, passes true) — 매칭 조합 모델명 표시, DAC·AMP 모달 '조합+리시버' 묶음 카드
+- 다음 예정: 매칭맵 UI 전면 개편(JW가 Stitch로 샘플 작업 중)
 - 미커밋 변경: 없음
 
 ## 핵심 결정
@@ -16,6 +18,7 @@
 - 조합의 source_id로만 들어간 기기는 매칭 모델에 넣지 않는다(DAP 포함). 삭제된 조합도 포함한다(GEAR-037: 삭제 조합 참조 헤드폰의 매칭 표시 유지)
 - 레거시 matching 컬럼 경로는 유지하고 id로 중복 제거한다. 리시버당 카드 1개(pairing_combo_id가 하나뿐), 두 경로에 걸리면 조합 라벨 우선. 레거시 라벨은 현재 기기 모델
 - 역방향을 '리시버 단독'이 아니라 '조합+리시버'로 묶은 이유: DAC·AMP 단독으로는 그 리시버와 맞지 않을 수 있다(JW)
+- 매칭맵 코드는 src/app/headfi/match-map/_components/(HeadfiMatchMapContent·MatchMapTab)에 있다. 개편은 이 폴더 안에서. /headfi/map?tab=match는 /headfi/match-map으로 리다이렉트
 - 모달 매칭 라벨(resolvePairingComboLabel)만 줄였다. 조합 관리·매칭맵·청취 이력 라벨은 그대로다
 
 ## 주의사항
@@ -26,5 +29,5 @@
 
 ## 다음 첫 액션
 
-1. JW에게 다음 작업을 묻는다
-2. 새 TASK를 쓸 때 CONVENTIONS.md '## 스펙 문서' 표에서 해당 스펙 파일을 찾아 context에 적는다
+1. JW에게 GEAR-055 화면 확인 결과를 묻는다. 통과면 feature_list/GEAR.json GEAR-055 passes true, grep 확인 후 커밋
+2. 매칭맵 개편: JW의 Stitch 샘플을 받아 TASK 작성(context에 docs/specs/headfi.md, match-map 폴더 명시)
