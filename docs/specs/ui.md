@@ -1,0 +1,31 @@
+# 스타일·테마·반응형 스펙
+
+> CONVENTIONS.md의 핵심 불변 규칙을 먼저 따른다.
+
+## 스타일 규칙
+
+- Glass 스타일: `globals.css` 유틸 클래스 사용
+  - 카드: `glass-card`
+  - 헤더: `glass-header`
+
+- 커스텀 클래스: `@layer utilities` 필수 (Tailwind v4)
+
+## 메인 카드 스타일
+
+- **메인 카드 스타일**: 메인 카드는 `.card-glass`(`--card-bg`에서 `--glass-end`로 가는 그라디언트, 우상단 accent 글로우, 다크는 어둡게), 카드 안 항목은 `.tile-glass`를 쓴다. `.card-apple`은 다른 페이지가 계속 쓰므로 바꾸지 않는다. 타일 하단 줄은 왼쪽에 상대 날짜(오늘·어제·N일 전, 30일 이상 M/D), 오른쪽에 횟수 배지(청취만)를 둔다. `--gold`(점수·강조색)는 `--glass-end`와 같이 `:root`·시스템 다크·`theme-light`·`theme-dark` 네 곳에 선언한다. 오늘의 앨범 카드의 앨범 대표색 틴트는 `backgroundImage` 레이어로 얹어 그라디언트를 덮지 않는다.
+
+## 다크 팔레트
+
+- **다크 팔레트(와인·로즈 / 인디고·앰버)**: 라이트는 항상 와인·로즈이고, 다크에서만 `<html data-palette="indigo">`일 때 인디고·앰버 토큰(`globals.css`의 `:root.theme-dark[data-palette="indigo"]`와 시스템 다크용 `:root:not(.theme-light)[data-palette="indigo"]` 두 블록)이 적용된다. 새 색 토큰을 추가하면 와인(기본 블록)과 인디고 블록 양쪽을 같이 점검한다(`--glass-end`, `--match-score-gray-*`는 `--card-bg`에서 계산되므로 인디고 블록에서 덮어쓰지 않는다. 즐겨찾기 하트·danger는 팔레트와 무관). 설정은 `palette-mode`(localStorage): `auto`(기본, 서울 날짜 하루 번호가 홀수면 인디고, 짝수면 와인) / `wine` / `indigo`. 규칙은 `src/lib/theme.ts`의 `resolvePalette`와 `layout.tsx` 인라인 스크립트에 같은 로직이 두 번 있으므로 바꿀 때 둘 다 수정한다. 헤더의 `PaletteToggle`이 auto → wine → indigo 순으로 돌린다.
+
+## 반응형 확인 폭
+
+- **반응형 레이아웃 변경 시**: 폭 390 / 800 / 1024 / 1440px에서 렌더링을 확인하고, 텍스트 잘림과 컨테이너 넘침이 없는지 본다. 이미지는 `object-fit`과 고정 상한으로 무한정 커지지 않게 한다.
+
+## Artists 화면 레이아웃 예외
+
+- **Artists 화면 레이아웃 예외**: 데스크톱(1024px 이상)은 좌측 목록 sticky 고정 + 우측 페이지 스크롤이며, 이 화면에서만 글로벌 푸터를 숨긴다. 우측에 내부 스크롤을 두지 않는다. 모바일(1024px 미만)은 목록을 항상 마운트하고 상세를 전체 화면 오버레이로 띄운다. 목록에서 직접 연 경우만 `router.push` 후 닫기 시 `back`, 딥링크·외부 진입·새로고침 후에는 `replace`로 `artist` 쿼리를 제거한다(페이지 이탈 금지). 오버레이 안 유사 아티스트 선택은 `replace`로 내용만 교체한다.
+
+## 모달 stale state
+
+- 모달 상태 관리: stale state 방지를 위해 API 응답 후 `setViewingItem`과 `setLibrary` 동시 업데이트
