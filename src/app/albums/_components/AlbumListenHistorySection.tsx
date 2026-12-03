@@ -73,6 +73,7 @@ type AlbumListenHistorySectionProps = {
   onHistoryCountChange?: (count: number) => void;
   onHistoryMonthsChange?: (months: number) => void;
   onHistoryLoaded?: () => void;
+  onHistoryChanged?: () => void;
 };
 
 export function AlbumListenHistorySection({
@@ -83,6 +84,7 @@ export function AlbumListenHistorySection({
   onHistoryCountChange,
   onHistoryMonthsChange,
   onHistoryLoaded,
+  onHistoryChanged,
 }: AlbumListenHistorySectionProps) {
   const [listenHistory, setListenHistory] = useState<ListenHistoryRow[]>([]);
   const [listenLoading, setListenLoading] = useState(false);
@@ -310,6 +312,7 @@ export function AlbumListenHistorySection({
       resetFormFields();
       setFormOpen(false);
       await loadListenHistory();
+      onHistoryChanged?.();
       toast.success(editingId != null ? '감상 기록을 수정했습니다.' : '감상 기록을 저장했습니다.');
     } finally {
       setListenSaving(false);
@@ -366,6 +369,7 @@ export function AlbumListenHistorySection({
         setFormOpen(false);
       }
       await loadListenHistory();
+      onHistoryChanged?.();
     } finally {
       setListenSaving(false);
     }

@@ -342,7 +342,6 @@ function formYearsFromAlbum(year: Album['year']): string[] {
 }
 
 export function albumToFormData(item: Album, overrides?: Partial<AlbumFormData>): AlbumFormData {
-  const mids = (item.manual_recommended_headphone_ids ?? []).slice(0, 2);
   return {
     artist: item.artist ?? '',
     artist_type: item.artist_type ?? '',
@@ -369,9 +368,9 @@ export function albumToFormData(item: Album, overrides?: Partial<AlbumFormData>)
     tracks: normalizeAlbumTracksFromDb(item.tracks),
     wiki_url: item.wiki_url ?? '',
     album_intro: item.album_intro ?? '',
-    recommended_hp1: mids[0] != null ? String(mids[0]) : '',
-    recommended_hp2: mids[1] != null ? String(mids[1]) : '',
-    recommended_hp3: '',
+    best_match_combo_id: item.best_match_combo_id?.trim() || '',
+    best_match_headphone_id:
+      item.best_match_headphone_id != null ? String(item.best_match_headphone_id) : '',
     mood_names: Array.isArray(item.mood_names) ? [...item.mood_names] : [],
     owns_cd: Boolean(item.owns_cd),
     owns_lp: Boolean(item.owns_lp),

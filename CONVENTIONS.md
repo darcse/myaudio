@@ -153,7 +153,7 @@ mylibrary / mybooks와 동일한 Supabase 인스턴스를 공유한다.
 
 ### 크로스 참조 (앱 내 허용)
 
-- `album.manual_recommended_headphone_ids` → `headfi.id` 참조 (같은 앱 내)
+- `album.best_match_combo_id` → `headfi_combos.id`, `album.best_match_headphone_id` → `headfi.id` 참조 (베스트 매칭, FK on delete set null). `album.manual_recommended_headphone_ids`는 레거시(앱에서 읽기·쓰기 안 함)
 - `headfi.ai_recommended_album_ids` → `album.id` 참조 (같은 앱 내)
 - 무드 추천 API는 album + headfi 테이블 동시 조회
 - 작곡가는 별도 테이블 없이 `album.composer` 문자열로 묶는다. 작곡가 프로필은 같은 이름의 `artists` 행을 공유한다.

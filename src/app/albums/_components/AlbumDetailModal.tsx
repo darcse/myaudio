@@ -27,7 +27,6 @@ type DetailTab = 'info' | 'gear' | 'listen' | 'tracks';
 
 interface AlbumDetailModalProps {
   viewingItem: Album;
-  recommendedHeadphones: { id: number; brand: string; model: string; image_url?: string | null }[];
   aiRecommendedHeadphones?: { id: number; brand: string; model: string; image_url?: string | null }[];
   albumIntro: string;
   audioTags: string[];
@@ -83,7 +82,6 @@ const EMPTY_AI_RECOMMENDED_HEADPHONES: {
 
 export function AlbumDetailModal({
   viewingItem,
-  recommendedHeadphones,
   aiRecommendedHeadphones = EMPTY_AI_RECOMMENDED_HEADPHONES,
   albumIntro,
   audioTags,
@@ -109,6 +107,7 @@ export function AlbumDetailModal({
     viewingItem.ai_recommended_headphone_reason?.trim() || null,
   );
   const [aiRecommendLoading, setAiRecommendLoading] = useState(false);
+  const [bestMatchRefreshKey, setBestMatchRefreshKey] = useState(0);
 
   useLockBodyScroll();
 
@@ -119,6 +118,7 @@ export function AlbumDetailModal({
     setListenHistoryLoaded(false);
     setHasLyricsTracks(false);
     setLyricsTracksForMatch([]);
+    setBestMatchRefreshKey(0);
   }, [viewingItem.id]);
 
   useEffect(() => {
@@ -379,8 +379,10 @@ export function AlbumDetailModal({
 
                 <div className={activeTab === 'gear' ? '' : 'hidden'} aria-hidden={activeTab !== 'gear'}>
                   <AlbumRecommendedGearSection
-                    variant="tab"
-                    recommendedHeadphones={recommendedHeadphones}
+                    albumId={viewingItem.id}
+                    bestMatchComboId={viewingItem.best_match_combo_id}
+                    bestMatchHeadphoneId={viewingItem.best_match_headphone_id}
+                    refreshKey={bestMatchRefreshKey}
                     aiRecommendedHeadphones={localAiHeadphones}
                     aiRecommendReason={localAiReason}
                     albumIntroLoading={albumIntroLoading}
@@ -405,6 +407,7 @@ export function AlbumDetailModal({
                     onHistoryCountChange={setListenHistoryCount}
                     onHistoryMonthsChange={setListenHistoryMonths}
                     onHistoryLoaded={handleListenHistoryLoaded}
+                    onHistoryChanged={() => setBestMatchRefreshKey((key) => key + 1)}
                   />
                 </div>
 

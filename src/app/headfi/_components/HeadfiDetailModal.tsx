@@ -21,7 +21,6 @@ const HIDE_ALBUMS_TAB_CATEGORIES = new Set(['스피커', 'DAC', 'AMP', 'DAC/AMP'
 
 type HeadfiDetailModalProps = {
   viewingItem: Headfi;
-  registeredAlbums: { id: number; album_name: string; artist: string; cover_image_url: string | null; release_date?: string | null }[];
   matchedMatchingDevice: { id: number; brand: string; model: string } | null;
   pairingComboLabel?: string | null;
   matchedHeadphones: { id: number; brand: string; model: string; category: string; image_url?: string | null }[];
@@ -64,7 +63,6 @@ function tabButtonClass(active: boolean): string {
 
 export function HeadfiDetailModal({
   viewingItem,
-  registeredAlbums,
   matchedMatchingDevice,
   pairingComboLabel = null,
   matchedHeadphones,
@@ -338,7 +336,6 @@ export function HeadfiDetailModal({
                   <div className={activeTab === 'albums' ? '' : 'hidden'} aria-hidden={activeTab !== 'albums'}>
                     <HeadfiMatchedAlbumsSection
                       headfiId={viewingItem.id}
-                      registeredAlbums={registeredAlbums}
                       aiRecommendedAlbums={localAiAlbums}
                       aiRecommendReason={localAiReason}
                       aiRecommendLoading={aiAlbumRecommendLoading}

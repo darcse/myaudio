@@ -80,9 +80,8 @@ const initialAlbumFormData: AlbumFormData = {
   title_song_url: '',
   wiki_url: '',
   album_intro: '',
-  recommended_hp1: '',
-  recommended_hp2: '',
-  recommended_hp3: '',
+  best_match_combo_id: '',
+  best_match_headphone_id: '',
   mood_names: [],
   owns_cd: false,
   owns_lp: false,
@@ -150,9 +149,6 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
   const [detailOpening, setDetailOpening] = useState(false);
   const [albumFormItem, setAlbumFormItem] = useState<SelectedAlbum | null>(null);
   const [albumFormData, setAlbumFormData] = useState<AlbumFormData>(initialAlbumFormData);
-  const [recommendedHeadphones, setRecommendedHeadphones] = useState<
-    { id: number; brand: string; model: string; image_url?: string | null }[]
-  >([]);
   const [audioTags, setAudioTags] = useState<string[]>([]);
   const [headfiOwnedHeadphones, setHeadfiOwnedHeadphones] = useState<
     { id: number; brand: string; model: string }[]
@@ -252,35 +248,11 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
 
   useEffect(() => {
     if (!viewingAlbum?.id) {
-      setRecommendedHeadphones([]);
       setAudioTags([]);
       return;
     }
     setAudioTags(viewingAlbum.audio_tags ?? []);
-    const ids = (viewingAlbum.manual_recommended_headphone_ids ?? []).slice(0, 2);
-    if (ids.length === 0) {
-      setRecommendedHeadphones([]);
-      return;
-    }
-    void createClient()
-      .from('headfi')
-      .select('id, brand, model, image_url')
-      .in('id', ids)
-      .then(({ data }) => {
-        const ordered = ids
-          .map((id) => (data || []).find((h) => h.id === id))
-          .filter(
-            (h): h is { id: number; brand: string; model: string; image_url: string | null } => !!h,
-          )
-          .map((h) => ({
-            id: h.id,
-            brand: h.brand || '',
-            model: h.model || '',
-            image_url: h.image_url ?? null,
-          }));
-        setRecommendedHeadphones(ordered);
-      });
-  }, [viewingAlbum?.id, viewingAlbum?.manual_recommended_headphone_ids, viewingAlbum?.audio_tags]);
+  }, [viewingAlbum?.id, viewingAlbum?.audio_tags]);
 
   const openAlbumDetail = async () => {
     setDetailOpening(true);
@@ -1213,7 +1185,6 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
       {viewingAlbum ? (
         <AlbumDetailModal
           viewingItem={viewingAlbum}
-          recommendedHeadphones={recommendedHeadphones}
           albumIntro={viewingAlbum.album_intro ?? viewingAlbum.ai_recommended_headphone_reason ?? ''}
           audioTags={audioTags}
           albumIntroLoading={albumIntroLoading}

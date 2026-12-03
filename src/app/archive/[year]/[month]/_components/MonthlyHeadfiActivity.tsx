@@ -244,7 +244,6 @@ export function MonthlyHeadfiActivity({ data }: Props) {
       {viewingHeadfi ? (
         <HeadfiDetailModal
           viewingItem={viewingHeadfi}
-          registeredAlbums={[]}
           matchedMatchingDevice={null}
           matchedHeadphones={[]}
           onClose={() => setViewingHeadfi(null)}

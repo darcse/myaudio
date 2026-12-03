@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { Disc, RefreshCw, Sparkles } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
 import { splitProseParagraphs } from '@/lib/utils';
 
 type MatchedAlbum = {
@@ -15,7 +16,6 @@ type MatchedAlbum = {
 
 type HeadfiMatchedAlbumsSectionProps = {
   headfiId: number;
-  registeredAlbums: MatchedAlbum[];
   aiRecommendedAlbums: MatchedAlbum[];
   aiRecommendReason: string | null;
   aiRecommendLoading: boolean;
@@ -68,7 +68,6 @@ function AlbumGrid({
 
 export function HeadfiMatchedAlbumsSection({
   headfiId,
-  registeredAlbums,
   aiRecommendedAlbums,
   aiRecommendReason,
   aiRecommendLoading,
@@ -77,10 +76,30 @@ export function HeadfiMatchedAlbumsSection({
   onAlbumClick,
 }: HeadfiMatchedAlbumsSectionProps) {
   const [registeredOpen, setRegisteredOpen] = useState(false);
+  const [registeredAlbums, setRegisteredAlbums] = useState<MatchedAlbum[]>([]);
+  const [registeredLoading, setRegisteredLoading] = useState(false);
   const aiReason = aiRecommendReason?.trim() ?? '';
 
   useEffect(() => {
     setRegisteredOpen(false);
+  }, [headfiId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setRegisteredLoading(true);
+    void createClient()
+      .from('album')
+      .select('id, album_name, artist, cover_image_url, release_date')
+      .eq('best_match_headphone_id', headfiId)
+      .order('release_date', { ascending: false, nullsFirst: false })
+      .then(({ data }) => {
+        if (cancelled) return;
+        setRegisteredAlbums((data as MatchedAlbum[]) || []);
+        setRegisteredLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [headfiId]);
 
   return (
@@ -148,15 +167,17 @@ export function HeadfiMatchedAlbumsSection({
           <h3 className="flex items-center gap-1.5 text-sm font-semibold opacity-90">
             <Disc className="size-4 shrink-0 opacity-80" aria-hidden />
             등록 앨범
-            {registeredAlbums.length > 0 ? (
+            {!registeredLoading && registeredAlbums.length > 0 ? (
               <span className="text-[11px] font-normal opacity-50">({registeredAlbums.length})</span>
             ) : null}
           </h3>
           <span className="shrink-0 text-sm opacity-60 tabular-nums">{registeredOpen ? '▴' : '▾'}</span>
         </button>
         {registeredOpen ? (
-          registeredAlbums.length === 0 ? (
-            <p className="text-xs opacity-60">이 기기를 수동 추천으로 등록한 앨범이 없습니다.</p>
+          registeredLoading ? (
+            <p className="text-xs opacity-60">등록 앨범을 불러오는 중…</p>
+          ) : registeredAlbums.length === 0 ? (
+            <p className="text-xs opacity-60">이 기기를 베스트 매칭으로 등록한 앨범이 없습니다.</p>
           ) : (
             <AlbumGrid albums={registeredAlbums} onAlbumClick={onAlbumClick} />
           )

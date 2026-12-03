@@ -26,15 +26,9 @@ const formatReleaseDate = (dateStr: string) => {
 };
 
 function mapAlbumData(data: AlbumFormData) {
-  const seen = new Set<number>();
-  const manualIds = [data.recommended_hp1, data.recommended_hp2]
-    .map((s) => parseInt(String(s || '').trim(), 10))
-    .filter((n) => {
-      if (Number.isNaN(n) || seen.has(n)) return false;
-      seen.add(n);
-      return true;
-    })
-    .slice(0, 2);
+  const bestMatchComboId = data.best_match_combo_id.trim() || null;
+  const bestMatchHeadphoneRaw = parseInt(String(data.best_match_headphone_id || '').trim(), 10);
+  const bestMatchHeadphoneId = Number.isNaN(bestMatchHeadphoneRaw) ? null : bestMatchHeadphoneRaw;
   return {
     artist: data.artist,
     artist_type: data.artist_type,
@@ -75,7 +69,8 @@ function mapAlbumData(data: AlbumFormData) {
     tracks: sanitizeAlbumTracksForSave(data.tracks),
     wiki_url: data.wiki_url || null,
     album_intro: data.album_intro?.trim() || null,
-    manual_recommended_headphone_ids: manualIds.length > 0 ? manualIds : null,
+    best_match_combo_id: bestMatchComboId,
+    best_match_headphone_id: bestMatchHeadphoneId,
     owns_cd: Boolean(data.owns_cd),
     owns_lp: Boolean(data.owns_lp),
     owns_cassette: Boolean(data.owns_cassette),

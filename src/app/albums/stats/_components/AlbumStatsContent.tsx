@@ -85,9 +85,8 @@ const initialAlbumFormData: AlbumFormData = {
   title_song_url: '',
   wiki_url: '',
   album_intro: '',
-  recommended_hp1: '',
-  recommended_hp2: '',
-  recommended_hp3: '',
+  best_match_combo_id: '',
+  best_match_headphone_id: '',
   mood_names: [],
   owns_cd: false,
   owns_lp: false,
@@ -240,9 +239,6 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
   const [viewingAlbum, setViewingAlbum] = useState<Album | null>(null);
   const [viewingArtistName, setViewingArtistName] = useState<string | null>(null);
   const [viewingHeadfi, setViewingHeadfi] = useState<Headfi | null>(null);
-  const [registeredAlbums, setRegisteredAlbums] = useState<
-    { id: number; album_name: string; artist: string; cover_image_url: string | null; release_date?: string | null }[]
-  >([]);
   const [matchedMatchingDevice, setMatchedMatchingDevice] = useState<{
     id: number;
     brand: string;
@@ -255,9 +251,6 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
   const [headfiFormData, setHeadfiFormData] = useState<HeadfiFormData>(emptyHeadfiFormData);
   const [isSavingHeadfi, setIsSavingHeadfi] = useState(false);
   const [wirelessMatchingList, setWirelessMatchingList] = useState<{ id: number; brand: string; model: string }[]>([]);
-  const [recommendedHeadphones, setRecommendedHeadphones] = useState<
-    { id: number; brand: string; model: string; image_url?: string | null }[]
-  >([]);
   const [audioTags, setAudioTags] = useState<string[]>([]);
   const [albumFormItem, setAlbumFormItem] = useState<SelectedAlbum | null>(null);
   const [albumFormData, setAlbumFormData] = useState<AlbumFormData>(initialAlbumFormData);
@@ -421,35 +414,11 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
 
   useEffect(() => {
     if (!viewingAlbum?.id) {
-      setRecommendedHeadphones([]);
       setAudioTags([]);
       return;
     }
     setAudioTags(viewingAlbum.audio_tags ?? []);
-    const ids = (viewingAlbum.manual_recommended_headphone_ids ?? []).slice(0, 2);
-    if (ids.length === 0) {
-      setRecommendedHeadphones([]);
-      return;
-    }
-    void createClient()
-      .from('headfi')
-      .select('id, brand, model, image_url')
-      .in('id', ids)
-      .then(({ data }) => {
-        const ordered = ids
-          .map((id) => (data || []).find((h) => h.id === id))
-          .filter(
-            (h): h is { id: number; brand: string; model: string; image_url: string | null } => !!h,
-          )
-          .map((h) => ({
-            id: h.id,
-            brand: h.brand || '',
-            model: h.model || '',
-            image_url: h.image_url ?? null,
-          }));
-        setRecommendedHeadphones(ordered);
-      });
-  }, [viewingAlbum?.id, viewingAlbum?.manual_recommended_headphone_ids, viewingAlbum?.audio_tags]);
+  }, [viewingAlbum?.id, viewingAlbum?.audio_tags]);
 
   const yearOptions = useMemo(() => listStatsYears(), []);
   const monthOptions = useMemo(() => listStatsMonths(periodFilter.year), [periodFilter.year]);
@@ -513,25 +482,6 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
     }
     setViewingHeadfi(data as Headfi);
   }, []);
-
-  useEffect(() => {
-    if (!viewingHeadfi?.id) {
-      setRegisteredAlbums([]);
-      return;
-    }
-    const id = viewingHeadfi.id;
-    void createClient()
-      .from('album')
-      .select('id, album_name, artist, cover_image_url, release_date')
-      .contains('manual_recommended_headphone_ids', [id])
-      .then(({ data }) => {
-        const rows = data || [];
-        rows.sort(
-          (a, b) => new Date(b.release_date || 0).getTime() - new Date(a.release_date || 0).getTime(),
-        );
-        setRegisteredAlbums(rows);
-      });
-  }, [viewingHeadfi?.id]);
 
   const viewingPairingComboLabel = useMemo(
     () => (viewingHeadfi ? getPairingComboLabel(viewingHeadfi) : null),
@@ -986,7 +936,6 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
       {viewingAlbum ? (
         <AlbumDetailModal
           viewingItem={viewingAlbum}
-          recommendedHeadphones={recommendedHeadphones}
           albumIntro={(viewingAlbum.album_intro ?? '').trim()}
           audioTags={audioTags}
           albumIntroLoading={albumIntroLoading}
@@ -1059,7 +1008,6 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
       {viewingHeadfi ? (
         <HeadfiDetailModal
           viewingItem={viewingHeadfi}
-          registeredAlbums={registeredAlbums}
           matchedMatchingDevice={matchedMatchingDevice}
           pairingComboLabel={viewingPairingComboLabel}
           matchedHeadphones={matchedHeadphones}

@@ -10,6 +10,8 @@ import {
   CountryComboSelect,
 } from '@/components/CountryComboSelect';
 import { ReceiverComboSelect } from '@/components/ReceiverComboSelect';
+import { useAuthState } from '@/hooks/useAuthState';
+import { comboHasSpeaker } from '@/lib/listenHistoryCombo';
 import {
   artistTypeOptionsForCatalog,
   CLASSIC_FORM_OPTIONS,
@@ -60,7 +62,9 @@ import {
   takePendingAlbumFormTab,
   type AlbumFormTabId,
 } from '../albumFormTabIntent';
+import { useListenHistoryComboOptions } from '../_hooks/useListenHistoryComboOptions';
 import { ComposerComboSelect } from './ComposerComboSelect';
+import { ListenHistoryComboSelect } from './ListenHistoryComboSelect';
 import { AlbumTracksSection } from './AlbumTracksSection';
 
 const EMPTY_CATALOG_ALBUMS: Album[] = [];
@@ -164,6 +168,20 @@ export function AlbumForm({
   mode,
   artistDefaultsLibrary = [],
 }: AlbumFormProps) {
+  const isAuthenticated = useAuthState();
+  const {
+    selectableOptions: comboOptions,
+    comboById,
+    gearById,
+    getComboLabel,
+    loadError: comboLoadError,
+  } = useListenHistoryComboOptions(isAuthenticated);
+  const selectedBestMatchCombo = formData.best_match_combo_id
+    ? comboById.get(formData.best_match_combo_id)
+    : undefined;
+  const bestMatchReceiverDisabled = selectedBestMatchCombo
+    ? comboHasSpeaker(selectedBestMatchCombo, gearById)
+    : false;
   const [activeTab, setActiveTab] = useState<AlbumFormTabId>('basic');
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [classicFormError, setClassicFormError] = useState(false);
@@ -181,6 +199,13 @@ export function AlbumForm({
       : formData.title_song_url,
   );
   const appleMusicUrlInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!bestMatchReceiverDisabled || !formData.best_match_headphone_id) return;
+    setFormData((prev) =>
+      prev.best_match_headphone_id ? { ...prev, best_match_headphone_id: '' } : prev,
+    );
+  }, [bestMatchReceiverDisabled, formData.best_match_headphone_id, setFormData]);
 
   useEffect(() => {
     setActiveTab(takePendingAlbumFormTab() ?? 'basic');
@@ -990,24 +1015,37 @@ export function AlbumForm({
             />
           </div>
           <div className="col-span-2">
-            <p className="text-[11px] opacity-60 mb-2">추천 리시버는 Head-Fi 라이브러리에서 <strong className="opacity-90">보유중</strong>인 헤드폰·이어폰만 선택할 수 있어요.</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <p className="mb-2 text-sm font-semibold opacity-90">베스트 매칭</p>
+            <p className="mb-2 text-[11px] opacity-60">
+              조합과 리시버는 선택 사항입니다. 리시버는 Head-Fi 라이브러리에서{' '}
+              <strong className="opacity-90">보유중</strong>인 헤드폰·이어폰만 선택할 수 있어요.
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <ListenHistoryComboSelect
+                value={formData.best_match_combo_id}
+                options={comboOptions}
+                orphanLabel={getComboLabel(formData.best_match_combo_id)}
+                loadError={comboLoadError}
+                onChange={(comboId) => {
+                  const combo = comboId ? comboById.get(comboId) : undefined;
+                  const clearReceiver = combo ? comboHasSpeaker(combo, gearById) : false;
+                  setFormData({
+                    ...formData,
+                    best_match_combo_id: comboId,
+                    ...(clearReceiver ? { best_match_headphone_id: '' } : {}),
+                  });
+                }}
+              />
               <div>
-                <label className="block text-sm font-semibold mb-1 opacity-90">추천 리시버 1순위</label>
+                <label className="mb-1 block text-sm font-semibold opacity-90">리시버</label>
                 <ReceiverComboSelect
-                  value={formData.recommended_hp1}
-                  onChange={(recommended_hp1) => setFormData({ ...formData, recommended_hp1 })}
+                  value={formData.best_match_headphone_id}
+                  onChange={(best_match_headphone_id) =>
+                    setFormData({ ...formData, best_match_headphone_id })
+                  }
                   options={headfiOwnedHeadphones}
-                  aria-label="추천 리시버 1순위"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold mb-1 opacity-90">추천 리시버 2순위</label>
-                <ReceiverComboSelect
-                  value={formData.recommended_hp2}
-                  onChange={(recommended_hp2) => setFormData({ ...formData, recommended_hp2 })}
-                  options={headfiOwnedHeadphones}
-                  aria-label="추천 리시버 2순위"
+                  disabled={bestMatchReceiverDisabled}
+                  aria-label="베스트 매칭 리시버"
                 />
               </div>
             </div>

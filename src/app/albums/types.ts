@@ -50,7 +50,8 @@ export interface Album {
   wiki_url?: string | null;
   created_at?: string;
   audio_tags?: string[] | null;
-  manual_recommended_headphone_ids?: number[] | null;
+  best_match_combo_id?: string | null;
+  best_match_headphone_id?: number | null;
   album_intro?: string | null;
   ai_recommended_headphone_ids?: number[] | null;
   ai_recommended_headphone_reason?: string | null;
@@ -90,9 +91,8 @@ export interface AlbumFormData {
   tracks: AlbumTrack[];
   wiki_url?: string | null;
   album_intro: string;
-  recommended_hp1: string;
-  recommended_hp2: string;
-  recommended_hp3: string;
+  best_match_combo_id: string;
+  best_match_headphone_id: string;
   mood_names: string[];
   owns_cd: boolean;
   owns_lp: boolean;

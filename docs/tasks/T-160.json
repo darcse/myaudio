@@ -1,0 +1,28 @@
+{
+  "id": "T-160",
+  "feature_id": "STATS-005",
+  "goal": "Library 탭에서 연대별 카드를 없애고 그 자리(장르별·국가별 다음 줄 왼쪽)에 취향 점수 분포 카드를 올린다. 점수 분포 카드는 도넛 아래에 All Time 등급 S·SS·SSS 앨범 수 카드 3개를 두어 오른쪽 실물 소장 현황 카드와 구성·높이가 같아지게 한다.",
+  "context": "대상 파일은 src/app/insights/_components/LibraryStatsContent.tsx 하나다.\n\n(1) 연대별 제거: '연대별' StatCard와 그 집계(decadeMap, decadeUnset, decadeRows, stats 반환값의 decadeRows), VerticalBarChart 컴포넌트, releaseYearFromAlbum import, LibraryAlbum Pick 타입과 LIBRARY_COLUMNS의 release_date 등 연대 제거로 미사용이 된 코드를 모두 정리한다. 이 정리 외 다른 코드는 바꾸지 않는다.\n\n(2) 카드 순서: 장르별 → 국가별 → 취향 점수 분포 → 실물 소장 현황(lg 2열 그리드이므로 2행에 점수 분포(왼쪽)와 실물 소장 현황(오른쪽)이 나란히 놓인다).\n\n(3) 취향 점수 분포 카드 구성(실물 소장 현황 카드와 같은 구조): 위에 도넛+범례(기존 ScoreDonutChart 유지), 그 아래에 grid-cols-3 카드 3개(All Time S / SS / SSS), 맨 아래에 안내 문구 한 줄(예: 'All Time 등급별 앨범 수(채점 대상 기준)'). 카드 스타일·간격은 소장 현황의 매체 카드와 같게 한다(라벨, 숫자, 채점 대상 대비 %).\n\n(4) 등급 카운트: 채점 대상 앨범(플레이리스트 제외 모집단에서 isTasteScoreExcludedAlbum이 아닌 앨범) 중 albumHasAllTimeYear(src/app/albums/utils.ts)가 true인 앨범을 normalizeAlbumAllTimeTier(src/lib/albumTasteScore.ts, all_time_tier가 NULL이면 S로 취급)로 1·2·3(S·SS·SSS)에 집계한다. 라벨은 TASTE_SCORE_ALL_TIME_TIER_LABELS를 쓴다. 이 카운트도 취향 점수 영역이므로 기존 점수 분포와 같이 로그인 상태에서만 보인다(isAuthenticated === true일 때만 도넛과 카드 모두 표시, 그 외는 기존 안내·로딩·실패 문구 그대로 카드 전체를 대체). 점수 계산 함수는 호출·재사용만 하고 수정하지 않는다.\n\n주석을 추가하지 않는다.",
+  "scope": {
+    "in": [
+      "src/app/insights/_components/LibraryStatsContent.tsx"
+    ],
+    "out": [
+      "다른 파일 변경 금지",
+      "점수 계산 로직·상수(albumTasteScore.ts, albumTasteScoreInputs.ts) 변경 금지(import 사용만 허용)",
+      "장르별·국가별·소장 현황 카드의 표시 방식 변경 금지",
+      "README.md, CONVENTIONS.md, feature_list, docs 수정 금지(플래너가 한다)",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git 쓰기 금지, passes 변경 금지"
+    ]
+  },
+  "done": [
+    "연대별 카드가 없고 decade·VerticalBarChart·releaseYearFromAlbum·release_date 관련 코드가 LibraryStatsContent.tsx에 남지 않는다(grep 0건)",
+    "카드 순서가 장르별, 국가별, 취향 점수 분포, 실물 소장 현황이고 2행에서 점수 분포와 소장 현황이 나란히 같은 구성(도넛+범례 → 3카드 → 안내 문구)으로 보인다",
+    "점수 분포 카드의 3카드가 All Time S·SS·SSS 앨범 수와 채점 대상 대비 %를 보이고 합계가 채점 대상 중 All Time 앨범 수와 같다(등급이 NULL인 All Time은 S에 포함)",
+    "비로그인·로딩·실패 상태에서는 점수 분포 카드가 기존 안내 문구로 대체되고 등급 카드도 보이지 않는다",
+    "LibraryStatsContent.tsx 외 파일이 변경되지 않았다(git diff --stat)",
+    "npx tsc --noEmit, npm run lint, npm run build:check 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약: LibraryStatsContent.tsx에서 연대별 StatCard·VerticalBarChart·decade 집계·releaseYearFromAlbum/release_date를 제거하고, 카드 순서를 장르별→국가별→취향 점수 분포→실물 소장 현황으로 바꿨다. 취향 점수 분포 카드에 도넛 아래 All Time S/SS/SSS 3카드와 안내 문구를 추가했다(normalizeAlbumAllTimeTier·TASTE_SCORE_ALL_TIME_TIER_LABELS·albumHasAllTimeYear 재사용).\n\n건너뛴 항목: 없음.\n\n검증: npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과.\ngit diff --stat: LibraryStatsContent.tsx + TASK.json(status/result만). 코드 변경은 LibraryStatsContent.tsx 단독.\n\ndone 충족 여부:\n1. 연대별 제거 — 충족. LibraryStatsContent.tsx에서 decade|VerticalBarChart|releaseYearFromAlbum|release_date grep 0건.\n2. 카드 순서·구성 — 충족. 장르별(448)·국가별(452)·취향 점수 분포(456)·실물 소장 현황(490). 점수 카드는 ScoreDonutChart(459) → grid-cols-3(460-476) → 안내(477).\n3. All Time 3카드·% — 충족. 채점 대상(isTasteScoreExcludedAlbum 제외·score 있음) 중 albumHasAllTimeYear면 normalizeAlbumAllTimeTier로 집계(390-405). 라벨 All Time + TASTE_SCORE_ALL_TIME_TIER_LABELS(402-404). %는 scoredCount 대비(472). NULL tier는 normalize가 1(S).\n4. 비로그인·로딩·실패 — 충족. isAuthenticated===true && scoreRows && allTimeTierRows일 때만 도넛·등급 카드(457-478), 그 외 기존 안내(480-486).\n5. 다른 파일 코드 변경 없음 — 충족. git diff 코드 파일은 LibraryStatsContent.tsx만(TASK.json은 status/result).\n6. tsc·lint·build:check — 충족. 모두 통과.\n"
+}

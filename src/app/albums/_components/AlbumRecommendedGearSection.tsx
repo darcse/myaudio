@@ -1,15 +1,17 @@
 'use client';
 
-import { useState } from 'react';
 import Image from 'next/image';
-import { ChevronDown, Headphones, RefreshCw, Sparkles } from 'lucide-react';
+import { Headphones, RefreshCw, Sparkles } from 'lucide-react';
 import { stripHeadphoneIdSuffixes } from '@/lib/utils';
+import { useAlbumBestMatch } from '../_hooks/useAlbumBestMatch';
 
 type HeadphoneRow = { id: number; brand: string; model: string; image_url?: string | null };
 
 type AlbumRecommendedGearSectionProps = {
-  variant?: 'accordion' | 'tab';
-  recommendedHeadphones: HeadphoneRow[];
+  albumId: number;
+  bestMatchComboId?: string | null;
+  bestMatchHeadphoneId?: number | null;
+  refreshKey?: number;
   aiRecommendedHeadphones: HeadphoneRow[];
   aiRecommendReason: string | null;
   albumIntroLoading: boolean;
@@ -58,7 +60,7 @@ function HeadphoneGrid({
 }) {
   if (headphones.length === 0) return null;
   return (
-    <div className={`grid gap-2 ${showRank ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-3'}`}>
+    <div className={`grid gap-2 ${showRank ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
       {headphones.map((h, idx) => {
         const cardClass =
           'flex w-full min-h-[4.5rem] items-center gap-2.5 rounded-xl p-2.5 text-left text-[11px] font-semibold leading-tight transition-opacity hover:opacity-90';
@@ -112,8 +114,10 @@ function HeadphoneGrid({
 }
 
 export function AlbumRecommendedGearSection({
-  variant = 'accordion',
-  recommendedHeadphones,
+  albumId,
+  bestMatchComboId,
+  bestMatchHeadphoneId,
+  refreshKey = 0,
   aiRecommendedHeadphones,
   aiRecommendReason,
   albumIntroLoading,
@@ -123,61 +127,57 @@ export function AlbumRecommendedGearSection({
   onHeadfiClick,
   onRefreshAiRecommend,
 }: AlbumRecommendedGearSectionProps) {
-  const [headphonesOpen, setHeadphonesOpen] = useState(true);
-  const manualHeadphones = recommendedHeadphones.slice(0, 2);
-
-  if (variant === 'accordion') {
-    if (albumIntroLoading || manualHeadphones.length === 0) return null;
-    return (
-      <div className="mt-4 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
-        <button
-          type="button"
-          onClick={() => setHeadphonesOpen((o) => !o)}
-          className="flex w-full items-center justify-between gap-2 rounded-lg py-1 text-left transition-opacity hover:opacity-90"
-          style={{ color: 'var(--foreground)' }}
-          aria-expanded={headphonesOpen}
-        >
-          <strong className="flex items-center gap-1.5 text-sm">
-            <Headphones className="size-4 shrink-0 opacity-80" />
-            추천 리시버
-          </strong>
-          <ChevronDown
-            className={`size-5 shrink-0 opacity-60 transition-transform ${headphonesOpen ? 'rotate-180' : ''}`}
-            strokeWidth={1.75}
-            aria-hidden
-          />
-        </button>
-        {headphonesOpen ? (
-          <div className="mt-3">
-            <HeadphoneGrid headphones={manualHeadphones} onClose={onClose} onHeadfiClick={onHeadfiClick} />
-          </div>
-        ) : null}
-      </div>
-    );
-  }
-
+  const bestMatch = useAlbumBestMatch(
+    {
+      id: albumId,
+      best_match_combo_id: bestMatchComboId,
+      best_match_headphone_id: bestMatchHeadphoneId,
+    },
+    refreshKey,
+  );
   const aiReason = stripHeadphoneIdSuffixes(aiRecommendReason?.trim() ?? '');
   const aiBusy = aiRecommendLoading || albumIntroLoading;
+  const hasBestMatchContent = Boolean(bestMatch.comboLabel || bestMatch.headphone);
 
   return (
     <div className="space-y-6">
       <section>
         <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold opacity-90">
           <Headphones className="size-4 shrink-0 opacity-80" aria-hidden />
-          내 매칭
+          베스트 매칭
         </h3>
         <p className="mb-3 text-[11px] opacity-60">
           수동 추천을 변경하려면 우측 상단 「정보 수정하기」에서 편집해 주세요.
         </p>
-        {manualHeadphones.length > 0 ? (
-          <HeadphoneGrid
-            headphones={manualHeadphones}
-            onClose={onClose}
-            onHeadfiClick={onHeadfiClick}
-            showRank
-          />
+        {bestMatch.loading ? (
+          <p className="text-xs opacity-60">베스트 매칭을 불러오는 중…</p>
+        ) : hasBestMatchContent ? (
+          <div className="space-y-3">
+            {bestMatch.source === 'history' && bestMatch.historyCount != null ? (
+              <p className="text-[11px] opacity-60">
+                감상 기록 기준 · {bestMatch.historyCount}회
+              </p>
+            ) : null}
+            {bestMatch.comboLabel ? (
+              <p
+                className="rounded-xl px-3 py-2 text-xs font-medium"
+                style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)' }}
+              >
+                {bestMatch.comboLabel}
+              </p>
+            ) : null}
+            {bestMatch.headphone ? (
+              <HeadphoneGrid
+                headphones={[bestMatch.headphone]}
+                onClose={onClose}
+                onHeadfiClick={onHeadfiClick}
+              />
+            ) : null}
+          </div>
         ) : (
-          <p className="text-xs opacity-60">등록된 수동 추천 리시버가 없습니다.</p>
+          <p className="text-xs opacity-60">
+            베스트 매칭이 아직 없습니다. 정보 수정하기에서 지정하거나 감상 기록을 남겨 주세요.
+          </p>
         )}
       </section>
 

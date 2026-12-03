@@ -42,9 +42,8 @@ const emptyFormData: AlbumFormData = {
   title_song_url: '',
   wiki_url: '',
   album_intro: '',
-  recommended_hp1: '',
-  recommended_hp2: '',
-  recommended_hp3: '',
+  best_match_combo_id: '',
+  best_match_headphone_id: '',
   mood_names: [],
   owns_cd: false,
   owns_lp: false,
@@ -61,9 +60,6 @@ export function GlobalAlbumDetailHost() {
   const [album, setAlbum] = useState<Album | null>(null);
   const [editing, setEditing] = useState(false);
   const [formData, setFormData] = useState<AlbumFormData>(emptyFormData);
-  const [recommendedHeadphones, setRecommendedHeadphones] = useState<
-    { id: number; brand: string; model: string; image_url?: string | null }[]
-  >([]);
   const [headfiOwnedHeadphones, setHeadfiOwnedHeadphones] = useState<
     { id: number; brand: string; model: string }[]
   >([]);
@@ -73,7 +69,6 @@ export function GlobalAlbumDetailHost() {
     if (detailAlbumId == null) {
       setAlbum(null);
       setEditing(false);
-      setRecommendedHeadphones([]);
       setAudioTags([]);
       return;
     }
@@ -100,36 +95,6 @@ export function GlobalAlbumDetailHost() {
       cancelled = true;
     };
   }, [detailAlbumId, closeAlbumDetail]);
-
-  useEffect(() => {
-    if (!album) {
-      setRecommendedHeadphones([]);
-      return;
-    }
-    const ids = (album.manual_recommended_headphone_ids ?? []).slice(0, 2);
-    if (ids.length === 0) {
-      setRecommendedHeadphones([]);
-      return;
-    }
-    void createClient()
-      .from('headfi')
-      .select('id, brand, model, image_url')
-      .in('id', ids)
-      .then(({ data }) => {
-        const ordered = ids
-          .map((id) => (data || []).find((h) => h.id === id))
-          .filter(
-            (h): h is { id: number; brand: string; model: string; image_url: string | null } => !!h,
-          )
-          .map((h) => ({
-            id: h.id,
-            brand: h.brand || '',
-            model: h.model || '',
-            image_url: h.image_url ?? null,
-          }));
-        setRecommendedHeadphones(ordered);
-      });
-  }, [album]);
 
   useEffect(() => {
     if (!editing || isAuthenticated !== true) return;
@@ -229,7 +194,6 @@ export function GlobalAlbumDetailHost() {
   return (
     <AlbumDetailModal
       viewingItem={album}
-      recommendedHeadphones={recommendedHeadphones}
       albumIntro={(album.album_intro ?? '').trim()}
       audioTags={audioTags}
       albumIntroLoading={albumIntroLoading}

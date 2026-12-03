@@ -55,9 +55,6 @@ export function HeadfiUsageStatsContent({ embedded = false }: { embedded?: boole
   const [periodFilter, setPeriodFilter] = useState<ListenPeriodFilter>(getDefaultListenPeriodFilter);
   const [gearCategoryFilter, setGearCategoryFilter] = useState<GearCategoryFilter>('all');
   const [viewingHeadfi, setViewingHeadfi] = useState<Headfi | null>(null);
-  const [registeredAlbums, setRegisteredAlbums] = useState<
-    { id: number; album_name: string; artist: string; cover_image_url: string | null; release_date?: string | null }[]
-  >([]);
   const [matchedMatchingDevice, setMatchedMatchingDevice] = useState<{
     id: number;
     brand: string;
@@ -142,25 +139,6 @@ export function HeadfiUsageStatsContent({ embedded = false }: { embedded?: boole
   useEffect(() => {
     void fetchData();
   }, [fetchData]);
-
-  useEffect(() => {
-    if (!viewingHeadfi?.id) {
-      setRegisteredAlbums([]);
-      return;
-    }
-    const id = viewingHeadfi.id;
-    void createClient()
-      .from('album')
-      .select('id, album_name, artist, cover_image_url, release_date')
-      .contains('manual_recommended_headphone_ids', [id])
-      .then(({ data }) => {
-        const rows = data || [];
-        rows.sort(
-          (a, b) => new Date(b.release_date || 0).getTime() - new Date(a.release_date || 0).getTime(),
-        );
-        setRegisteredAlbums(rows);
-      });
-  }, [viewingHeadfi?.id]);
 
   const viewingPairingComboLabel = useMemo(
     () =>
@@ -382,7 +360,6 @@ export function HeadfiUsageStatsContent({ embedded = false }: { embedded?: boole
       {viewingHeadfi ? (
         <HeadfiDetailModal
           viewingItem={viewingHeadfi}
-          registeredAlbums={registeredAlbums}
           matchedMatchingDevice={matchedMatchingDevice}
           pairingComboLabel={viewingPairingComboLabel}
           matchedHeadphones={matchedHeadphones}
