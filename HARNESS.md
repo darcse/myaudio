@@ -5,7 +5,7 @@
 | 파일 | 역할 |
 |------|------|
 | `AGENTS.md` | 에이전트 행동 규칙 (절대 규칙, 코딩 규칙, Task handoff). Cursor가 자동 인식. 원본은 이 파일 하나다 |
-| `CLAUDE.md` | `@AGENTS.md` import 한 줄. Claude Code가 AGENTS.md를 읽게 한다 |
+| `CLAUDE.md` | `@AGENTS.md`·`@HARNESS.md` import. Claude Code(팀장)가 두 파일을 매 세션 자동으로 읽게 한다 |
 | `stacks/` | 스택별 규칙(tailwind·supabase·ai-api 등). 프로젝트가 쓰는 파일만 두고 CONVENTIONS.md에 나열한다 |
 | `CONVENTIONS.md` | 프로젝트별 스택·DB·도메인 규칙, 적용 스택 규칙, 커밋 경로(챗 모드) |
 | `TASK.json` | 현재 작업 지시 1건. 새 작업마다 덮어쓴다 |
@@ -22,7 +22,7 @@
 - feature_list `category`: 기능 카테고리 소문자(`setup`, `book` 등). 버그는 `bug` 카테고리에 `BUG-001` 형식 id로 플래너가 추가한다. 항목 삭제 금지는 BUG에도 적용한다
 - TASK.json `reason`: 변경 사유. `new`·`bug`·`spec-change`(요구 변경)·`rework`(우리 쪽 재작업)·`unknown`. 플래너가 TASK 작성 시 정한다. standard 프로젝트에서 필수
 - TASK.json `origin`: 요청·피드백 출처 한 줄(선택)
-- TASK.json `review`: `none`(기본)·`codex`·`antigravity`. `none`이 아니면 "검수 단계"를 따른다
+- TASK.json `review`: `none`·`codex`·`antigravity`. 플래너가 TASK마다 판단해 적는다. 템플릿 기본값은 빈 값이며, 빈 채로 두면 훅이 경고한다. `none`이 아니면 "검수 단계"를 따른다
 - BUG 항목(standard, 새 BUG부터): `cause`(`rule-missing`·`spec-change`·`impl-error`·`env-or-platform`·`unknown`), `same_as`(선택, 같은 원인의 선행 BUG id), `found_via`(선택, `jw`·`agent-result`·`regression`·`client`). 확신이 없으면 `unknown`을 쓰고 플래너가 검토 때 보정한다
 
 ---
@@ -75,7 +75,7 @@ TASK 작성(review 지정) → JW에게 한 줄 알림 → 워커 구현 → 검
 - 코드 로직·버그는 `codex`, 화면 동작·외부 자료 확인은 `antigravity`가 맡는다.
 - 검수맨은 읽기 전용이다. 파일 수정, git, dev 서버 조작을 하지 않고 지적마다 파일:라인 근거를 붙인다. UI 검수도 코드·스크린샷 기반이며 Playwright 같은 자동 브라우저 테스트는 쓰지 않는다.
 - 플래너는 검수 보고서도 코드로 확인한다. 타당한 지적만 워커에게 수정을 요청하며 검수→수정은 1회(최대 2회)로 끝낸다.
-- 플래너가 최종 검수 후 result에 `검수: 지적 N / 반영 M / 반박 K` 한 줄을 적는다. Orca를 쓰지 않으면 `review`는 `none`이다.
+- 플래너가 최종 검수 후 result에 `검수: 지적 N / 반영 M / 반박 K` 한 줄을 적고, 그 아래에 반영한 지적을 한 줄씩(요지·파일) 적는다. 반박·보류한 지적은 standard 프로젝트에서 같은 커밋에 `docs/decisions.tsv`로 남긴다(출처: `{검수맨} 검수 {TASK id}`, 결과: 거절·보류). 반박이 1건 이상인데 decisions.tsv가 커밋에 없으면 훅이 경고한다. Orca를 쓰지 않으면 `review`는 `none`이다.
 
 ---
 
