@@ -9,6 +9,7 @@ import { fetchAllRows, fetchSmallTableRows, selectCountOptions } from '@/lib/sup
 import { useAuthState } from '@/hooks/useAuthState';
 import { HeadfiDetailModal } from '@/app/headfi/_components/HeadfiDetailModal';
 import { HeadfiPageHeader, HeadfiSubHeader } from '@/app/headfi/_components/HeadfiPageHeader';
+import { fetchMatchedHeadphonesForGear } from '@/app/headfi/fetchMatchedHeadphonesForGear';
 import { buildGearByIdMap, HEADFI_COMBO_SELECT, resolvePairingComboLabel } from '@/app/headfi/headfiComboUtils';
 import type { Headfi, HeadfiCombo } from '@/app/headfi/types';
 import { isDacAmpDapCategory } from '@/lib/headfiMatchScore';
@@ -181,15 +182,7 @@ export function HeadfiUsageStatsContent({ embedded = false }: { embedded?: boole
       setMatchedHeadphones([]);
       return;
     }
-    const idStr = String(viewingHeadfi.id);
-    createClient()
-      .from('headfi')
-      .select('id,brand,model,category,image_url')
-      .in('category', ['헤드폰', '이어폰'])
-      .eq('matching', idStr)
-      .order('brand')
-      .order('model')
-      .then(({ data }) => setMatchedHeadphones(data || []));
+    void fetchMatchedHeadphonesForGear(viewingHeadfi.id).then(setMatchedHeadphones);
   }, [viewingHeadfi?.id, viewingHeadfi?.category]);
 
   const yearOptions = useMemo(() => listStatsYears(), []);

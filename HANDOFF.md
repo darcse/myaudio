@@ -7,24 +7,24 @@
 
 ## 현재 상태
 
-- 직전 완료: T-162 — CONVENTIONS.md(601줄)를 195줄 핵심 규칙 + docs/specs/*.md 5개(album, player, headfi, dashboard-insights, ui)로 분할. 원본 줄별 행선지 대조표는 docs/reports/T-162-conventions-split.md
+- 직전 완료: T-163(GEAR-054) — 헤드폰 모달 매칭 조합을 모델명만('기기1 + 기기2 / gain')으로 표시, DAC·AMP·DAC/AMP·DAP 모달 '매칭 모델'에 조합(select1/select2) 경로 헤드폰 추가. 커밋됨, JW 화면 확인 대기
+- GEAR-054 passes: false — JW 확인 후 플래너가 true로 변경
 - 미커밋 변경: 없음
 
 ## 핵심 결정
 
-- 화면·기능 스펙은 docs/specs/로 옮기고, 여러 화면에 걸친 규칙만 CONVENTIONS.md '## 핵심 불변 규칙'에 둔다. 같은 규칙을 두 곳에 쓰지 않는다
-- 에이전트가 스펙 파일을 놓치지 않도록 CONVENTIONS.md '## 스펙 문서' 표(작업 대상 → 파일)를 두고, 플래너가 TASK.json context에 읽을 스펙 파일을 적는다
-- 정리하며 고친 내용: 채팅 답변 오염 삭제(재생바·앨범 삭제 규칙 2줄은 player.md로 보존), Favorite 점수 +3(코드 기준)으로 통일, 랜덤 추천 규칙은 ALBUM-037 방식으로 단일화, 낡은 'Recharts 대신 SVG' 규칙 삭제(레이더·Library 탭 모두 recharts 사용)
-- 폴더 구조 절은 삭제(코드로 확인 가능)
+- 역방향 조회는 src/app/headfi/fetchMatchedHeadphonesForGear.ts 하나로 모으고 4곳(헤드파이 메뉴·대시보드·앨범 통계·헤드파이 사용 통계)이 호출한다
+- 조합의 source_id로만 들어간 기기는 매칭 모델에 넣지 않는다(DAP 포함). 삭제된 조합도 포함한다(GEAR-037: 삭제 조합 참조 헤드폰의 매칭 표시 유지)
+- 레거시 matching 컬럼 경로는 유지하고 id로 중복 제거한다
+- 모달 매칭 라벨(resolvePairingComboLabel)만 줄였다. 조합 관리·매칭맵·청취 이력 라벨은 그대로다
 
 ## 주의사항
 
 - 세션 시작 시 HARNESS.md·CONVENTIONS.md를 먼저 읽고, 작업 대상의 docs/specs 파일도 읽는다
 - 신규 기능·스키마·이관 TASK는 TASK.json에 review·reason·origin을 넣는다
-- 순수 문서 작업은 HARNESS 역할표상 Antigravity 담당이다. 다른 워커를 쓰면 시작 시 JW에게 알린다
-- 규칙에 '왜'가 붙은 문장(되돌린 이유, 버그 이력)은 분할·정리 시 지우지 않는다
+- 순수 문서 작업은 HARNESS 역할표상 Antigravity 담당이다
 
 ## 다음 첫 액션
 
-1. JW에게 다음 작업을 묻는다
-2. 새 TASK를 쓸 때 CONVENTIONS.md '## 스펙 문서' 표에서 해당 스펙 파일을 찾아 context에 적는다
+1. JW에게 GEAR-054 steps 화면 확인 결과를 묻는다. 통과면 feature_list/GEAR.json의 GEAR-054 passes를 true로 바꾸고 grep 확인 후 커밋
+2. 실패 항목이 있으면 BUG 항목 추가 후 새 TASK

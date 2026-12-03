@@ -19,6 +19,7 @@ import { emptyHeadfiFormData, headfiToFormData } from '@/app/headfi/utils';
 import { getClientErrorMessage } from '@/lib/supabase-error';
 import type { WeeklyHotSnapshot } from '@/lib/weeklyHot';
 import { buildSortedHeadfiCategories, HEADFI_CATEGORY_ICON } from './dashboard-icons';
+import { fetchMatchedHeadphonesForGear } from '@/app/headfi/fetchMatchedHeadphonesForGear';
 import { useHeadfiComboOptions } from '@/app/headfi/useHeadfiComboOptions';
 import { isDacAmpDapCategory } from '@/lib/headfiMatchScore';
 import { useHeadfiDacAmpMapLazyAnalysis } from '@/app/headfi/useHeadfiDacAmpMapLazyAnalysis';
@@ -318,19 +319,7 @@ export function DashboardContent({
       setMatchedHeadphones([]);
       return;
     }
-    void createClient()
-      .from('headfi')
-      .select('id,brand,model,category,image_url')
-      .in('category', ['헤드폰', '이어폰'])
-      .eq('matching', String(viewingHeadfi.id))
-      .order('brand')
-      .order('model')
-      .then(({ data }) =>
-        setMatchedHeadphones(
-          (data as { id: number; brand: string; model: string; category: string; image_url?: string | null }[]) ||
-            [],
-        ),
-      );
+    void fetchMatchedHeadphonesForGear(viewingHeadfi.id).then(setMatchedHeadphones);
   }, [viewingHeadfi?.id, viewingHeadfi?.category]);
 
   useHeadfiDacAmpMapLazyAnalysis(viewingHeadfi, (patch) => {

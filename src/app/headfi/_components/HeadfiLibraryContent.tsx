@@ -35,6 +35,7 @@ import type {
   HeadfiSaleFormData,
   SelectedHeadfi,
 } from '../types';
+import { fetchMatchedHeadphonesForGear } from '../fetchMatchedHeadphonesForGear';
 import { buildGearByIdMap, formatComboLabel, HEADFI_COMBO_SELECT, isActiveHeadfiCombo, isSourceOnlyCombo, resolvePairingComboLabel } from '../headfiComboUtils';
 import { HeadfiSpendingStatsModal } from './HeadfiSpendingStatsModal';
 import { HeadfiAccessoryModal } from './HeadfiAccessoryModal';
@@ -344,16 +345,7 @@ export function HeadfiLibraryContent() {
       setMatchedHeadphones([]);
       return;
     }
-    const idStr = String(viewingItem.id);
-    const client = createClient();
-    client
-      .from('headfi')
-      .select('id,brand,model,category,image_url')
-      .in('category', ['헤드폰', '이어폰'])
-      .eq('matching', idStr)
-      .order('brand')
-      .order('model')
-      .then(({ data }) => setMatchedHeadphones(data || []));
+    void fetchMatchedHeadphonesForGear(viewingItem.id).then(setMatchedHeadphones);
   }, [viewingItem?.id, viewingItem?.category]);
 
   useHeadfiDacAmpMapLazyAnalysis(viewingItem, (patch) => {

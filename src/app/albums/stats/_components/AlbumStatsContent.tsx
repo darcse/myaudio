@@ -21,6 +21,7 @@ import { HeadfiDetailModal } from '@/app/headfi/_components/HeadfiDetailModal';
 import { HeadfiForm } from '@/app/headfi/_components/HeadfiForm';
 import type { Headfi, HeadfiFormData, SelectedHeadfi } from '@/app/headfi/types';
 import { emptyHeadfiFormData, headfiToFormData } from '@/app/headfi/utils';
+import { fetchMatchedHeadphonesForGear } from '@/app/headfi/fetchMatchedHeadphonesForGear';
 import { useHeadfiComboOptions } from '@/app/headfi/useHeadfiComboOptions';
 import { isDacAmpDapCategory } from '@/lib/headfiMatchScore';
 import { buildListenHistoryIndex } from '@/app/artists/utils';
@@ -529,15 +530,7 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
       setMatchedHeadphones([]);
       return;
     }
-    const idStr = String(viewingHeadfi.id);
-    void createClient()
-      .from('headfi')
-      .select('id,brand,model,category,image_url')
-      .in('category', ['헤드폰', '이어폰'])
-      .eq('matching', idStr)
-      .order('brand')
-      .order('model')
-      .then(({ data }) => setMatchedHeadphones(data || []));
+    void fetchMatchedHeadphonesForGear(viewingHeadfi.id).then(setMatchedHeadphones);
   }, [viewingHeadfi?.id, viewingHeadfi?.category]);
 
   const openAlbum = useCallback(

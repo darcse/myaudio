@@ -192,18 +192,6 @@ export function formatComboLabel(combo: HeadfiCombo, gearById: Map<number, Headf
   );
 }
 
-function formatGearPairingDisplayLabel(item: Headfi | undefined): string {
-  if (!item) return '알 수 없는 기기';
-  return `${item.brand} ${item.model}`.trim() || '—';
-}
-
-export function formatComboPairingDisplayLabel(combo: HeadfiCombo, gearById: Map<number, Headfi>): string {
-  return (
-    formatComboWithOptionalSource(combo, gearById, formatGearPairingDisplayLabel) +
-    formatComboConnectionSuffix(combo)
-  );
-}
-
 export function resolvePairingComboLabel(
   pairingComboId: string | null | undefined,
   combos: HeadfiCombo[],
@@ -212,7 +200,11 @@ export function resolvePairingComboLabel(
   if (!pairingComboId?.trim()) return null;
   const combo = combos.find((item) => item.id === pairingComboId);
   if (!combo) return null;
-  return formatComboPairingDisplayLabel(combo, gearById);
+  if (isSourceOnlyCombo(combo)) {
+    const source = combo.source_id != null ? gearById.get(combo.source_id) : undefined;
+    return formatGearMapLabel(source);
+  }
+  return formatComboDevicesLabel(combo, gearById, formatGearMapLabel);
 }
 
 export function formatGearMapLabel(item: Headfi | undefined): string {
