@@ -40,7 +40,7 @@ export function HeadfiFormOutputCalcRow({ setFormData }: HeadfiFormSectionProps)
     <div className="col-span-2">
       <label className="block text-sm font-semibold mb-1 opacity-90">출력 수치 계산</label>
       <p className="mb-2 text-xs opacity-60">입력하면 아래 Rk·Vrms·구동방식/등급이 채워집니다(저장되지 않음)</p>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-x-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-6">
         <div>
           <label className="block text-sm font-semibold mb-1 opacity-90">P32 (mW)</label>
           <input
@@ -55,33 +55,35 @@ export function HeadfiFormOutputCalcRow({ setFormData }: HeadfiFormSectionProps)
             }}
           />
         </div>
-        <div>
-          <label className="block text-sm font-semibold mb-1 opacity-90">Phigh (mW)</label>
-          <input
-            type="number"
-            step="any"
-            className={INPUT_BASE_CLASS}
-            value={phigh}
-            onChange={(e) => {
-              const value = e.target.value;
-              setPhigh(value);
-              applyIfComplete(p32, value, rhigh);
-            }}
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-semibold mb-1 opacity-90">Rhigh (Ω)</label>
-          <input
-            type="number"
-            step="any"
-            className={INPUT_BASE_CLASS}
-            value={rhigh}
-            onChange={(e) => {
-              const value = e.target.value;
-              setRhigh(value);
-              applyIfComplete(p32, phigh, value);
-            }}
-          />
+        <div className="grid grid-cols-2 gap-x-6">
+          <div>
+            <label className="block text-sm font-semibold mb-1 opacity-90">Phigh (mW)</label>
+            <input
+              type="number"
+              step="any"
+              className={INPUT_BASE_CLASS}
+              value={phigh}
+              onChange={(e) => {
+                const value = e.target.value;
+                setPhigh(value);
+                applyIfComplete(p32, value, rhigh);
+              }}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold mb-1 opacity-90">Rhigh (Ω)</label>
+            <input
+              type="number"
+              step="any"
+              className={INPUT_BASE_CLASS}
+              value={rhigh}
+              onChange={(e) => {
+                const value = e.target.value;
+                setRhigh(value);
+                applyIfComplete(p32, phigh, value);
+              }}
+            />
+          </div>
         </div>
       </div>
     </div>
