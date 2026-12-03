@@ -1,19 +1,21 @@
 {
-  "id": "T-169",
+  "id": "T-170",
   "feature_id": "GEAR-056",
-  "reason": "rework",
-  "origin": "JW 화면 확인 피드백 — 검색·필터 영역이 여러 줄로 흩어져 이상함, 한 줄로. 첫 조합 열 머리 글자가 왼쪽에서 잘림(플래너 발견)",
+  "reason": "spec-change",
+  "origin": "JW 화면 확인 피드백 — 툴바가 다닥다닥 붙음(위아래 구분선·간격), 상단 '조합 관리' 링크 제거, 평가 진행률 카드를 평균 최고 헤드폰 카드로 교체(A안)",
   "review": "none",
-  "goal": "매칭 맵 툴바의 검색·평가 완료 토글·연결 칩·카테고리 칩을 데스크톱에서 한 줄로 합치고, 조합 열 머리 라벨이 좌우로 잘리지 않게 고친다.",
-  "context": "이전 TASK(T-168)의 scope·done은 잊고 이 TASK.json만 기준으로 한다. 스펙: feature_list/GEAR.json GEAR-056.\n\n1. src/app/headfi/match-map/_components/MatchMapToolbar.tsx: 지금은 [검색+토글] / 연결 / 카테고리 / 등급이 4줄이다. 첫 줄 하나에 '검색 입력 · 평가 완료 모델만 · 연결 라벨+칩 · 카테고리 라벨+칩' 순서로 flex-wrap items-center로 놓는다. 그룹 사이는 간격(또는 얇은 세로 구분선 var(--border))으로 구분. 검색 입력은 넓은 화면에서 고정 폭(대략 14~16rem), 모바일에서는 전체 폭으로 줄바꿈되어도 된다. 칩과 검색 입력 높이를 맞춘다(h-8 정도). 등급 범례는 그 아래 별도 한 줄로 유지하고 글자·간격은 지금처럼 작게. 바깥 space-y-3은 줄 수에 맞게 줄인다.\n2. MatchMapTab.tsx 조합 열 머리: 라벨이 열보다 길면 가운데 정렬된 flex 자식이 넘쳐 왼쪽이 잘린다(스크린샷에서 'DM13 → Neo iDSD 2'의 'D'가 잘림). 라벨 span과 감싸는 flex에 min-w-0 등을 줘서 줄바꿈·line-clamp로 열 안에 들어가게 한다. 열 폭 상수는 바꾸지 않는다.\n3. 색·폰트는 기존 CSS 변수와 기존 filterToggleStyle을 그대로 쓴다.",
+  "goal": "매칭 맵 툴바 위아래에 구분선과 여백을 두고, 상단 우측 '조합 관리' 링크를 지우고, 세 번째 요약 카드 '평가 진행률'을 '평균 최고 헤드폰'으로 바꾼다.",
+  "context": "이전 TASK(T-169)의 scope·done은 잊고 이 TASK.json만 기준으로 한다. 스펙: feature_list/GEAR.json GEAR-056.\n\n1. 툴바 간격: MatchMapToolbar 영역(검색·필터 줄 + 등급 범례 줄)을 위아래 1px 구분선(var(--border))으로 감싸고 안쪽 위아래 여백을 준다(py-3 정도). 요약 카드와 표 사이 간격도 지금보다 조금 넓어 보이게 하되 다른 배치는 바꾸지 않는다.\n2. MatchMapTab.tsx 상단 설명 줄 오른쪽의 '조합 관리' Link를 지운다. 설명 문구는 유지한다. 조합이 없을 때 빈 상태 화면의 '조합 관리' 링크는 유지한다.\n3. 요약 카드 3번 교체 — '평균 최고 헤드폰':\n   - 대상: 기존 요약 카드와 같다(보유중 유선 헤드폰·이어폰 전체 × 채점 가능 조합, displayTotal 기준, 카테고리·검색 필터 무관).\n   - 평가 셀이 1개 이상인 헤드폰 중 평균이 가장 높은 모델. 평균 동점이면 평가 셀 수가 많은 쪽.\n   - 표시: 제목 '평균 최고 헤드폰', 모델명, 평균(소수 1자리), 'N개 조합 평가 · 최고 X점'. 평가가 없으면 '—'. 카드 2(평균 최고 조합)와 같은 모양.\n   - 이미 계산 중인 hpAverages가 있으면 재사용해도 된다. 평가 진행률 계산·MatchMapProgress 타입·진행 막대는 지운다(쓰지 않게 된 코드 정리). 진행률 숫자를 다른 곳에 옮기지 않는다.",
   "scope": {
     "in": [
+      "src/app/headfi/match-map/_components/MatchMapTab.tsx",
+      "src/app/headfi/match-map/_components/MatchMapSummaryCards.tsx",
       "src/app/headfi/match-map/_components/MatchMapToolbar.tsx",
-      "src/app/headfi/match-map/_components/MatchMapTab.tsx(열 머리 라벨 부분만)",
       "TASK.json의 status·result"
     ],
     "out": [
-      "필터·검색·정렬 로직 변경 금지",
+      "필터·검색·정렬·셀·행 메뉴 로직 변경 금지",
+      "'평가 완료 모델만' 토글은 그대로 둔다",
       "순위 사이드 패널·1:1 비교(다음 TASK)",
       "match-map 폴더 밖 수정 금지",
       "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
@@ -21,12 +23,12 @@
     ]
   },
   "done": [
-    "데스크톱 폭에서 검색·평가 완료·연결 칩·카테고리 칩이 한 줄, 등급 범례가 그 아래 한 줄이다",
-    "모바일 폭에서 가로 넘침 없이 줄바꿈된다",
-    "조합 열 머리 라벨이 좌우로 잘리지 않는다",
+    "툴바 위아래에 구분선과 여백이 있다",
+    "상단 '조합 관리' 링크가 없고 빈 상태 링크는 남아 있다",
+    "세 번째 카드가 '평균 최고 헤드폰'이고 정의대로 계산된다. 진행률 관련 코드가 남지 않는다",
     "npx tsc --noEmit, npm run lint 통과",
     "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약을 적는다"
   ],
   "status": "done",
-  "result": "변경 요약: 툴바를 검색·평가 완료·연결·카테고리 한 줄(flex-wrap) + 등급 범례 한 줄로 정리하고, 조합 열 머리 라벨/감싸는 flex에 min-w-0·w-full을 줘 좌우 잘림을 막았다. 필터·검색·정렬 로직은 변경하지 않았다.\n\n바뀐 파일: MatchMapToolbar.tsx, MatchMapTab.tsx(열 머리만), TASK.json\n검증: npx tsc --noEmit 통과, npm run lint 통과\ngit diff --stat: MatchMapToolbar.tsx·MatchMapTab.tsx·TASK.json 합계 +35/-35"
+  "result": "변경 요약: 툴바에 위·아래 1px 구분선과 py-3 여백을 넣고, 상단 '조합 관리' 링크를 제거했으며(빈 상태 링크 유지), 세 번째 요약 카드를 '평균 최고 헤드폰'으로 교체하고 평가 진행률·MatchMapProgress·진행 막대 코드를 삭제했다. 루트 간격은 space-y-5로 조금 넓혔다.\n\n바뀐 파일: MatchMapToolbar.tsx, MatchMapTab.tsx, MatchMapSummaryCards.tsx, TASK.json\n검증: npx tsc --noEmit 통과, npm run lint 통과\ngit diff --stat: 3 components +70/-58"
 }

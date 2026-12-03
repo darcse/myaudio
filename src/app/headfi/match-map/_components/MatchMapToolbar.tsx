@@ -75,7 +75,13 @@ export function MatchMapToolbar({
   onCategoryFilterChange,
 }: MatchMapToolbarProps) {
   return (
-    <div className="space-y-2">
+    <div
+      className="space-y-2 py-3"
+      style={{
+        borderTop: '1px solid var(--border)',
+        borderBottom: '1px solid var(--border)',
+      }}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"

@@ -16,17 +16,17 @@ export type MatchMapBestAvgCombo = {
   maxScore: number;
 };
 
-export type MatchMapProgress = {
-  evaluatedCells: number;
-  totalCells: number;
-  percent: number;
-  modelsEvaluated: number;
+export type MatchMapBestAvgHeadphone = {
+  hpName: string;
+  average: number;
+  evalCount: number;
+  maxScore: number;
 };
 
 type MatchMapSummaryCardsProps = {
   bestCell: MatchMapBestCell | null;
   bestAvgCombo: MatchMapBestAvgCombo | null;
-  progress: MatchMapProgress;
+  bestAvgHeadphone: MatchMapBestAvgHeadphone | null;
 };
 
 const cardStyle: CSSProperties = {
@@ -37,7 +37,7 @@ const cardStyle: CSSProperties = {
 export function MatchMapSummaryCards({
   bestCell,
   bestAvgCombo,
-  progress,
+  bestAvgHeadphone,
 }: MatchMapSummaryCardsProps) {
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -86,25 +86,20 @@ export function MatchMapSummaryCards({
       </div>
 
       <div className="rounded-xl p-3" style={cardStyle}>
-        <p className="text-[11px] font-semibold opacity-60">평가 진행률</p>
-        <p className="mt-1.5 text-lg font-semibold tabular-nums">
-          {progress.percent.toFixed(1)}%
-        </p>
-        <div
-          className="mt-2 h-1.5 overflow-hidden rounded-full"
-          style={{ background: 'var(--badge-bg)' }}
-        >
-          <div
-            className="h-full rounded-full transition-all duration-300"
-            style={{
-              width: `${Math.min(100, Math.max(0, progress.percent))}%`,
-              background: 'var(--foreground)',
-            }}
-          />
-        </div>
-        <p className="mt-2 text-xs opacity-70">
-          {progress.evaluatedCells}/{progress.totalCells} · {progress.modelsEvaluated}개 모델 평가됨
-        </p>
+        <p className="text-[11px] font-semibold opacity-60">평균 최고 헤드폰</p>
+        {bestAvgHeadphone ? (
+          <div className="mt-1.5 space-y-1">
+            <p className="text-sm font-semibold leading-snug">{bestAvgHeadphone.hpName}</p>
+            <p className="text-lg font-semibold tabular-nums">
+              {bestAvgHeadphone.average.toFixed(1)}
+            </p>
+            <p className="text-xs opacity-70">
+              {bestAvgHeadphone.evalCount}개 조합 평가 · 최고 {bestAvgHeadphone.maxScore}점
+            </p>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm opacity-50">—</p>
+        )}
       </div>
     </div>
   );

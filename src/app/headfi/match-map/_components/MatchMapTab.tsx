@@ -25,8 +25,8 @@ import { getComboConnectionGroup } from './connectionGroup';
 import {
   MatchMapSummaryCards,
   type MatchMapBestAvgCombo,
+  type MatchMapBestAvgHeadphone,
   type MatchMapBestCell,
-  type MatchMapProgress,
 } from './MatchMapSummaryCards';
 import {
   MatchMapToolbar,
@@ -482,15 +482,20 @@ export function MatchMapTab({
 
   const summary = useMemo(() => {
     let bestCell: MatchMapBestCell | null = null;
-    let evaluatedCells = 0;
-    const modelsWithEval = new Set<number>();
     const comboStats = new Map<
       string,
       { sum: number; count: number; maxScore: number; combo: HeadfiCombo }
     >();
+    const hpStats = new Map<
+      number,
+      { sum: number; count: number; maxScore: number; hp: Headfi }
+    >();
 
     for (const combo of scorableCombos) {
       comboStats.set(combo.id, { sum: 0, count: 0, maxScore: 0, combo });
+    }
+    for (const hp of allHpRows) {
+      hpStats.set(hp.id, { sum: 0, count: 0, maxScore: 0, hp });
     }
 
     for (const hp of allHpRows) {
@@ -505,13 +510,17 @@ export function MatchMapTab({
           combo.id,
         );
         const total = scoreDisplay.displayTotal;
-        evaluatedCells += 1;
-        modelsWithEval.add(hp.id);
-        const stats = comboStats.get(combo.id);
-        if (stats) {
-          stats.sum += total;
-          stats.count += 1;
-          if (total > stats.maxScore) stats.maxScore = total;
+        const cStats = comboStats.get(combo.id);
+        if (cStats) {
+          cStats.sum += total;
+          cStats.count += 1;
+          if (total > cStats.maxScore) cStats.maxScore = total;
+        }
+        const hStats = hpStats.get(hp.id);
+        if (hStats) {
+          hStats.sum += total;
+          hStats.count += 1;
+          if (total > hStats.maxScore) hStats.maxScore = total;
         }
         if (!bestCell || total > bestCell.score) {
           bestCell = {
@@ -542,15 +551,25 @@ export function MatchMapTab({
       }
     }
 
-    const totalCells = allHpRows.length * scorableCombos.length;
-    const progress: MatchMapProgress = {
-      evaluatedCells,
-      totalCells,
-      percent: totalCells > 0 ? (evaluatedCells / totalCells) * 100 : 0,
-      modelsEvaluated: modelsWithEval.size,
-    };
+    let bestAvgHeadphone: MatchMapBestAvgHeadphone | null = null;
+    for (const stats of hpStats.values()) {
+      if (stats.count === 0) continue;
+      const average = stats.sum / stats.count;
+      if (
+        !bestAvgHeadphone ||
+        average > bestAvgHeadphone.average ||
+        (average === bestAvgHeadphone.average && stats.count > bestAvgHeadphone.evalCount)
+      ) {
+        bestAvgHeadphone = {
+          hpName: hpModelLabel(stats.hp),
+          average,
+          evalCount: stats.count,
+          maxScore: stats.maxScore,
+        };
+      }
+    }
 
-    return { bestCell, bestAvgCombo, progress };
+    return { bestCell, bestAvgCombo, bestAvgHeadphone };
   }, [allHpRows, cacheByKey, gearById, scorableCombos]);
 
   const hpAverages = useMemo(() => {
@@ -706,23 +725,15 @@ export function MatchMapTab({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="min-w-0 flex-1 text-sm opacity-70">
-          행×열 궁합 히트맵 · 평가 셀은 상세·재분석, 미평가는 클릭 분석
-        </p>
-        <Link
-          href="/headfi/combos"
-          className="shrink-0 text-xs font-semibold opacity-70 underline-offset-2 transition-opacity hover:opacity-100"
-        >
-          조합 관리
-        </Link>
-      </div>
+    <div className="space-y-5">
+      <p className="text-sm opacity-70">
+        행×열 궁합 히트맵 · 평가 셀은 상세·재분석, 미평가는 클릭 분석
+      </p>
 
       <MatchMapSummaryCards
         bestCell={summary.bestCell}
         bestAvgCombo={summary.bestAvgCombo}
-        progress={summary.progress}
+        bestAvgHeadphone={summary.bestAvgHeadphone}
       />
 
       <MatchMapToolbar

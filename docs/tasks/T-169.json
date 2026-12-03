@@ -1,0 +1,32 @@
+{
+  "id": "T-169",
+  "feature_id": "GEAR-056",
+  "reason": "rework",
+  "origin": "JW 화면 확인 피드백 — 검색·필터 영역이 여러 줄로 흩어져 이상함, 한 줄로. 첫 조합 열 머리 글자가 왼쪽에서 잘림(플래너 발견)",
+  "review": "none",
+  "goal": "매칭 맵 툴바의 검색·평가 완료 토글·연결 칩·카테고리 칩을 데스크톱에서 한 줄로 합치고, 조합 열 머리 라벨이 좌우로 잘리지 않게 고친다.",
+  "context": "이전 TASK(T-168)의 scope·done은 잊고 이 TASK.json만 기준으로 한다. 스펙: feature_list/GEAR.json GEAR-056.\n\n1. src/app/headfi/match-map/_components/MatchMapToolbar.tsx: 지금은 [검색+토글] / 연결 / 카테고리 / 등급이 4줄이다. 첫 줄 하나에 '검색 입력 · 평가 완료 모델만 · 연결 라벨+칩 · 카테고리 라벨+칩' 순서로 flex-wrap items-center로 놓는다. 그룹 사이는 간격(또는 얇은 세로 구분선 var(--border))으로 구분. 검색 입력은 넓은 화면에서 고정 폭(대략 14~16rem), 모바일에서는 전체 폭으로 줄바꿈되어도 된다. 칩과 검색 입력 높이를 맞춘다(h-8 정도). 등급 범례는 그 아래 별도 한 줄로 유지하고 글자·간격은 지금처럼 작게. 바깥 space-y-3은 줄 수에 맞게 줄인다.\n2. MatchMapTab.tsx 조합 열 머리: 라벨이 열보다 길면 가운데 정렬된 flex 자식이 넘쳐 왼쪽이 잘린다(스크린샷에서 'DM13 → Neo iDSD 2'의 'D'가 잘림). 라벨 span과 감싸는 flex에 min-w-0 등을 줘서 줄바꿈·line-clamp로 열 안에 들어가게 한다. 열 폭 상수는 바꾸지 않는다.\n3. 색·폰트는 기존 CSS 변수와 기존 filterToggleStyle을 그대로 쓴다.",
+  "scope": {
+    "in": [
+      "src/app/headfi/match-map/_components/MatchMapToolbar.tsx",
+      "src/app/headfi/match-map/_components/MatchMapTab.tsx(열 머리 라벨 부분만)",
+      "TASK.json의 status·result"
+    ],
+    "out": [
+      "필터·검색·정렬 로직 변경 금지",
+      "순위 사이드 패널·1:1 비교(다음 TASK)",
+      "match-map 폴더 밖 수정 금지",
+      "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
+    ]
+  },
+  "done": [
+    "데스크톱 폭에서 검색·평가 완료·연결 칩·카테고리 칩이 한 줄, 등급 범례가 그 아래 한 줄이다",
+    "모바일 폭에서 가로 넘침 없이 줄바꿈된다",
+    "조합 열 머리 라벨이 좌우로 잘리지 않는다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약을 적는다"
+  ],
+  "status": "done",
+  "result": "변경 요약: 툴바를 검색·평가 완료·연결·카테고리 한 줄(flex-wrap) + 등급 범례 한 줄로 정리하고, 조합 열 머리 라벨/감싸는 flex에 min-w-0·w-full을 줘 좌우 잘림을 막았다. 필터·검색·정렬 로직은 변경하지 않았다.\n\n바뀐 파일: MatchMapToolbar.tsx, MatchMapTab.tsx(열 머리만), TASK.json\n검증: npx tsc --noEmit 통과, npm run lint 통과\ngit diff --stat: MatchMapToolbar.tsx·MatchMapTab.tsx·TASK.json 합계 +35/-35"
+}
