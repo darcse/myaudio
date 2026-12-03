@@ -97,18 +97,18 @@ export function MatchAlbumResults({ results, contextLabel, onOpenAlbum }: MatchA
           </button>
         </div>
 
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-7 lg:content-start">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-7 lg:grid-cols-1 lg:grid-rows-4">
           {rest.map((item, index) => {
             const rank = index + 2;
             return (
-              <li key={item.album_id}>
+              <li key={item.album_id} className="h-full">
                 <button
                   type="button"
                   onClick={() => onOpenAlbum(item.album_id)}
-                  className="card-apple flex h-full w-full gap-3 p-3 text-left transition-opacity hover:opacity-95"
+                  className="card-apple flex h-full w-full gap-3 p-3 text-left lg:items-center lg:gap-4 lg:p-4 transition-opacity hover:opacity-95"
                 >
                   <div
-                    className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-lg"
+                    className="relative h-[72px] w-[72px] shrink-0 lg:h-24 lg:w-24 overflow-hidden rounded-lg"
                     style={{ border: '1px solid var(--border)', background: 'var(--badge-bg)' }}
                   >
                     {item.album.cover_image_url ? (
