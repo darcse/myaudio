@@ -1,3 +1,4 @@
 ID	날짜	내용	출처	결과	영향 대상
 D-001	2026-12-03	헤드파이 상세 등록 앨범은 best_match_headphone_id 기준만 쓰고 감상 기록 자동 매칭은 포함하지 않는다	JW (T-161 논의)	확정	HeadfiMatchedAlbumsSection.tsx, ALBUM-063
 D-002	2026-12-03	album.manual_recommended_headphone_ids 컬럼 DROP — 1순위는 best_match_headphone_id로 이관 완료, 앱 미사용. DROP은 JW 확인 후 별도 진행	플래너 (T-161)	보류	album 테이블, docs/sql/261203_T-161.sql
+D-003	2026-12-03	T-168 codex 지적 "feature_list/GEAR.json·docs/tasks/T-167.json이 TASK scope 밖 미커밋 변경" 반박 — 플래너의 GEAR-056 등록과 T-167 보관이라 정상	codex 검수 T-168	거절	feature_list/GEAR.json, docs/tasks/T-167.json

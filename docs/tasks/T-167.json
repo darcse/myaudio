@@ -1,0 +1,31 @@
+{
+  "id": "T-167",
+  "feature_id": "GEAR-055",
+  "reason": "spec-change",
+  "origin": "JW 요청 — 상단 메뉴에서 조합을 맨 앞으로, 이름을 '매칭 조합'으로. 순서: 매칭 조합 · 매칭 맵 · 포지션 맵 · 앨범 매칭",
+  "review": "none",
+  "goal": "헤드파이 상단 메뉴 순서를 매칭 조합 · 매칭 맵 · 포지션 맵 · 앨범 매칭 · +로 바꾸고, 버튼 이름 '조합'→'매칭 조합', '매칭맵'→'매칭 맵'으로 바꾼다. 각 화면의 서브헤더 제목도 같은 이름으로 맞춘다.",
+  "context": "읽을 스펙: feature_list/GEAR.json의 GEAR-055(설명·steps 갱신됨). 이전 TASK(T-166)의 scope·done은 잊고 이 TASK.json만 기준으로 한다.\n\n- src/app/headfi/_components/HeadfiPageHeader.tsx 41~56줄의 Link 4개 순서를 /headfi/combos(매칭 조합) → /headfi/match-map(매칭 맵) → /headfi/map(포지션 맵) → /headfi/match(앨범 매칭)로 바꾼다. 표시 텍스트·aria-label을 '매칭 조합', '매칭 맵'으로 바꾼다. 아이콘·스타일·href는 그대로.\n- 서브헤더 제목: src/app/headfi/combos/_components/HeadfiCombosContent.tsx의 HeadfiSubHeader title '조합' → '매칭 조합', src/app/headfi/match-map/_components/HeadfiMatchMapContent.tsx의 title '매칭맵' → '매칭 맵'.\n- 화면 안의 '조합 관리' 같은 다른 문구는 바꾸지 않는다.",
+  "scope": {
+    "in": [
+      "src/app/headfi/_components/HeadfiPageHeader.tsx",
+      "src/app/headfi/combos/_components/HeadfiCombosContent.tsx",
+      "src/app/headfi/match-map/_components/HeadfiMatchMapContent.tsx",
+      "TASK.json의 status·result"
+    ],
+    "out": [
+      "href·라우트·아이콘 변경 금지",
+      "위 3곳 외 문구 변경 금지",
+      "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지"
+    ]
+  },
+  "done": [
+    "상단 메뉴가 매칭 조합 · 매칭 맵 · 포지션 맵 · 앨범 매칭 · + 순서이고 이름이 바뀌었다",
+    "조합 화면 제목이 '매칭 조합', 매칭맵 화면 제목이 '매칭 맵'이다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약을 적는다"
+  ],
+  "status": "done",
+  "result": "변경 요약: HeadfiPageHeader 상단 메뉴 Link 순서를 매칭 조합(/headfi/combos) · 매칭 맵(/headfi/match-map) · 포지션 맵(/headfi/map) · 앨범 매칭(/headfi/match)로 재배치하고 표시 텍스트·aria-label을 '매칭 조합'·'매칭 맵'으로 변경. HeadfiCombosContent 서브헤더 title '조합'→'매칭 조합', HeadfiMatchMapContent title '매칭맵'→'매칭 맵'. href·아이콘·스타일은 유지.\n\n바뀐 파일:\n- src/app/headfi/_components/HeadfiPageHeader.tsx\n- src/app/headfi/combos/_components/HeadfiCombosContent.tsx\n- src/app/headfi/match-map/_components/HeadfiMatchMapContent.tsx\n- TASK.json (status·result)\n\n검증: npx tsc --noEmit 통과, npm run lint 통과.\n\ngit diff --stat (구현 파일): HeadfiPageHeader.tsx 16(+8-8), HeadfiCombosContent.tsx 2(+1-1), HeadfiMatchMapContent.tsx 2(+1-1); 합계 3 files, +10/-10.\n"
+}

@@ -7,28 +7,29 @@
 
 ## 현재 상태
 
-- 직전 완료: T-165~T-167(GEAR-055) — 매칭맵을 상위 메뉴 독립 화면 /headfi/match-map으로 분리, 소비 통계는 목록 툴바(판매 관리 다음)로 이동, 상단 메뉴는 매칭 조합 · 매칭 맵 · 포지션 맵 · 앨범 매칭 · +. JW 확인 완료(passes true)
-- 그 전: T-163·T-164(GEAR-054, passes true) — 매칭 조합 모델명 표시, DAC·AMP 모달 '조합+리시버' 묶음 카드
-- 다음 예정: 매칭맵 UI 전면 개편(JW가 Stitch로 샘플 작업 중)
+- 진행 중 feature: GEAR-056 매칭 맵 화면 개편(스티치 샘플 배치). passes false
+- 직전 완료: T-168 — 요약 카드 3개, 툴바(검색·평가 완료 모델만·연결 방식·카테고리·등급 범례), 조합 열 머리 2줄+정렬, 행 메타(카테고리·평균). codex 검수 반영 후 커밋. JW 화면 확인 전
+- 다음: T-169 — 순위 사이드 패널(헤드폰 기준/조합 기준 탭) + 1:1 비교(행 2개 선택). GEAR-056 steps 5·6, 모바일은 패널을 표 아래로
 - 미커밋 변경: 없음
 
 ## 핵심 결정
 
-- 역방향 조회는 src/app/headfi/fetchMatchedHeadphonesForGear.ts 하나로 모으고 4곳(헤드파이 메뉴·대시보드·앨범 통계·헤드파이 사용 통계)이 호출한다
-- 조합의 source_id로만 들어간 기기는 매칭 모델에 넣지 않는다(DAP 포함). 삭제된 조합도 포함한다(GEAR-037: 삭제 조합 참조 헤드폰의 매칭 표시 유지)
-- 레거시 matching 컬럼 경로는 유지하고 id로 중복 제거한다. 리시버당 카드 1개(pairing_combo_id가 하나뿐), 두 경로에 걸리면 조합 라벨 우선. 레거시 라벨은 현재 기기 모델
-- 역방향을 '리시버 단독'이 아니라 '조합+리시버'로 묶은 이유: DAC·AMP 단독으로는 그 리시버와 맞지 않을 수 있다(JW)
-- 매칭맵 코드는 src/app/headfi/match-map/_components/(HeadfiMatchMapContent·MatchMapTab)에 있다. 개편은 이 폴더 안에서. /headfi/map?tab=match는 /headfi/match-map으로 리다이렉트
-- 상단 메뉴는 화면 이동 버튼만 둔다. 모달을 여는 소비 통계는 목록 툴바로 옮겼다(JW). /headfi?panel=stats 진입은 유지
-- 모달 매칭 라벨(resolvePairingComboLabel)만 줄였다. 조합 관리·매칭맵·청취 이력 라벨은 그대로다
+- 스티치 샘플은 배치만 참고한다(JW, A안). 채점은 기존 AI 프로세스(드라이브+시너지+장르, 마스터 조합 +20) 그대로. 수동 점수 입력·'새 청음 기록'·Master 체크 없음
+- 등급 색은 기존 5단계(285/270/240/210) 유지. 색·폰트는 마이오디오 CSS 변수(스티치 토큰·Material 아이콘 미사용, 아이콘은 lucide)
+- 연결 그룹: device_link XLR → XLR / source_media LP·CD·Cassette 또는 source_link 광·동축·포노 아웃 → LP·CD·광 / 그 외 USB (스트리밍·BT·AirPlay도 USB). match-map/_components/connectionGroup.ts
+- 요약 카드·진행률 분모: 보유중 유선 헤드폰·이어폰 전체 × 채점 가능 조합(방출·매칭 제외 조합 빼고), displayTotal 기준
+- '평가 완료 모델만'은 평가 셀 1개 이상인 모델(전 조합 완료 기준은 조합 추가 시 전부 빠져서 버림). 기본 꺼짐
+- 검색: 헤드폰 이름에 맞으면 행, 조합 라벨·연결 문구에 맞으면 열을 거른다
+- 매칭맵 데이터 원본(다른 앱 참고용): headfi_match_cache(점수) + headfi_combos(조합) + headfi(pairing_combo_id·status2). 화면 개편은 DB·점수 계산을 바꾸지 않는다
 
 ## 주의사항
 
-- 세션 시작 시 HARNESS.md·CONVENTIONS.md를 먼저 읽고, 작업 대상의 docs/specs 파일도 읽는다
-- 신규 기능·스키마·이관 TASK는 TASK.json에 review·reason·origin을 넣는다
-- 순수 문서 작업은 HARNESS 역할표상 Antigravity 담당이다
+- 매칭맵 코드는 src/app/headfi/match-map/_components/ (MatchMapTab·MatchMapSummaryCards·MatchMapToolbar·connectionGroup). MatchMapTab이 1100줄대라 T-169 패널·비교는 새 파일로 분리시킨다
+- 캐시 조회는 cacheByKey Map을 쓴다. runRowBatch는 cacheRef 선형 조회를 의도적으로 유지
+- headfiMatchScore.ts·headfiComboUtils.ts·점수 API는 가져다 쓰기만 한다
+- 신규 기능 TASK는 review·reason·origin 필수, 반박 지적은 docs/decisions.tsv
 
 ## 다음 첫 액션
 
-1. 매칭맵 UI 전면 개편: JW의 Stitch 샘플을 받아 TASK 작성(context에 docs/specs/headfi.md, src/app/headfi/match-map/ 명시). 새 feature면 새 워커로 띄운다
-2. 샘플이 아직이면 JW에게 다음 작업을 묻는다
+1. JW가 /headfi/match-map에서 T-168 화면을 확인했는지 묻고 피드백 반영 여부 판단
+2. TASK.json을 docs/tasks/T-168.json으로 보관하고 T-169(GEAR-056, review codex) 작성 → T-168 Cursor 워커에 send로 이어 보내기(같은 feature 예외)

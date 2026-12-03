@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
-import { Loader2, MoreHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, Loader2, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import type { Headfi, HeadfiCombo } from '@/app/headfi/types';
 import {
   buildGearByIdMap,
+  formatComboConnectionParts,
   formatComboMapLabel,
+  formatListenHistoryComboBaseLabel,
   isReleasedHeadfiCombo,
   isMatchExcludedCombo,
 } from '@/app/headfi/headfiComboUtils';
@@ -19,6 +21,18 @@ import {
   formatMatchScoreTotalLine,
   isWiredHeadphoneEarphoneCategory,
 } from '@/lib/headfiMatchScore';
+import { getComboConnectionGroup } from './connectionGroup';
+import {
+  MatchMapSummaryCards,
+  type MatchMapBestAvgCombo,
+  type MatchMapBestCell,
+  type MatchMapProgress,
+} from './MatchMapSummaryCards';
+import {
+  MatchMapToolbar,
+  type CategoryFilter,
+  type ConnectionFilter,
+} from './MatchMapToolbar';
 
 type CacheRow = {
   combo_id: string;
@@ -61,12 +75,10 @@ type RowMenuState = {
   top: number;
 };
 
-type CategoryFilter = '전체' | '헤드폰' | '이어폰';
+type SortDirection = 'desc' | 'asc';
 
-const CATEGORY_FILTER_OPTIONS: CategoryFilter[] = ['전체', '헤드폰', '이어폰'];
-
-const COMBO_HEADER_MIN_WIDTH = '5.5rem';
-const ROW_LABEL_COL_WIDTH = '8rem';
+const COMBO_HEADER_MIN_WIDTH = '6.5rem';
+const ROW_LABEL_COL_WIDTH = '9.5rem';
 const ROW_MENU_WIDTH = 196;
 const ROW_MENU_GAP = 4;
 const VIEWPORT_PADDING = 8;
@@ -100,15 +112,6 @@ function stickyHeaderCellStyle(border: 'bottom' | 'right' | 'both'): CSSProperti
         : '2px 0 4px -2px color-mix(in srgb, var(--foreground) 10%, transparent)';
   }
   return style;
-}
-
-function filterToggleStyle(active: boolean): CSSProperties {
-  return {
-    fontSize: '12px',
-    background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-    color: active ? 'var(--background)' : 'var(--foreground)',
-    border: '1px solid var(--border)',
-  };
 }
 
 function deviceName(brand: string | null | undefined, model: string | null | undefined): string {
@@ -173,6 +176,11 @@ export function MatchMapTab({
   const [selected, setSelected] = useState<SelectedCell | null>(null);
   const [reanalyzeConfirm, setReanalyzeConfirm] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('전체');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [evaluatedOnly, setEvaluatedOnly] = useState(false);
+  const [connectionFilter, setConnectionFilter] = useState<ConnectionFilter>('전체');
+  const [sortComboId, setSortComboId] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [cache, setCache] = useState<CacheRow[]>(matchCache);
   const [loadingCells, setLoadingCells] = useState<Set<string>>(new Set());
   const [rowBatchByHp, setRowBatchByHp] = useState<Record<number, RowBatchState>>({});
@@ -435,11 +443,230 @@ export function MatchMapTab({
     return { allHpRows: hps };
   }, [library]);
 
-  const hpRows = useMemo(() => {
-    const filtered =
-      categoryFilter === '전체' ? allHpRows : allHpRows.filter((item) => item.category === categoryFilter);
-    return [...filtered].sort(compareHpModelNames);
+  const scorableCombos = useMemo(
+    () =>
+      combos.filter(
+        (combo) => !isReleasedHeadfiCombo(combo, gearById) && !isMatchExcludedCombo(combo, gearById),
+      ),
+    [combos, gearById],
+  );
+
+  const cacheByKey = useMemo(() => {
+    const map = new Map<string, CacheRow>();
+    for (const row of cache) {
+      map.set(cellKey(row.combo_id, row.target_gear_id), row);
+    }
+    return map;
+  }, [cache]);
+
+  const getCellDisplayTotal = useCallback(
+    (combo: HeadfiCombo, hp: Headfi): number | null => {
+      const entry = cacheByKey.get(cellKey(combo.id, hp.id));
+      if (!entry) return null;
+      return computeMatchScoreDisplay(
+        entry.drive,
+        entry.synergy,
+        entry.genre,
+        hp.pairing_combo_id,
+        combo.id,
+      ).displayTotal;
+    },
+    [cacheByKey],
+  );
+
+  const hasHpEvaluatedCell = useCallback(
+    (hp: Headfi) =>
+      scorableCombos.some((combo) => cacheByKey.has(cellKey(combo.id, hp.id))),
+    [cacheByKey, scorableCombos],
+  );
+
+  const summary = useMemo(() => {
+    let bestCell: MatchMapBestCell | null = null;
+    let evaluatedCells = 0;
+    const modelsWithEval = new Set<number>();
+    const comboStats = new Map<
+      string,
+      { sum: number; count: number; maxScore: number; combo: HeadfiCombo }
+    >();
+
+    for (const combo of scorableCombos) {
+      comboStats.set(combo.id, { sum: 0, count: 0, maxScore: 0, combo });
+    }
+
+    for (const hp of allHpRows) {
+      for (const combo of scorableCombos) {
+        const entry = cacheByKey.get(cellKey(combo.id, hp.id));
+        if (!entry) continue;
+        const scoreDisplay = computeMatchScoreDisplay(
+          entry.drive,
+          entry.synergy,
+          entry.genre,
+          hp.pairing_combo_id,
+          combo.id,
+        );
+        const total = scoreDisplay.displayTotal;
+        evaluatedCells += 1;
+        modelsWithEval.add(hp.id);
+        const stats = comboStats.get(combo.id);
+        if (stats) {
+          stats.sum += total;
+          stats.count += 1;
+          if (total > stats.maxScore) stats.maxScore = total;
+        }
+        if (!bestCell || total > bestCell.score) {
+          bestCell = {
+            hpName: hpModelLabel(hp),
+            score: total,
+            comboLabel: formatComboMapLabel(combo, gearById),
+            hasMaster: scoreDisplay.hasMasterBonus,
+          };
+        }
+      }
+    }
+
+    let bestAvgCombo: MatchMapBestAvgCombo | null = null;
+    for (const stats of comboStats.values()) {
+      if (stats.count === 0) continue;
+      const average = stats.sum / stats.count;
+      if (
+        !bestAvgCombo ||
+        average > bestAvgCombo.average ||
+        (average === bestAvgCombo.average && stats.count > bestAvgCombo.evalCount)
+      ) {
+        bestAvgCombo = {
+          comboLabel: formatComboMapLabel(stats.combo, gearById),
+          average,
+          evalCount: stats.count,
+          maxScore: stats.maxScore,
+        };
+      }
+    }
+
+    const totalCells = allHpRows.length * scorableCombos.length;
+    const progress: MatchMapProgress = {
+      evaluatedCells,
+      totalCells,
+      percent: totalCells > 0 ? (evaluatedCells / totalCells) * 100 : 0,
+      modelsEvaluated: modelsWithEval.size,
+    };
+
+    return { bestCell, bestAvgCombo, progress };
+  }, [allHpRows, cacheByKey, gearById, scorableCombos]);
+
+  const hpAverages = useMemo(() => {
+    const map = new Map<number, number | null>();
+    for (const hp of allHpRows) {
+      let sum = 0;
+      let count = 0;
+      for (const combo of scorableCombos) {
+        const total = getCellDisplayTotal(combo, hp);
+        if (total == null) continue;
+        sum += total;
+        count += 1;
+      }
+      map.set(hp.id, count > 0 ? sum / count : null);
+    }
+    return map;
+  }, [allHpRows, getCellDisplayTotal, scorableCombos]);
+
+  const categoryFilteredRows = useMemo(() => {
+    return categoryFilter === '전체'
+      ? allHpRows
+      : allHpRows.filter((item) => item.category === categoryFilter);
   }, [allHpRows, categoryFilter]);
+
+  const evaluatedCompleteCount = useMemo(
+    () => categoryFilteredRows.filter((hp) => hasHpEvaluatedCell(hp)).length,
+    [categoryFilteredRows, hasHpEvaluatedCell],
+  );
+
+  const baseHpRows = useMemo(() => {
+    const rows = evaluatedOnly
+      ? categoryFilteredRows.filter((hp) => hasHpEvaluatedCell(hp))
+      : categoryFilteredRows;
+    return rows;
+  }, [categoryFilteredRows, evaluatedOnly, hasHpEvaluatedCell]);
+
+  const connectionFilteredCombos = useMemo(() => {
+    if (connectionFilter === '전체') return combos;
+    return combos.filter((combo) => getComboConnectionGroup(combo) === connectionFilter);
+  }, [combos, connectionFilter]);
+
+  const { hpRows, visibleCombos, searchEmpty } = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    let rows: Headfi[];
+    let cols: HeadfiCombo[];
+
+    if (!query) {
+      rows = [...baseHpRows];
+      cols = connectionFilteredCombos;
+    } else {
+      const matchingRows = baseHpRows.filter((hp) => {
+        const brand = (hp.brand ?? '').toLowerCase();
+        const model = (hp.model ?? '').toLowerCase();
+        return brand.includes(query) || model.includes(query);
+      });
+      const matchingCols = connectionFilteredCombos.filter((combo) => {
+        const label = formatComboMapLabel(combo, gearById).toLowerCase();
+        const base = formatListenHistoryComboBaseLabel(combo, gearById).toLowerCase();
+        const connection = formatComboConnectionParts(combo).join(' · ').toLowerCase();
+        return label.includes(query) || base.includes(query) || connection.includes(query);
+      });
+
+      if (matchingRows.length === 0 && matchingCols.length === 0) {
+        return { hpRows: [], visibleCombos: [], searchEmpty: true };
+      }
+
+      rows = matchingRows.length > 0 ? [...matchingRows] : [...baseHpRows];
+      cols = matchingCols.length > 0 ? matchingCols : connectionFilteredCombos;
+    }
+
+    if (sortComboId) {
+      const combo = cols.find((item) => item.id === sortComboId);
+      if (combo) {
+        rows.sort((a, b) => {
+          const scoreA = getCellDisplayTotal(combo, a);
+          const scoreB = getCellDisplayTotal(combo, b);
+          if (scoreA == null && scoreB == null) return compareHpModelNames(a, b);
+          if (scoreA == null) return 1;
+          if (scoreB == null) return -1;
+          const diff = sortDirection === 'desc' ? scoreB - scoreA : scoreA - scoreB;
+          return diff !== 0 ? diff : compareHpModelNames(a, b);
+        });
+      } else {
+        rows.sort(compareHpModelNames);
+      }
+    } else {
+      rows.sort(compareHpModelNames);
+    }
+
+    return { hpRows: rows, visibleCombos: cols, searchEmpty: false };
+  }, [
+    baseHpRows,
+    connectionFilteredCombos,
+    gearById,
+    getCellDisplayTotal,
+    searchQuery,
+    sortComboId,
+    sortDirection,
+  ]);
+
+  const cycleColumnSort = useCallback(
+    (comboId: string) => {
+      if (sortComboId !== comboId) {
+        setSortComboId(comboId);
+        setSortDirection('desc');
+        return;
+      }
+      if (sortDirection === 'desc') {
+        setSortDirection('asc');
+        return;
+      }
+      setSortComboId(null);
+      setSortDirection('desc');
+    },
+    [sortComboId, sortDirection],
+  );
 
   const selectedScoreDisplay = useMemo(() => {
     if (!selected) return null;
@@ -480,35 +707,39 @@ export function MatchMapTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-sm opacity-70">
-            헤드폰·이어폰(행) × 조합(열) 궁합 점수 히트맵. 평가된 셀은 상세 확인·재분석, 미평가 셀은 클릭 시 분석합니다.
-          </p>
-          <Link
-            href="/headfi/combos"
-            className="inline-block text-xs font-semibold opacity-70 underline-offset-2 transition-opacity hover:opacity-100"
-          >
-            조합 관리
-          </Link>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <span className="shrink-0 text-xs font-semibold opacity-60">카테고리</span>
-          {CATEGORY_FILTER_OPTIONS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => setCategoryFilter(option)}
-              className="shrink-0 rounded-full px-2.5 py-1 font-medium transition-colors"
-              style={filterToggleStyle(categoryFilter === option)}
-              aria-pressed={categoryFilter === option}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p className="min-w-0 flex-1 text-sm opacity-70">
+          행×열 궁합 히트맵 · 평가 셀은 상세·재분석, 미평가는 클릭 분석
+        </p>
+        <Link
+          href="/headfi/combos"
+          className="shrink-0 text-xs font-semibold opacity-70 underline-offset-2 transition-opacity hover:opacity-100"
+        >
+          조합 관리
+        </Link>
       </div>
 
+      <MatchMapSummaryCards
+        bestCell={summary.bestCell}
+        bestAvgCombo={summary.bestAvgCombo}
+        progress={summary.progress}
+      />
+
+      <MatchMapToolbar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        evaluatedOnly={evaluatedOnly}
+        onEvaluatedOnlyChange={setEvaluatedOnly}
+        evaluatedCompleteCount={evaluatedCompleteCount}
+        connectionFilter={connectionFilter}
+        onConnectionFilterChange={setConnectionFilter}
+        categoryFilter={categoryFilter}
+        onCategoryFilterChange={setCategoryFilter}
+      />
+
+      {searchEmpty ? (
+        <p className="py-10 text-center text-sm opacity-60">검색 결과가 없습니다.</p>
+      ) : (
       <div
         className="rounded-xl p-3"
         style={{ background: 'var(--card-bg)', border: '1px solid var(--border)' }}
@@ -520,12 +751,12 @@ export function MatchMapTab({
           <table
             className="w-full table-fixed border-collapse text-xs"
             style={{
-              minWidth: `max(100%, calc(${ROW_LABEL_COL_WIDTH} + ${combos.length} * ${COMBO_HEADER_MIN_WIDTH}))`,
+              minWidth: `max(100%, calc(${ROW_LABEL_COL_WIDTH} + ${visibleCombos.length} * ${COMBO_HEADER_MIN_WIDTH}))`,
             }}
           >
           <colgroup>
             <col style={{ width: ROW_LABEL_COL_WIDTH }} />
-            {combos.map((combo) => (
+            {visibleCombos.map((combo) => (
               <col key={combo.id} style={{ minWidth: COMBO_HEADER_MIN_WIDTH }} />
             ))}
           </colgroup>
@@ -535,24 +766,51 @@ export function MatchMapTab({
                 className="sticky left-0 top-0 z-40 px-2 py-2 text-left font-semibold"
                 style={stickyHeaderCellStyle('both')}
               />
-              {combos.map((combo) => {
-                const label = formatComboMapLabel(combo, gearById);
+              {visibleCombos.map((combo) => {
+                const baseLabel = formatListenHistoryComboBaseLabel(combo, gearById);
+                const connectionLabel = formatComboConnectionParts(combo).join(' · ');
+                const fullLabel = formatComboMapLabel(combo, gearById);
                 const released = isReleasedHeadfiCombo(combo, gearById);
+                const isSorted = sortComboId === combo.id;
+                const ariaSort = !isSorted
+                  ? 'none'
+                  : sortDirection === 'desc'
+                    ? 'descending'
+                    : 'ascending';
                 return (
                   <th
                     key={combo.id}
-                    className="sticky top-0 z-20 overflow-hidden px-1 py-2 text-center font-medium leading-tight"
+                    className="sticky top-0 z-20 overflow-hidden px-1 py-1.5 text-center font-medium leading-tight"
                     style={{ ...stickyHeaderCellStyle('bottom'), minWidth: COMBO_HEADER_MIN_WIDTH }}
-                    title={released ? `${label} · 방출` : label}
+                    title={released ? `${fullLabel} · 방출` : fullLabel}
+                    aria-sort={ariaSort}
                   >
-                    <span className="mx-auto block line-clamp-3 text-center text-[10px] break-words">
-                      {label}
-                    </span>
-                    {released ? (
-                      <span className="mt-0.5 inline-block text-[9px] font-semibold opacity-70">
-                        방출
+                    <button
+                      type="button"
+                      onClick={() => cycleColumnSort(combo.id)}
+                      className="mx-auto flex w-full flex-col items-center gap-0.5 rounded-md px-0.5 py-0.5 transition-opacity hover:opacity-80"
+                    >
+                      <span className="flex items-start justify-center gap-0.5">
+                        <span className="line-clamp-2 text-center text-[10px] break-words">
+                          {baseLabel}
+                        </span>
+                        {isSorted ? (
+                          sortDirection === 'desc' ? (
+                            <ArrowDown className="mt-0.5 size-2.5 shrink-0 opacity-70" aria-hidden />
+                          ) : (
+                            <ArrowUp className="mt-0.5 size-2.5 shrink-0 opacity-70" aria-hidden />
+                          )
+                        ) : null}
                       </span>
-                    ) : null}
+                      {connectionLabel ? (
+                        <span className="line-clamp-2 text-center text-[9px] font-normal opacity-60 break-words">
+                          {connectionLabel}
+                        </span>
+                      ) : null}
+                      {released ? (
+                        <span className="text-[9px] font-semibold opacity-70">방출</span>
+                      ) : null}
+                    </button>
                   </th>
                 );
               })}
@@ -563,6 +821,12 @@ export function MatchMapTab({
               const batch = rowBatchByHp[hp.id];
               const hasFailed = (batch?.failedComboIds.length ?? 0) > 0;
               const canBatch = Boolean(isAuthenticated) && !batch?.running;
+              const avg = hpAverages.get(hp.id);
+              const categoryLabel = hp.category || '—';
+              const metaLabel =
+                avg == null
+                  ? `${categoryLabel} · 미평가`
+                  : `${categoryLabel} · 평균 ${avg.toFixed(1)}`;
               return (
               <tr key={hp.id}>
                 <th
@@ -611,6 +875,7 @@ export function MatchMapTab({
                         </button>
                       ) : null}
                     </div>
+                    <span className="text-[9px] font-normal opacity-60">{metaLabel}</span>
                     {batch?.running ? (
                       <div className="flex flex-nowrap items-center gap-1.5">
                         <span className="shrink-0 text-[10px] font-normal tabular-nums opacity-70">
@@ -631,8 +896,8 @@ export function MatchMapTab({
                     ) : null}
                   </div>
                 </th>
-                {combos.map((combo) => {
-                  const entry = findCacheEntry(cache, combo.id, hp.id);
+                {visibleCombos.map((combo) => {
+                  const entry = cacheByKey.get(cellKey(combo.id, hp.id)) ?? null;
                   const released = isReleasedHeadfiCombo(combo, gearById);
                   const scoreDisplay = entry
                     ? computeMatchScoreDisplay(
@@ -730,6 +995,7 @@ export function MatchMapTab({
         </table>
         </div>
       </div>
+      )}
 
       {rowMenu && gearById.get(rowMenu.hpId)
         ? createPortal(

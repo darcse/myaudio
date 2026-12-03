@@ -1,31 +1,34 @@
 {
-  "id": "T-167",
-  "feature_id": "GEAR-055",
+  "id": "T-168",
+  "feature_id": "GEAR-056",
   "reason": "spec-change",
-  "origin": "JW 요청 — 상단 메뉴에서 조합을 맨 앞으로, 이름을 '매칭 조합'으로. 순서: 매칭 조합 · 매칭 맵 · 포지션 맵 · 앨범 매칭",
-  "review": "none",
-  "goal": "헤드파이 상단 메뉴 순서를 매칭 조합 · 매칭 맵 · 포지션 맵 · 앨범 매칭 · +로 바꾸고, 버튼 이름 '조합'→'매칭 조합', '매칭맵'→'매칭 맵'으로 바꾼다. 각 화면의 서브헤더 제목도 같은 이름으로 맞춘다.",
-  "context": "읽을 스펙: feature_list/GEAR.json의 GEAR-055(설명·steps 갱신됨). 이전 TASK(T-166)의 scope·done은 잊고 이 TASK.json만 기준으로 한다.\n\n- src/app/headfi/_components/HeadfiPageHeader.tsx 41~56줄의 Link 4개 순서를 /headfi/combos(매칭 조합) → /headfi/match-map(매칭 맵) → /headfi/map(포지션 맵) → /headfi/match(앨범 매칭)로 바꾼다. 표시 텍스트·aria-label을 '매칭 조합', '매칭 맵'으로 바꾼다. 아이콘·스타일·href는 그대로.\n- 서브헤더 제목: src/app/headfi/combos/_components/HeadfiCombosContent.tsx의 HeadfiSubHeader title '조합' → '매칭 조합', src/app/headfi/match-map/_components/HeadfiMatchMapContent.tsx의 title '매칭맵' → '매칭 맵'.\n- 화면 안의 '조합 관리' 같은 다른 문구는 바꾸지 않는다.",
+  "origin": "JW 요청 — 매칭 맵 배치를 스티치 샘플(Acoustic Matrix)로 개편. 기존 채점 프로세스 유지(A안), 등급 5단계 유지, 마이오디오 디자인 시스템 사용",
+  "review": "codex",
+  "goal": "매칭 맵 상단에 요약 카드 3개와 툴바(검색·평가 완료 모델만·연결 방식 필터·카테고리 필터·등급 범례)를 추가하고, 조합 열 머리를 2줄(이름/연결)+열 정렬로, 헤드폰 행에 카테고리·평균 점수를 표시한다. (순위 사이드 패널·1:1 비교는 다음 TASK T-169)",
+  "context": "읽을 스펙: feature_list/GEAR.json의 GEAR-056(이번 TASK는 steps 1~4와 7의 요약 카드·표 부분만). 대상 코드: src/app/headfi/match-map/_components/MatchMapTab.tsx, HeadfiMatchMapContent.tsx.\n\n[유지할 것 — 바꾸지 않는다]\n- 점수 산정: computeMatchScoreDisplay(드라이브+시너지+장르, 마스터 조합 +20)와 displayTotal을 그대로 쓴다. 수동 점수 입력·'새 청음 기록' 버튼·Master 체크는 만들지 않는다.\n- 셀 클릭(미평가=분석, 평가=상세 모달·재분석), 행 ⋯ 메뉴(전체 매칭·재채점 포함·실패 재시도·중단), 방출 조합 표시, 로딩 스피너, 마스터 M 배지, scoreCellBackground의 5단계 색(285/270/240/210 경계).\n- 색·폰트는 기존 CSS 변수(var(--card-bg), var(--border), var(--badge-bg), var(--foreground) 등)와 기존 클래스만 쓴다. 스티치의 Material 아이콘·토큰·'ACOUSTIC MATRIX' 브랜딩은 가져오지 않는다. 아이콘이 필요하면 lucide-react.\n\n[추가할 것]\n1. 요약 카드 3개(표 위, 데스크톱 3열 / 모바일 세로 쌓기). 계산 대상은 '보유중 유선 헤드폰·이어폰 전체(카테고리 필터 무관)' × '채점 가능 조합(방출·매칭 제외 조합 제외)'이고 점수는 displayTotal 기준.\n   - 최고 매칭 조합: 최고점 셀의 헤드폰 모델명, 점수 '/ 300', 조합 라벨, 마스터면 M 표시. 평가가 없으면 '—'.\n   - 평균 최고 조합: 조합별 평가 셀 평균이 가장 높은 조합의 라벨, 평균(소수 1자리), 'N개 모델 평가 · 최고 X점'. 평균 동점이면 평가 수가 많은 쪽.\n   - 평가 진행률: 평가 셀 수 / 전체 셀 수, 퍼센트(소수 1자리), 진행 막대, 'N개 모델 평가됨'.\n2. 툴바: 검색 입력, '평가 완료 모델만 (N)' 토글(기본 꺼짐), 연결 방식 칩(전체/USB/XLR/LP·CD·광), 기존 카테고리 칩(전체/헤드폰/이어폰) 유지, 등급 범례(5단계 색 견본 + '285+ · 마스터 M', '270–284', '240–269', '210–239', '~209', '미평가').\n   - 검색: 헤드폰 brand/model에 맞는 행이 있으면 행을 거르고, 조합 라벨에 맞는 열이 있으면 열을 거른다. 한쪽만 맞으면 다른 쪽은 전부 보인다. 둘 다 없으면 빈 상태 문구.\n   - 연결 그룹(match-map/_components 안에 새 유틸 파일로): device_link가 'XLR'이면 XLR / 아니면 source_media가 LP·CD·Cassette이거나 source_link가 '광(옵티컬)'·'동축'·'포노 아웃'이면 'LP·CD·광' / 그 외 USB. 필터는 열(조합)을 거른다.\n3. 조합 열 머리 2줄: 1줄 formatListenHistoryComboBaseLabel(연결 접미사 없는 라벨), 2줄 formatComboConnectionParts를 ' · '로 이은 연결 정보(작은 글씨, 없으면 생략), 방출 배지 유지. 머리를 누르면 그 열 기준 행 정렬: 내림차순→오름차순→해제(기본 모델명순). 미평가 셀은 방향과 무관하게 항상 아래. 정렬 중인 열은 화살표 아이콘과 aria-sort로 표시.\n4. 헤드폰 행 머리: 모델명 아래 작은 글씨로 '카테고리 · 평균 X'(평가 셀 displayTotal 평균, 소수 1자리) 또는 '카테고리 · 미평가'. 평균은 현재 필터로 보이는 열과 무관하게 채점 가능 조합 전체 기준.\n5. 상단 설명 문구(히트맵 설명)는 한 줄로 줄이고 '조합 관리' 링크는 유지. 셀·열 폭은 2줄 머리와 행 메타가 들어가도록 필요한 만큼만 조정.\n\n[구조]\n- MatchMapTab.tsx가 이미 890줄이므로 요약 카드와 툴바는 같은 폴더에 새 컴포넌트 파일(예: MatchMapSummaryCards.tsx, MatchMapToolbar.tsx)로 분리하고 계산은 useMemo로 한다. 기존 로직을 옮기거나 재작성하지 말고 추가 위주로 최소 수정한다.",
   "scope": {
     "in": [
-      "src/app/headfi/_components/HeadfiPageHeader.tsx",
-      "src/app/headfi/combos/_components/HeadfiCombosContent.tsx",
-      "src/app/headfi/match-map/_components/HeadfiMatchMapContent.tsx",
+      "src/app/headfi/match-map/_components/ 안의 기존 파일 수정과 새 파일 추가",
       "TASK.json의 status·result"
     ],
     "out": [
-      "href·라우트·아이콘 변경 금지",
-      "위 3곳 외 문구 변경 금지",
+      "순위 사이드 패널·1:1 비교(T-169)",
+      "점수 계산·API(/api/headfi-match-score)·src/lib/headfiMatchScore.ts·src/app/headfi/headfiComboUtils.ts 수정 금지(가져다 쓰기만)",
+      "DB·스키마·SQL 변경 금지, 수동 점수 입력 UI 금지",
+      "match-map 폴더 밖 파일 수정 금지. 필요해 보이면 result에 보고",
       "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
-      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지"
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
     ]
   },
   "done": [
-    "상단 메뉴가 매칭 조합 · 매칭 맵 · 포지션 맵 · 앨범 매칭 · + 순서이고 이름이 바뀌었다",
-    "조합 화면 제목이 '매칭 조합', 매칭맵 화면 제목이 '매칭 맵'이다",
+    "요약 카드 3개가 위 정의대로 계산·표시되고 모바일에서 세로로 쌓인다",
+    "검색·평가 완료 모델만·연결 방식·카테고리 필터가 함께 동작하고 범례가 5단계 색과 일치한다",
+    "조합 열 머리가 2줄이고 클릭 정렬(내림→오름→해제, 미평가 항상 아래)이 동작한다",
+    "행 머리에 카테고리·평균이 표시된다",
+    "셀 분석·상세·재분석, 행 메뉴, 방출·M 배지 등 기존 동작이 그대로다",
     "npx tsc --noEmit, npm run lint 통과",
-    "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약을 적는다"
+    "result에 변경 요약, 바뀐·새 파일, 건너뛴 항목과 이유, 검증 결과, git diff --stat 요약을 적는다"
   ],
   "status": "done",
-  "result": "변경 요약: HeadfiPageHeader 상단 메뉴 Link 순서를 매칭 조합(/headfi/combos) · 매칭 맵(/headfi/match-map) · 포지션 맵(/headfi/map) · 앨범 매칭(/headfi/match)로 재배치하고 표시 텍스트·aria-label을 '매칭 조합'·'매칭 맵'으로 변경. HeadfiCombosContent 서브헤더 title '조합'→'매칭 조합', HeadfiMatchMapContent title '매칭맵'→'매칭 맵'. href·아이콘·스타일은 유지.\n\n바뀐 파일:\n- src/app/headfi/_components/HeadfiPageHeader.tsx\n- src/app/headfi/combos/_components/HeadfiCombosContent.tsx\n- src/app/headfi/match-map/_components/HeadfiMatchMapContent.tsx\n- TASK.json (status·result)\n\n검증: npx tsc --noEmit 통과, npm run lint 통과.\n\ngit diff --stat (구현 파일): HeadfiPageHeader.tsx 16(+8-8), HeadfiCombosContent.tsx 2(+1-1), HeadfiMatchMapContent.tsx 2(+1-1); 합계 3 files, +10/-10.\n"
+  "result": "변경 요약: 매칭 맵에 요약 카드 3개(최고 매칭·평균 최고 조합·평가 진행률), 툴바(검색·평가 완료 모델만·연결 방식·카테고리·등급 범례), 조합 열 머리 2줄+클릭 정렬(내림→오름→해제, 미평가 하단), 행 머리 카테고리·평균을 추가. 기존 셀 분석/상세/재분석·행 메뉴·방출·M 배지·점수 산정은 유지.\n\n바뀐 파일: src/app/headfi/match-map/_components/MatchMapTab.tsx, TASK.json\n새 파일: MatchMapSummaryCards.tsx, MatchMapToolbar.tsx, connectionGroup.ts\n건너뛴 항목: HeadfiMatchMapContent.tsx(데이터 로딩만 담당, UI 변경 불필요), 순위 사이드 패널·1:1 비교(T-169/scope.out), 점수 API·headfiMatchScore·headfiComboUtils 수정(가져다 쓰기만)\n\n검증: npx tsc --noEmit 통과, npm run lint 통과\ngit diff --stat: MatchMapTab.tsx +335/-60; 신규 3파일(SummaryCards/Toolbar/connectionGroup); TASK.json status/result만 갱신\n\n검수 수정:\n1. 검색 열 매칭에 formatComboConnectionParts 원문 포함\n2. cacheByKey Map으로 셀 조회 일괄 교체(runRowBatch의 cacheRef 선형 조회는 유지)\n3. '평가 완료 모델만'을 채점 가능 조합 중 평가 1개 이상(hasHpEvaluatedCell)으로 변경, (N) 동일\n4. 검색 유무 분기 정렬 로직을 rows·cols 확정 후 한 번 정렬로 통합\n\n검수: 지적 3 / 반영 2 / 반박 1 (codex 3건 + 플래너 추가 2건 반영)\n- 검색 열 매칭에 연결 원문 포함 — MatchMapTab.tsx\n- 캐시 조회 Map 색인화 — MatchMapTab.tsx\n- (플래너) 평가 완료 모델만 기준을 평가 1개 이상으로 — MatchMapTab.tsx\n- (플래너) 정렬 비교 로직 중복 통합 — MatchMapTab.tsx"
 }
