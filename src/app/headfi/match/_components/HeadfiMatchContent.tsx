@@ -1,109 +1,82 @@
-/* eslint-disable @next/next/no-img-element */
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Disc3, Headphones, Music } from 'lucide-react';
+import { Music } from 'lucide-react';
 import { toast } from 'sonner';
-import { isDacAmpDapCategory } from '@/lib/headfiMatchScore';
 import type { Album } from '@/app/albums/types';
 import { AlbumDetailModal } from '@/app/albums/_components/AlbumDetailModal';
 import { HeadfiDetailModal } from '@/app/headfi/_components/HeadfiDetailModal';
 import { HeadfiPageHeader, HeadfiSubHeader } from '@/app/headfi/_components/HeadfiPageHeader';
+import {
+  buildGearByIdMap,
+  formatComboConnectionParts,
+  formatListenHistoryComboBaseLabel,
+  HEADFI_COMBO_SELECT,
+  isMatchExcludedCombo,
+  isReleasedHeadfiCombo,
+} from '@/app/headfi/headfiComboUtils';
+import type { Headfi, HeadfiCombo } from '@/app/headfi/types';
+import { scoreTextColor } from '@/app/headfi/match-map/_components/matchMapScoreUi';
+import { computeMatchScoreDisplay } from '@/lib/headfiMatchScore';
 import { createClient } from '@/lib/supabase/client';
-import { fetchSmallTableRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
+import { fetchAllRows, fetchSmallTableRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
 import { useAuthState } from '@/hooks/useAuthState';
 import { invalidateCatalogLibraryCache } from '@/lib/catalogLibraryCache';
-import type { Headfi } from '../../types';
+import { MatchAlbumResults, type MatchAlbumResultItem } from './MatchAlbumResults';
+import { MatchPickerModal, type MatchPickerItem } from './MatchPickerModal';
 
-type MatchDevice = Pick<Headfi, 'id' | 'brand' | 'model' | 'category' | 'image_url'>;
+type ReceiverFilter = 'all' | '헤드폰' | '이어폰';
 
-type MatchResult = {
-  album_id: number;
-  reason: string;
-  album: Album;
+type MatchCacheRow = {
+  combo_id: string;
+  target_gear_id: number;
+  drive: number;
+  synergy: number;
+  genre: number;
 };
 
-function DeviceSelectCard({
-  item,
+function SelectSlot({
+  stepLabel,
+  primary,
+  secondary,
+  pillLabel,
   selected,
-  onSelect,
+  disabled,
+  onClick,
 }: {
-  item: MatchDevice;
+  stepLabel: string;
+  primary: string;
+  secondary?: string;
+  pillLabel: string;
   selected: boolean;
-  onSelect: () => void;
+  disabled: boolean;
+  onClick: () => void;
 }) {
   return (
     <button
       type="button"
-      onClick={onSelect}
-      className="group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-all duration-200"
+      onClick={onClick}
+      disabled={disabled}
+      className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-60"
       style={{
-        background: selected ? 'var(--badge-bg)' : 'var(--card-bg)',
+        background: 'var(--card-bg)',
         border: selected ? '2px solid var(--foreground)' : '1px solid var(--border)',
         boxShadow: selected ? 'var(--shadow)' : undefined,
       }}
     >
-      <div
-        className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md"
-        style={{ background: 'var(--badge-bg)' }}
-      >
-        {item.image_url ? (
-          <img
-            src={item.image_url}
-            alt=""
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center">
-            <Headphones className="size-4 opacity-40" strokeWidth={1.25} />
-          </div>
-        )}
-      </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[11px] opacity-70">{item.brand || '—'}</p>
-        <p className="truncate text-xs font-semibold leading-tight">{item.model || '—'}</p>
+        <p className="mb-1 text-[10px] font-semibold tracking-wide opacity-50">{stepLabel}</p>
+        <p className={`truncate text-sm ${selected ? 'font-semibold' : 'opacity-60'}`}>{primary}</p>
+        {secondary ? <p className="mt-0.5 truncate text-[11px] opacity-55">{secondary}</p> : null}
       </div>
-    </button>
-  );
-}
-
-function DeviceSelectColumn({
-  title,
-  emptyMessage,
-  items,
-  selectedId,
-  onSelect,
-}: {
-  title: string;
-  emptyMessage: string;
-  items: MatchDevice[];
-  selectedId: number | null;
-  onSelect: (id: number) => void;
-}) {
-  return (
-    <div className="flex min-h-0 flex-col">
-      <h2 className="section-title mb-2 shrink-0 text-base">{title}</h2>
-      <div
-        className="h-[280px] overflow-y-auto rounded-xl p-2"
-        style={{ border: '1px solid var(--border)', background: 'var(--card-bg)' }}
+      <span
+        className="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium"
+        style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)' }}
       >
-        {items.length === 0 ? (
-          <p className="px-1 py-2 text-sm opacity-60">{emptyMessage}</p>
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            {items.map((item) => (
-              <DeviceSelectCard
-                key={item.id}
-                item={item}
-                selected={selectedId === item.id}
-                onSelect={() => onSelect(item.id)}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+        {pillLabel}
+      </span>
+    </button>
   );
 }
 
@@ -111,54 +84,228 @@ export function HeadfiMatchContent() {
   const router = useRouter();
   const isAuthenticated = useAuthState();
   const [library, setLibrary] = useState<Headfi[]>([]);
+  const [combos, setCombos] = useState<HeadfiCombo[]>([]);
+  const [matchCache, setMatchCache] = useState<MatchCacheRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedDacAmpId, setSelectedDacAmpId] = useState<number | null>(null);
+  const [selectedComboId, setSelectedComboId] = useState<string | null>(null);
   const [selectedHeadphoneId, setSelectedHeadphoneId] = useState<number | null>(null);
+  const [picker, setPicker] = useState<'combo' | 'receiver' | null>(null);
+  const [receiverFilter, setReceiverFilter] = useState<ReceiverFilter>('all');
   const [loading, setLoading] = useState(false);
   const [recommendError, setRecommendError] = useState<string | null>(null);
-  const [results, setResults] = useState<MatchResult[]>([]);
+  const [results, setResults] = useState<MatchAlbumResultItem[]>([]);
   const [viewingAlbum, setViewingAlbum] = useState<Album | null>(null);
   const [viewingHeadfi, setViewingHeadfi] = useState<Headfi | null>(null);
   const [audioTags, setAudioTags] = useState<string[]>([]);
   const [albumIntroLoading, setAlbumIntroLoading] = useState(false);
 
-  const fetchLibrary = useCallback(async () => {
+  const fetchData = useCallback(async () => {
     setIsLoading(true);
     try {
       const client = createClient();
-      const { data } = await fetchSmallTableRows<Headfi>(({ countExact }) =>
-        client
-          .from('headfi')
-          .select('*', selectCountOptions(countExact))
-          .order('brand')
-          .order('model'),
+      const [{ data: headfiData }, { data: cacheData }, { data: activeCombosData }] =
+        await Promise.all([
+          fetchSmallTableRows<Headfi>(({ countExact }) =>
+            client
+              .from('headfi')
+              .select('*', selectCountOptions(countExact))
+              .order('brand')
+              .order('model'),
+          ),
+          fetchAllRows<{
+            combo_id: string | null;
+            target_gear_id: number | null;
+            drive: number | null;
+            synergy: number | null;
+            genre: number | null;
+          }>(({ countExact }) =>
+            client
+              .from('headfi_match_cache')
+              .select(
+                'combo_id, target_gear_id, drive, synergy, genre',
+                selectCountOptions(countExact),
+              )
+              .not('combo_id', 'is', null),
+          ),
+          fetchSmallTableRows<HeadfiCombo>(({ countExact }) =>
+            client
+              .from('headfi_combos')
+              .select(HEADFI_COMBO_SELECT, selectCountOptions(countExact))
+              .is('deleted_at', null)
+              .eq('is_matching', true)
+              .order('created_at', { ascending: true }),
+          ),
+        ]);
+
+      const gearById = buildGearByIdMap(headfiData);
+      const selectableCombos = activeCombosData.filter(
+        (combo) =>
+          !isMatchExcludedCombo(combo, gearById) && !isReleasedHeadfiCombo(combo, gearById),
       );
-      setLibrary(data);
+      const selectableIds = new Set(selectableCombos.map((combo) => combo.id));
+      const cacheRows = cacheData
+        .filter(
+          (row) =>
+            typeof row.combo_id === 'string' &&
+            row.combo_id &&
+            selectableIds.has(row.combo_id) &&
+            typeof row.target_gear_id === 'number',
+        )
+        .map((row) => ({
+          combo_id: row.combo_id as string,
+          target_gear_id: row.target_gear_id as number,
+          drive: Number(row.drive) || 0,
+          synergy: Number(row.synergy) || 0,
+          genre: Number(row.genre) || 0,
+        }));
+
+      setLibrary(headfiData);
+      setCombos(selectableCombos);
+      setMatchCache(cacheRows);
     } finally {
       setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void fetchLibrary();
-  }, [fetchLibrary]);
+    void fetchData();
+  }, [fetchData]);
 
-  const ownedDacAmps = useMemo(
-    () =>
-      library.filter((item) => isDacAmpDapCategory(item.category) && item.status2 === '보유중') as MatchDevice[],
-    [library],
+  const gearById = useMemo(() => buildGearByIdMap(library), [library]);
+
+  const scoreByReceiverId = useMemo(() => {
+    const map = new Map<number, number>();
+    if (!selectedComboId) return map;
+    for (const row of matchCache) {
+      if (row.combo_id !== selectedComboId) continue;
+      const hp = gearById.get(row.target_gear_id);
+      const total = computeMatchScoreDisplay(
+        row.drive,
+        row.synergy,
+        row.genre,
+        hp?.pairing_combo_id,
+        selectedComboId,
+      ).displayTotal;
+      map.set(row.target_gear_id, total);
+    }
+    return map;
+  }, [gearById, matchCache, selectedComboId]);
+
+  const selectedCombo = useMemo(
+    () => (selectedComboId ? combos.find((c) => c.id === selectedComboId) ?? null : null),
+    [combos, selectedComboId],
   );
 
-  const ownedWiredHeadphones = useMemo(
+  const selectedHeadphone = useMemo(
+    () =>
+      selectedHeadphoneId != null
+        ? library.find((item) => item.id === selectedHeadphoneId) ?? null
+        : null,
+    [library, selectedHeadphoneId],
+  );
+
+  const ownedReceivers = useMemo(
     () =>
       library.filter(
         (item) =>
           (item.category === '헤드폰' || item.category === '이어폰') && item.status2 === '보유중',
-      ) as MatchDevice[],
+      ),
     [library],
   );
 
-  const canRecommend = selectedDacAmpId != null && selectedHeadphoneId != null;
+  const comboPickerItems = useMemo<MatchPickerItem[]>(
+    () =>
+      combos.map((combo) => {
+        const chain = formatListenHistoryComboBaseLabel(combo, gearById);
+        const connection = formatComboConnectionParts(combo).join(' · ');
+        return {
+          id: combo.id,
+          primary: chain,
+          secondary: connection || undefined,
+          searchText: chain,
+        };
+      }),
+    [combos, gearById],
+  );
+
+  const receiverPickerItems = useMemo<MatchPickerItem[]>(() => {
+    const filtered =
+      receiverFilter === 'all'
+        ? ownedReceivers
+        : ownedReceivers.filter((item) => item.category === receiverFilter);
+
+    const sorted = [...filtered].sort((a, b) => {
+      if (selectedComboId) {
+        const scoreA = scoreByReceiverId.get(a.id);
+        const scoreB = scoreByReceiverId.get(b.id);
+        const hasA = scoreA != null;
+        const hasB = scoreB != null;
+        if (hasA && hasB && scoreA !== scoreB) return scoreB - scoreA;
+        if (hasA !== hasB) return hasA ? -1 : 1;
+      }
+      const modelA = (a.model || a.brand || '').trim();
+      const modelB = (b.model || b.brand || '').trim();
+      return modelA.localeCompare(modelB, 'en', { numeric: true, sensitivity: 'base' });
+    });
+
+    return sorted.map((item) => {
+      const score = selectedComboId ? scoreByReceiverId.get(item.id) : undefined;
+      return {
+        id: String(item.id),
+        primary: `${item.brand || ''} ${item.model || ''}`.trim() || '—',
+        secondary: item.category,
+        searchText: `${item.brand || ''} ${item.model || ''} ${item.category}`.trim(),
+        badge:
+          selectedComboId == null ? undefined : score != null ? (
+            <span
+              className="rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums"
+              style={{
+                color: scoreTextColor(score),
+                background: 'var(--badge-bg)',
+                border: '1px solid var(--border)',
+              }}
+            >
+              {score}
+            </span>
+          ) : (
+            <span className="text-[10px] opacity-50">점수 없음</span>
+          ),
+      };
+    });
+  }, [ownedReceivers, receiverFilter, scoreByReceiverId, selectedComboId]);
+
+  const canRecommend = selectedComboId != null && selectedHeadphoneId != null;
+
+  const comboSlotPrimary = selectedCombo
+    ? formatListenHistoryComboBaseLabel(selectedCombo, gearById)
+    : '조합을 선택하세요';
+  const comboSlotSecondary = selectedCombo
+    ? formatComboConnectionParts(selectedCombo).join(' · ') || undefined
+    : undefined;
+
+  const receiverSlotPrimary = selectedHeadphone
+    ? `${selectedHeadphone.brand || ''} ${selectedHeadphone.model || ''}`.trim() || '—'
+    : '기기를 선택하세요';
+  const receiverScore =
+    selectedComboId && selectedHeadphoneId != null
+      ? scoreByReceiverId.get(selectedHeadphoneId)
+      : undefined;
+  const receiverSlotSecondary = selectedHeadphone
+    ? `${selectedHeadphone.category} · 이 조합 매칭 점수 ${
+        receiverScore != null ? receiverScore : '없음'
+      }`
+    : undefined;
+
+  const resultsContextLabel = selectedCombo && selectedHeadphone
+    ? `${formatListenHistoryComboBaseLabel(selectedCombo, gearById)} × ${
+        selectedHeadphone.model || selectedHeadphone.brand || '—'
+      } 기준`
+    : '';
+
+  const clearResults = () => {
+    setResults([]);
+    setRecommendError(null);
+  };
 
   const openAlbumById = useCallback(async (albumId: number) => {
     const { data, error } = await createClient().from('album').select('*').eq('id', albumId).maybeSingle();
@@ -188,13 +335,13 @@ export function HeadfiMatchContent() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          dacAmpId: selectedDacAmpId,
+          comboId: selectedComboId,
           headphoneId: selectedHeadphoneId,
         }),
       });
       const payload = (await res.json()) as {
         error?: string;
-        recommendations?: MatchResult[];
+        recommendations?: MatchAlbumResultItem[];
       };
       if (!res.ok) {
         throw new Error(payload.error || '추천에 실패했습니다.');
@@ -266,28 +413,24 @@ export function HeadfiMatchContent() {
       ) : (
         <>
           <div className="mb-6">
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-              <DeviceSelectColumn
-                title="DAC / AMP / DAP"
-                emptyMessage="보유중인 DAC/AMP/DAP가 없습니다."
-                items={ownedDacAmps}
-                selectedId={selectedDacAmpId}
-                onSelect={(id) => {
-                  setSelectedDacAmpId(id);
-                  setResults([]);
-                  setRecommendError(null);
-                }}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+              <SelectSlot
+                stepLabel="STEP 1 · 조합"
+                primary={comboSlotPrimary}
+                secondary={comboSlotSecondary}
+                pillLabel="조합 선택 ▾"
+                selected={selectedComboId != null}
+                disabled={loading}
+                onClick={() => setPicker('combo')}
               />
-              <DeviceSelectColumn
-                title="헤드폰 / 이어폰"
-                emptyMessage="보유중인 유선 기기가 없습니다."
-                items={ownedWiredHeadphones}
-                selectedId={selectedHeadphoneId}
-                onSelect={(id) => {
-                  setSelectedHeadphoneId(id);
-                  setResults([]);
-                  setRecommendError(null);
-                }}
+              <SelectSlot
+                stepLabel="STEP 2 · 헤드폰 / 이어폰"
+                primary={receiverSlotPrimary}
+                secondary={receiverSlotSecondary}
+                pillLabel="기기 선택 ▾"
+                selected={selectedHeadphoneId != null}
+                disabled={loading}
+                onClick={() => setPicker('receiver')}
               />
             </div>
             <div className="mt-10 flex justify-center">
@@ -315,47 +458,51 @@ export function HeadfiMatchContent() {
           </div>
 
           {results.length > 0 ? (
-            <section className="mt-12 border-t pt-10" style={{ borderColor: 'var(--border)' }}>
-              <h2 className="section-title mb-6 text-lg">추천 앨범</h2>
-              <ul className="grid gap-4 sm:grid-cols-2">
-                {results.map((item) => (
-                  <li key={item.album_id}>
-                    <button
-                      type="button"
-                      onClick={() => void openAlbumById(item.album_id)}
-                      className="card-apple flex h-full w-full gap-4 p-4 text-left transition-opacity hover:opacity-95"
-                    >
-                      <div
-                        className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg"
-                        style={{ border: '1px solid var(--border)', background: 'var(--badge-bg)' }}
-                      >
-                        {item.album.cover_image_url ? (
-                          <img
-                            src={item.album.cover_image_url}
-                            alt=""
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center">
-                            <Disc3 className="size-8 opacity-40" strokeWidth={1.25} />
-                          </div>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold">{item.album.artist || '—'}</p>
-                        <p className="truncate text-sm opacity-80">{item.album.album_name}</p>
-                        <p className="mt-2 line-clamp-4 text-xs leading-relaxed opacity-70 whitespace-pre-line">
-                          {item.reason}
-                        </p>
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <MatchAlbumResults
+              results={results}
+              contextLabel={resultsContextLabel}
+              onOpenAlbum={(id) => void openAlbumById(id)}
+            />
           ) : null}
         </>
       )}
+
+      <MatchPickerModal
+        open={picker === 'combo'}
+        title="조합 선택"
+        description="매칭에 사용할 조합을 고르세요"
+        items={comboPickerItems}
+        selectedId={selectedComboId}
+        searchPlaceholder="조합 검색"
+        emptyMessage="선택 가능한 조합이 없습니다."
+        onSelect={(id) => {
+          setSelectedComboId(id);
+          clearResults();
+        }}
+        onClose={() => setPicker(null)}
+      />
+
+      <MatchPickerModal
+        open={picker === 'receiver'}
+        title="기기 선택"
+        description="보유 중인 헤드폰·이어폰을 고르세요"
+        items={receiverPickerItems}
+        selectedId={selectedHeadphoneId != null ? String(selectedHeadphoneId) : null}
+        searchPlaceholder="기기 검색"
+        emptyMessage="보유중인 유선 기기가 없습니다."
+        filterChips={[
+          { id: 'all', label: '전체' },
+          { id: '헤드폰', label: '헤드폰' },
+          { id: '이어폰', label: '이어폰' },
+        ]}
+        activeFilter={receiverFilter}
+        onFilterChange={(id) => setReceiverFilter(id as ReceiverFilter)}
+        onSelect={(id) => {
+          setSelectedHeadphoneId(Number(id));
+          clearResults();
+        }}
+        onClose={() => setPicker(null)}
+      />
 
       {viewingAlbum ? (
         <AlbumDetailModal

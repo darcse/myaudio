@@ -1,35 +1,37 @@
 {
-  "id": "T-176",
-  "feature_id": "GEAR-058",
+  "id": "T-177",
+  "feature_id": "GEAR-059",
   "reason": "new",
-  "origin": "JW 요청 — 제조사마다 감도를 dB SPL/V 또는 dB/mW로 공개해서, 임피던스와 한쪽 감도로 다른 쪽을 자동 계산. 정수 반올림, 임피던스 변경 시 마지막 입력 감도 기준 재계산(A안)",
+  "origin": "JW 요청 — 앨범 매칭을 단일 DAC/AMP 선택에서 조합 선택으로 바꾸고 Stitch 샘플 기반 UI 개편. 추천 받기 버튼 유지, 리시버는 매칭 점수 정렬 + 헤드폰/이어폰 필터, 결과 배치 A안(1위 크게 + 4)",
   "review": "codex",
-  "goal": "유선 헤드폰·이어폰 폼에서 임피던스와 dB SPL/V·dB/mW 중 하나를 넣으면 나머지 하나를 자동 계산해 채운다.",
-  "context": "이전 TASK(T-175)의 scope·done은 잊고 이 TASK.json만 기준으로 한다. 스펙: feature_list/GEAR.json GEAR-058. 폼: src/app/headfi/_components/HeadfiFormWiredSection.tsx 95~103행 근처(임피던스 field 'impedance', dB SPL/V field 'db1', dB/mW field 'db2', 지금은 HeadfiFormTextInput). formData 값은 문자열.\n\n[수식 — 순수 함수로 src/app/headfi/ 아래(예: 새 유틸 파일 또는 기존 헤드폰 관련 유틸)에 둔다]\noffset = 10 × log10(1000 / Z). dbPerV = dbPerMw + offset, dbPerMw = dbPerV − offset. 결과는 Math.round로 정수 문자열. Z가 양수가 아니거나 입력 감도가 유한수가 아니면 null(아무것도 바꾸지 않음).\n검산: Z 40, dB/mW 98 → dB SPL/V 112. Z 40, dB SPL/V 112 → dB/mW 98. Z 300, dB/mW 103 → 108 (103 + 5.23). Z 16, dB SPL/V 120 → 102 (120 − 17.96).\n\n[동작]\n- dB SPL/V 칸 입력: 값 저장 + (Z 유효하고 값 유효하면) db2를 계산값으로 덮어씀. 기준 = db1.\n- dB/mW 칸 입력: 값 저장 + db1을 계산값으로 덮어씀. 기준 = db2.\n- 임피던스 입력: 값 저장 + 기준 칸(이번에 마지막으로 입력한 감도 칸, 아직 없으면 db1) 값이 유효하면 반대 칸을 다시 계산. 기준 칸이 비었으면 아무것도 바꾸지 않는다.\n- 기준(마지막 입력 칸)은 컴포넌트 로컬 state. formData·DB에 넣지 않는다. 수정 화면을 열기만 하면 저장값은 그대로 보인다(마운트 시 자동 재계산 금지).\n- 사용자가 입력한 칸 자체는 입력 그대로 두고(반올림하지 않음), 계산으로 채우는 반대 칸만 정수로 반올림.\n- 라벨·배치·클래스는 그대로. 필요하면 이 세 칸만 HeadfiFormTextInput 대신 같은 모양의 input으로 바꾸거나, onChange를 받을 수 있게 한다(다른 사용처 동작은 바꾸지 않는다).",
+  "goal": "앨범 매칭 화면(/headfi/match)을 'STEP 1 조합 선택 + STEP 2 리시버 선택 → 추천 받기 → 1위 크게 + 4장' 구조로 바꾸고, 추천 API가 조합을 받도록 바꾼다.",
+  "context": "스펙 원본: feature_list/GEAR.json GEAR-059. 승인된 시안: 플래너가 JW에게 보여준 HTML 샘플(A안) — 아래 설명이 기준.\n\n[현재 코드]\n- 화면: src/app/headfi/match/_components/HeadfiMatchContent.tsx (보유 DAC/AMP/DAP·헤드폰 두 칸 리스트, '추천 받기', 결과 2열)\n- API: src/app/api/headfi-album-match/route.ts (body {dacAmpId, headphoneId})\n- Gemini: src/lib/gemini.ts recommendHeadfiAlbumMatch(dacAmp, headphone, albums) — 첫 인자 {name, amp_type, output_impedance}\n- 조합 유틸: src/app/headfi/headfiComboUtils.ts (HEADFI_COMBO_SELECT, isMatchExcludedCombo, isReleasedHeadfiCombo, buildGearByIdMap, formatComboMapLabel, formatComboConnectionParts 등)\n- 매칭 맵 데이터 로딩 참고: src/app/headfi/match-map/_components/HeadfiMatchMapContent.tsx (headfi_combos: deleted_at null + is_matching true + isMatchExcludedCombo 제외, headfi_match_cache: combo_id·target_gear_id·drive·synergy·genre)\n- 점수: src/lib/headfiMatchScore.ts computeMatchScoreDisplay(drive, synergy, genre, headphone.pairing_combo_id, comboId).displayTotal (최대 300). 색은 src/app/headfi/match-map/_components/matchMapScoreUi.tsx scoreTextColor 재사용\n\n[화면 — 기존 앱 토큰(var(--foreground), var(--card-bg), var(--border), var(--badge-bg), card-apple, btn-apple 등) 유지. Stitch의 Material 색은 쓰지 않는다]\n1) 상단 헤더·서브헤더·설명 문구는 그대로.\n2) 선택 바: 2칸 그리드(모바일 1열). 각 칸은 버튼이며 선택되면 굵은 테두리.\n   - STEP 1 · 조합: 첫 줄 조합 체인(소스 → 기기1 + 기기2, 모델명 위주 — formatComboMapLabel 계열 재사용, 연결 정보 제외), 둘째 줄 연결 정보(formatComboConnectionParts를 ' · '로). 미선택이면 '조합을 선택하세요'.\n   - STEP 2 · 헤드폰 / 이어폰: 첫 줄 브랜드+모델, 둘째 줄 '{카테고리} · 이 조합 매칭 점수 {N 또는 없음}'. 미선택이면 '기기를 선택하세요'.\n   - 칸 오른쪽에 '조합 선택 ▾' / '기기 선택 ▾' 작은 pill.\n3) 피커 모달(조합용·리시버용 공용 컴포넌트 1개로 만들어도 됨): 제목·설명, 닫기 버튼, 검색 input, 스크롤 목록. 항목 클릭 시 선택 후 닫힘. ESC·바깥 클릭으로 닫힘. 기존 앱 모달 패턴이 있으면 따른다.\n   - 조합 피커 대상: headfi_combos 중 deleted_at null, is_matching true, isMatchExcludedCombo 제외, isReleasedHeadfiCombo(미보유 기기 포함) 제외. 정렬은 created_at 오름차순(매칭 맵과 같게). 검색은 체인 라벨 대상.\n   - 리시버 피커 대상: status2 보유중인 헤드폰·이어폰(현재와 동일). 칩 필터 전체/헤드폰/이어폰. 정렬: 선택한 조합의 displayTotal 내림차순, 캐시 없는 기기는 맨 아래(그 안에서는 모델명순). 각 항목 오른쪽에 점수 배지(scoreTextColor), 없으면 '점수 없음'. 조합 미선택 상태면 점수 없이 모델명순.\n4) '추천 받기' 버튼(현재와 동일 위치·스타일). 조합·리시버 모두 선택돼야 활성. 조합이나 리시버를 바꾸면 결과·에러 초기화(현재 동작 유지).\n5) 결과(A안): 섹션 제목 '추천 앨범' 옆에 '{조합 체인} × {리시버 모델} 기준'. lg 이상 2열(좌 5 : 우 7).\n   - 좌: 1위 큰 카드 — 정사각 커버, '#1' 강조 배지(var(--accent) 배경), audio_tags 앞 2개 칩, 아티스트(크게)·앨범명, 추천 이유 전체.\n   - 우: 2~5위 2×2 작은 카드 — 72px 커버 왼쪽, 오른쪽에 '#N' 배지, 아티스트, 앨범명, 이유 line-clamp-3.\n   - 모바일은 1열로 쌓는다. 커버 없으면 현재처럼 Disc3 아이콘. 카드 클릭 시 기존처럼 앨범 상세 모달.\n\n[API]\n- body를 {comboId: string, headphoneId: number}로 바꾼다(dacAmpId 제거).\n- 서버에서 조합 조회: deleted_at null, is_matching true. 없으면 404. 조합의 source_id·select1_id·select2_id 기기를 headfi에서 조회(id, brand, model, category, amp_type, output_impedance, status2). 소스 단독·스피커 조합이거나 기기 중 보유중이 아닌 것이 있으면 400.\n- 헤드폰 검증·앨범 후보 선정은 현재와 동일.\n- recommendHeadfiAlbumMatch 첫 인자를 조합 정보로 바꾼다: { chain: '소스(카테고리) → 기기1(카테고리) + 기기2(카테고리)' 형태 문자열, connection: 연결 정보 문자열 또는 '-', amp_type·output_impedance: 마지막 단(select2 ?? select1) 기기 값 }. 프롬프트의 [DAC/AMP] 줄을 [조합] 체인 | 연결 | 헤드폰 직결 단 앰프타입·출력임피던스 로 바꾼다. 나머지 프롬프트·파싱은 유지.\n- recommendHeadfiAlbumMatch의 다른 호출처가 있으면 함께 맞춘다(grep으로 확인, 없으면 result에 '없음').",
   "scope": {
     "in": [
-      "src/app/headfi/_components/HeadfiFormWiredSection.tsx 수정",
-      "src/app/headfi/_components/ 안 새 컴포넌트 파일 추가(필요 시)",
-      "src/app/headfi/ 아래 계산 순수 함수 추가(새 파일 또는 기존 유틸)",
-      "HeadfiFormSharedFields.tsx의 HeadfiFormTextInput에 선택 prop 추가(기존 사용처 동작 불변일 때만)",
+      "src/app/headfi/match/_components/HeadfiMatchContent.tsx 수정",
+      "src/app/headfi/match/_components/ 안 새 컴포넌트 파일 추가(피커 모달, 결과 카드 등)",
+      "src/app/api/headfi-album-match/route.ts 수정",
+      "src/lib/gemini.ts의 recommendHeadfiAlbumMatch 입력·프롬프트 수정",
+      "headfiComboUtils.ts에 필요한 순수 라벨 함수 추가(기존 함수 동작 불변일 때만)",
       "TASK.json의 status·result"
     ],
     "out": [
-      "DB 스키마·SQL·actions.ts 변경 금지(필요해 보이면 result에 보고)",
-      "무선 헤드폰·이어폰, DAC·AMP 등 다른 카테고리 폼 변경 금지",
-      "기존 라벨·배치 변경 금지",
+      "DB 스키마·SQL 변경 금지",
+      "헤더·서브헤더·네비게이션 변경 금지",
+      "매칭 맵·매칭 조합·포지션 맵 등 다른 화면 동작 변경 금지",
+      "장르 필터·시너지 %·랜덤 조합·프리셋 칩 추가 금지(JW 결정으로 제외)",
       "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
       "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
     ]
   },
   "done": [
-    "계산 함수가 context 검산 4건과 같은 값을 낸다(result에 확인 방법과 결과)",
-    "dB SPL/V 또는 dB/mW 입력 시 반대 칸이 정수로 채워지고, 임피던스 변경 시 마지막 입력 감도 기준으로 다시 계산된다",
-    "임피던스가 비거나 0 이하이거나 감도가 비면 다른 칸을 바꾸지 않는다",
-    "수정 화면을 열기만 하면 저장값이 바뀌지 않는다",
+    "STEP 1 조합 피커가 매칭 맵과 같은 대상 조합(미보유 기기 조합 제외)을 보여주고 검색된다",
+    "STEP 2 리시버 피커에 전체/헤드폰/이어폰 필터와 선택 조합 기준 점수 내림차순 정렬, '점수 없음' 맨 아래가 적용된다",
+    "두 칸 선택 시에만 추천 받기가 활성화되고, 결과가 A안(1위 크게 + 2×2) 배치로 순위·태그와 함께 표시된다",
+    "API가 {comboId, headphoneId}를 받아 조합 체인·연결·마지막 단 앰프 정보를 Gemini에 넘긴다",
     "npx tsc --noEmit, npm run lint 통과",
     "result에 변경 요약, 바뀐·새 파일, 건너뛴 항목과 이유, 검증 결과, git diff --stat 요약을 적는다"
   ],
   "status": "done",
-  "result": "변경 요약: 유선 헤드폰·이어폰 폼에서 임피던스·dB SPL/V(db1)·dB/mW(db2) 연동 자동 환산을 추가했다. 마지막 입력 감도 칸(기본 db1)을 로컬 state로만 기억하고, 마운트 시 재계산은 하지 않는다. 입력 칸은 그대로 두고 반대 칸만 Math.round 정수 문자열로 채운다.\n\n바뀐·새 파일:\n- 새: src/app/headfi/sensitivityUnit.ts (offset·환산 순수 함수 + 폼 apply 헬퍼)\n- 수정: src/app/headfi/_components/HeadfiFormWiredSection.tsx (세 칸 onValueChange·sensitivityBasis)\n- 수정: src/app/headfi/_components/HeadfiFormSharedFields.tsx (HeadfiFormTextInput 선택 prop onValueChange — 미지정 시 기존 동작)\n- 수정: TASK.json status·result\n\n건너뛴 항목: 새 컴포넌트 파일 미추가(기존 TextInput 확장으로 충분). feature_list·docs·HANDOFF·passes·DB/SQL·actions·커밋/푸시 미수정(scope.out).\n\n검산 4건: node --input-type=module로 sensitivityUnit.ts를 직접 import해 확인(임시 파일 없음).\n1) dbPerMwToDbPerV(98,40)='112' PASS\n2) dbPerVToDbPerMw(112,40)='98' PASS\n3) dbPerMwToDbPerV(103,300)='108' PASS\n4) dbPerVToDbPerMw(120,16)='102' PASS\n부가: Z 비움/0·기준 칸 비움 시 반대 칸 유지 확인.\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 no-img-element warning 3건만, 이번 변경 무관).\n\ngit diff --stat(작업 관련): HeadfiFormSharedFields.tsx, HeadfiFormWiredSection.tsx, sensitivityUnit.ts(untracked), TASK.json. (작업 전 이미 있던 feature_list/GEAR.json·docs/tasks/T-175.json 변경은 이번 구현에서 건드리지 않음)\n\n발견·미수정: 없음. UI 수동 확인(수정 화면 저장값 유지·임피던스 재계산 UX)은 JW/플래너 확인 필요.\n\n검수: 지적 1 / 반영 0 / 반박 1"
+  "result": "변경 요약: /headfi/match를 STEP1 조합·STEP2 리시버 피커 + 추천 받기 + A안(1위 크게+2×2)으로 개편. API body를 {comboId, headphoneId}로 바꾸고 Gemini 프롬프트를 [조합] 체인|연결|직결단 앰프정보로 갱신.\n\n바뀐 파일:\n- src/app/headfi/match/_components/HeadfiMatchContent.tsx\n- src/app/api/headfi-album-match/route.ts\n- src/lib/gemini.ts (recommendHeadfiAlbumMatch 입력·프롬프트)\n- src/app/headfi/headfiComboUtils.ts (formatComboPromptChainLabel 추가, 기존 함수 불변)\n\n새 파일:\n- src/app/headfi/match/_components/MatchPickerModal.tsx\n- src/app/headfi/match/_components/MatchAlbumResults.tsx\n\n건너뛴 항목: 없음. recommendHeadfiAlbumMatch 다른 호출처 grep 결과 없음(route.ts만). feature_list·docs·HANDOFF·passes·커밋/푸시 미실시(지시).\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(에러 0; 기존 match-map img 경고 3건만, 이번 변경 파일 무경고).\n\ngit diff --stat(범위 파일): route.ts 98, headfiComboUtils.ts 7, HeadfiMatchContent.tsx 450, gemini.ts 7 — 4 files, +384/-178. 새 파일 MatchAlbumResults.tsx·MatchPickerModal.tsx는 untracked.\n\n검수: 지적 4 / 반영 1 / 반박 3\n- 추천 요청 중 선택 변경 시 이전 결과가 새 선택에 표시됨 → 요청 중 STEP 1·2 칸 비활성화(HeadfiMatchContent.tsx, 플래너 직접 수정)\n(플래너 추가) 1위 배지 글자색 var(--background) → var(--accent-fg)(MatchAlbumResults.tsx)\n반박·보류: docs/decisions.tsv D-008~D-010"
 }

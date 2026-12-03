@@ -701,8 +701,9 @@ JSON만 응답:
 }
 
 export async function recommendHeadfiAlbumMatch(
-  dacAmp: {
-    name: string;
+  combo: {
+    chain: string;
+    connection: string;
     amp_type: string;
     output_impedance: string;
   },
@@ -730,7 +731,7 @@ export async function recommendHeadfiAlbumMatch(
 
   const prompt = `너는 하이파이 오디오 전문가이자 음악 큐레이터야.
 
-[DAC/AMP] ${dacAmp.name} | 앰프타입: ${dacAmp.amp_type} | 출력임피던스: ${dacAmp.output_impedance}
+[조합] ${combo.chain} | 연결: ${combo.connection} | 헤드폰 직결 단 앰프타입: ${combo.amp_type} | 출력임피던스: ${combo.output_impedance}
 [헤드폰] ${headphone.name} | 따뜻함:${formatTraitAxisForPrompt(headphone.trait_warmth)} 밝기:${formatTraitAxisForPrompt(headphone.trait_brightness)} | FR요약: ${headphone.fr_summary} | 추천장르: ${headphone.recommended_genres}
 
 위 조합의 음색 시너지를 분석하고 아래 앨범 중 이 조합으로 들었을 때

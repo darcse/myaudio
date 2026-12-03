@@ -226,6 +226,13 @@ export function formatListenHistoryComboBaseLabel(
   return formatComboWithOptionalSource(combo, gearById, formatGearMapLabel);
 }
 
+export function formatComboPromptChainLabel(
+  combo: HeadfiCombo,
+  gearById: Map<number, Headfi>,
+): string {
+  return formatComboWithOptionalSource(combo, gearById, formatGearShortLabel);
+}
+
 export function buildListenHistoryComboLabels(
   combos: HeadfiCombo[],
   gearById: Map<number, Headfi>,
