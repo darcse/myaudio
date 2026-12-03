@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Cable, CircleDollarSign, List, X } from 'lucide-react';
+import { BarChart2, Cable, CircleDollarSign, List, X } from 'lucide-react';
 import { HEADFI_CATEGORY_OPTIONS } from '@/lib/headfiMatchScore';
 import { isHeadfiOutOfCollectionStatus } from '../headfiStatus';
 import type { Headfi } from '../types';
@@ -28,6 +28,7 @@ type HeadfiListProps = {
   isLibraryEmpty?: boolean;
   onAccessoryRegisterClick: () => void;
   onSaleManageClick: () => void;
+  onSpendingStatsClick: () => void;
   onItemClick: (item: Headfi) => void;
 };
 
@@ -52,6 +53,7 @@ export function HeadfiList({
   isLibraryEmpty = false,
   onAccessoryRegisterClick,
   onSaleManageClick,
+  onSpendingStatsClick,
   onItemClick,
 }: HeadfiListProps) {
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -95,7 +97,7 @@ export function HeadfiList({
         </div>
         <div className="w-full flex flex-col gap-2 lg:w-auto lg:ml-auto">
           <div className="flex items-center gap-2 justify-between">
-            <div className="flex flex-1 items-center gap-2 min-w-[140px] md:min-w-[170px] lg:flex-none lg:w-[370px]">
+            <div className="flex flex-1 items-center gap-2 min-w-[140px] md:min-w-[170px] lg:flex-none lg:w-[416px]">
               <button
                 type="button"
                 className="btn-apple btn-apple-secondary inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center"
@@ -113,6 +115,15 @@ export function HeadfiList({
                 title="판매 관리"
               >
                 <CircleDollarSign className="size-4" strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                className="btn-apple btn-apple-secondary inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center"
+                onClick={onSpendingStatsClick}
+                aria-label="소비 통계"
+                title="소비 통계"
+              >
+                <BarChart2 className="size-4" strokeWidth={1.75} />
               </button>
               <div className="relative min-w-0 flex-1">
                 <input

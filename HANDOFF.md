@@ -7,7 +7,7 @@
 
 ## 현재 상태
 
-- 직전 완료: T-165(GEAR-055) — 매칭맵을 포지션맵 토글에서 상위 메뉴 독립 화면 /headfi/match-map으로 분리. 커밋됨, JW 화면 확인 대기(passes false)
+- 직전 완료: T-165·T-166(GEAR-055) — 매칭맵을 상위 메뉴 독립 화면 /headfi/match-map으로 분리, 소비 통계는 상단 메뉴에서 목록 툴바(판매 관리 다음)로 이동. 커밋됨, JW 화면 확인 대기(passes false)
 - 그 전: T-163·T-164(GEAR-054, passes true) — 매칭 조합 모델명 표시, DAC·AMP 모달 '조합+리시버' 묶음 카드
 - 다음 예정: 매칭맵 UI 전면 개편(JW가 Stitch로 샘플 작업 중)
 - 미커밋 변경: 없음
@@ -19,6 +19,7 @@
 - 레거시 matching 컬럼 경로는 유지하고 id로 중복 제거한다. 리시버당 카드 1개(pairing_combo_id가 하나뿐), 두 경로에 걸리면 조합 라벨 우선. 레거시 라벨은 현재 기기 모델
 - 역방향을 '리시버 단독'이 아니라 '조합+리시버'로 묶은 이유: DAC·AMP 단독으로는 그 리시버와 맞지 않을 수 있다(JW)
 - 매칭맵 코드는 src/app/headfi/match-map/_components/(HeadfiMatchMapContent·MatchMapTab)에 있다. 개편은 이 폴더 안에서. /headfi/map?tab=match는 /headfi/match-map으로 리다이렉트
+- 상단 메뉴는 화면 이동 버튼만 둔다. 모달을 여는 소비 통계는 목록 툴바로 옮겼다(JW). /headfi?panel=stats 진입은 유지
 - 모달 매칭 라벨(resolvePairingComboLabel)만 줄였다. 조합 관리·매칭맵·청취 이력 라벨은 그대로다
 
 ## 주의사항

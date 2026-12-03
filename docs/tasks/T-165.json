@@ -1,0 +1,34 @@
+{
+  "id": "T-165",
+  "feature_id": "GEAR-055",
+  "reason": "spec-change",
+  "origin": "JW 요청 — 매칭맵을 포지션맵 안 토글에서 상위 메뉴로 분리(이후 매칭맵 UI 전면 개편 예정, Stitch 샘플 작업 중)",
+  "review": "none",
+  "goal": "포지션맵 화면 안의 매칭맵 토글을 없애고 매칭맵을 독립 화면 /headfi/match-map으로 꺼낸다. 헤드파이 상단 메뉴 순서는 소비 통계 · 포지션 맵 · 매칭맵 · 조합 · 앨범 매칭 · 등록(+). 매칭맵 화면 내용·동작은 지금과 같게 유지한다(UI 개편은 다음 작업).",
+  "context": "읽을 스펙: docs/specs/headfi.md, feature_list/GEAR.json의 GEAR-055.\n\n현재 구조\n- src/app/headfi/map/_components/HeadfiMapContent.tsx가 ?tab=position|match 토글(HeadfiSubHeader trailing의 버튼 2개)로 PositionMapTab/MatchMapTab을 바꿔 보여주고, library·combos(활성·is_matching·isMatchExcludedCombo 제외)·matchCache(headfi_match_cache)를 한 번에 불러온다. HEADFI_COMBOS_CHANGED_EVENT로 백그라운드 재조회한다.\n- 상단 메뉴: src/app/headfi/_components/HeadfiPageHeader.tsx (HeadfiNavId = 'stats' | 'position' | 'combos' | 'album-match').\n\n할 일\n1. 새 라우트 src/app/headfi/match-map/page.tsx(+ _components/HeadfiMatchMapContent.tsx). map/page.tsx와 같은 Suspense 패턴. HeadfiPageHeader activeNav='match-map', HeadfiSubHeader 제목 '매칭맵'(토글 없음). 매칭맵에 필요한 데이터(library·combos·matchCache) 조회와 콤보 변경 이벤트 재조회를 HeadfiMapContent에서 옮겨온다.\n2. MatchMapTab.tsx는 src/app/headfi/match-map/_components/로 git mv 하고 import 경로를 고친다. positionMapUtils 등 map 폴더 유틸을 쓰고 있으면 import 경로만 맞추고 유틸은 옮기지 않는다.\n3. HeadfiMapContent는 포지션맵만 남긴다: 토글·MapTab 타입·parseMapTab·setActiveTab 제거, 포지션맵에 필요 없는 조회(combos·matchCache)와 이벤트 구독은 제거한다(포지션맵이 쓰는지 먼저 확인). 단, /headfi/map?tab=match로 들어오면 router.replace('/headfi/match-map')로 넘긴다(옛 주소 호환).\n4. HeadfiPageHeader: HeadfiNavId에 'match-map' 추가, 포지션 맵 다음·조합 앞에 '매칭맵' Link(/headfi/match-map) 추가. 아이콘은 lucide의 Grid3x3(없으면 비슷한 격자 아이콘), 스타일·모바일 아이콘 전용 규칙은 다른 버튼과 같게.\n5. 이 변경으로 미사용이 된 import·함수만 정리한다.",
+  "scope": {
+    "in": [
+      "src/app/headfi/match-map/ (새 폴더: page.tsx, _components/HeadfiMatchMapContent.tsx, _components/MatchMapTab.tsx는 git mv)",
+      "src/app/headfi/map/_components/HeadfiMapContent.tsx",
+      "src/app/headfi/map/_components/MatchMapTab.tsx (이동)",
+      "src/app/headfi/_components/HeadfiPageHeader.tsx",
+      "TASK.json의 status·result"
+    ],
+    "out": [
+      "MatchMapTab 내부 UI·채점 로직 변경 금지(import 경로만)",
+      "포지션맵(PositionMapTab 등) 동작 변경 금지",
+      "DB·SQL 변경 금지",
+      "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지(git mv는 허용)"
+    ]
+  },
+  "done": [
+    "상단 메뉴가 소비 통계 · 포지션 맵 · 매칭맵 · 조합 · 앨범 매칭 · + 순서이고 /headfi/match-map에서 매칭맵이 활성이다",
+    "/headfi/match-map이 기존 매칭맵과 같은 내용·동작을 보여준다(조합 변경 이벤트 재조회 포함)",
+    "포지션맵 화면에 토글이 없고, /headfi/map?tab=match는 /headfi/match-map으로 넘어간다",
+    "npx tsc --noEmit, npm run lint 통과. 라우트 추가라 npm run build:check도 실행",
+    "result에 변경 요약, 바뀐·이동한 파일, 정리한 코드, 검증 결과, git diff --stat 요약을 적는다"
+  ],
+  "status": "done",
+  "result": "변경 요약: 매칭맵을 /headfi/match-map 독립 화면으로 분리. 포지션맵 토글 제거, 상단 메뉴에 매칭맵(Grid3x3) 추가, ?tab=match는 /headfi/match-map으로 리다이렉트.\n\n바뀐·이동한 파일:\n- 추가: src/app/headfi/match-map/page.tsx, src/app/headfi/match-map/_components/HeadfiMatchMapContent.tsx\n- git mv: map/_components/MatchMapTab.tsx → match-map/_components/MatchMapTab.tsx (내용·UI 로직 변경 없음)\n- 수정: HeadfiPageHeader.tsx (HeadfiNavId 'match-map', 포지션 맵 다음·조합 앞 Link)\n- 수정: HeadfiMapContent.tsx (포지션맵만 유지, ?tab=match 리다이렉트)\n\n정리한 코드: HeadfiMapContent에서 MapTab·parseMapTab·setActiveTab, MatchMapTab import, combos·matchCache 조회, HEADFI_COMBOS_CHANGED_EVENT 구독, filterToggleStyle/토글 UI 제거. 매칭맵 조회·이벤트 재조회는 HeadfiMatchMapContent로 이전.\n\n검증: npx tsc --noEmit 통과, npm run lint 통과, npm run build:check 통과(/headfi/match-map 라우트 생성 확인).\n\ngit diff --stat 요약(이번 작업 범위):\n HeadfiPageHeader.tsx | +Grid3x3·match-map 메뉴\n HeadfiMapContent.tsx | 토글·매칭 조회 제거, 리다이렉트 추가 (~158줄 축소)\n MatchMapTab.tsx | git mv (내용 동일)\n match-map/page.tsx, HeadfiMatchMapContent.tsx | 신규\n\n리스크/제안: 없음. MatchMapTab 내부 UI 개편은 다음 작업으로 남겨둠.\n"
+}

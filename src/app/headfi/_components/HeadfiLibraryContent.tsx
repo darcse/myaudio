@@ -719,7 +719,6 @@ export function HeadfiLibraryContent() {
       <HeadfiPageHeader
         isAuthenticated={isAuthenticated}
         showRegister
-        onStatsClick={() => setSpendingModalOpen(true)}
         onRegisterClick={handleManualRegister}
       />
 
@@ -813,6 +812,7 @@ export function HeadfiLibraryContent() {
           isLibraryEmpty={library.length === 0}
           onAccessoryRegisterClick={handleAccessoryRegisterOpen}
           onSaleManageClick={handleSaleManageOpen}
+          onSpendingStatsClick={() => setSpendingModalOpen(true)}
           onItemClick={(item) => {
             setViewingItem(item);
           }}

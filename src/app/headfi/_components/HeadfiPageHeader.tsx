@@ -3,16 +3,15 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
-import { BarChart2, ChevronLeft, Grid3x3, Headphones, Layers, Map, Music } from 'lucide-react';
+import { ChevronLeft, Grid3x3, Headphones, Layers, Map, Music } from 'lucide-react';
 
-export type HeadfiNavId = 'stats' | 'position' | 'match-map' | 'combos' | 'album-match';
+export type HeadfiNavId = 'position' | 'match-map' | 'combos' | 'album-match';
 
 type HeadfiPageHeaderProps = {
   activeNav?: HeadfiNavId | null;
   isAuthenticated: boolean | null;
   showRegister?: boolean;
   showDivider?: boolean;
-  onStatsClick?: () => void;
   onRegisterClick?: () => void;
 };
 
@@ -27,11 +26,8 @@ export function HeadfiPageHeader({
   isAuthenticated,
   showRegister = false,
   showDivider = false,
-  onStatsClick,
   onRegisterClick,
 }: HeadfiPageHeaderProps) {
-  const statsHref = '/headfi?panel=stats';
-
   return (
     <div
       className={`mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between${showDivider ? ' border-b pb-6' : ''}`}
@@ -42,26 +38,6 @@ export function HeadfiPageHeader({
         Head-fi
       </h1>
       <div className="flex flex-wrap items-center gap-2">
-        {isAuthenticated ? (
-          <>
-            {onStatsClick ? (
-              <button
-                type="button"
-                className={navButtonClass(activeNav === 'stats')}
-                onClick={onStatsClick}
-                aria-label="소비 통계"
-              >
-                <BarChart2 className="size-4 shrink-0 opacity-80" strokeWidth={1.5} />
-                <span className="hidden sm:inline">소비 통계</span>
-              </button>
-            ) : (
-              <Link href={statsHref} className={navButtonClass(activeNav === 'stats')} aria-label="소비 통계">
-                <BarChart2 className="size-4 shrink-0 opacity-80" strokeWidth={1.5} />
-                <span className="hidden sm:inline">소비 통계</span>
-              </Link>
-            )}
-          </>
-        ) : null}
         <Link href="/headfi/map" className={navButtonClass(activeNav === 'position')}>
           <Map className="size-4 shrink-0 opacity-80" strokeWidth={1.5} />
           <span className="hidden sm:inline">포지션 맵</span>
