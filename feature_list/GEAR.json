@@ -924,5 +924,18 @@
         "방출 조합은 새 채점이 막히고 기존 점수는 보이는지, 마스터 M 배지가 표시되는지 확인"
       ],
       "passes": true
+    },
+    {
+      "id": "GEAR-057",
+      "category": "gear",
+      "title": "DAC·AMP·DAP 출력 수치 계산기",
+      "description": "DAC·AMP·DAC/AMP·DAP 등록·수정 폼에서 P32(mW), Phigh(mW), Rhigh(Ω)를 입력하면 JW 스프레드시트와 같은 수식으로 Rk·Vrms@32Ω·Vrms@300Ω·구동방식/등급을 계산해 기존 칸에 채운다. (mW는 W로 환산) Imax=√(P32/32), Vmax=√(Phigh×Rhigh), Rk=Vmax/Imax, Vrms@32=√(P32×32), Vrms@300=min(Vmax, Imax×300). 구동방식: Rk≥120 전압형, Rk≤40 전류형, 그 외 혼합형. 등급: Vrms@32≥10 그리고 Vrms@300≥12 광대역 전력형, Vrms@32≤3.5 그리고 Vrms@300≤6 저전력 효율형, 그 외 표준 범용형. 원문(P32·Phigh·Rhigh)은 저장하지 않고 스키마 변경 없음. 채운 값은 손으로 고칠 수 있다.",
+      "steps": [
+        "DAC·AMP·DAC/AMP·DAP 폼의 Rk 위에 P32·Phigh·Rhigh 입력 줄이 보이는지 확인",
+        "SHANLING EH2 값(4351·710·300) 입력 시 Rk 39.58, Vrms@32 11.80, Vrms@300 14.59, 전류형 / 광대역 전력형이 채워지는지 확인",
+        "세 값 중 하나라도 비면 채우지 않고, 채운 뒤 손으로 고친 값이 저장되는지 확인",
+        "기존 기기 수정 화면에서 저장된 Rk·Vrms·구동방식/등급이 그대로 보이는지 확인"
+      ],
+      "passes": false
     }
 ]

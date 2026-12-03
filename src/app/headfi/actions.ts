@@ -155,6 +155,7 @@ function mapHeadfiData(data: HeadfiFormData) {
       ...base,
       ...emptyWiredFields(),
       chipset: data.chipset?.trim() ?? '',
+      amp_type: data.amp_type?.trim() ?? '',
       output_impedance: optionalFiniteNumber(data.output_impedance),
       vrms_bal: optionalFiniteNumber(data.vrms_bal),
       vrms_single: optionalFiniteNumber(data.vrms_single),

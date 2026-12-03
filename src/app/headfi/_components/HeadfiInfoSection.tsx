@@ -347,6 +347,9 @@ export function HeadfiInfoSection({
             ) : null}
             {isDap ? (
               <>
+                <p className="col-span-2">
+                  <strong>{HEADFI_DAC_AMP_LABELS.driveGrade}:</strong> {formatAmpTypeDisplay(viewingItem.amp_type)}
+                </p>
                 <div className="col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-6">
                   <p>
                     <strong>{HEADFI_DAC_AMP_LABELS.chipset}:</strong> {viewingItem.chipset?.trim() || '-'}

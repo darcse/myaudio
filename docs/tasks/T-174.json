@@ -1,0 +1,35 @@
+{
+  "id": "T-174",
+  "feature_id": "GEAR-056",
+  "reason": "spec-change",
+  "origin": "JW 결정 — 매트릭스 표를 없애고 리시버|조합 탭 카드 + 오른쪽 평균 순위 패널(샘플 A안)로 교체. '평가 완료 모델만' 토글 제거 등 플래너 제안 수용",
+  "review": "codex",
+  "goal": "매칭 맵의 매트릭스 표를 없애고, 리시버|조합 2개 탭의 카드 그리드와 오른쪽 평균 순위 패널로 바꾼다. 카드·순위 항목을 누르면 기존 점수 모달(MatchMapScoreListModal)이 열린다.",
+  "context": "이전 TASK(T-173)의 scope·done은 잊고 이 TASK.json만 기준으로 한다. 스펙: feature_list/GEAR.json GEAR-056(steps 3·4·7·8). 참고 샘플(A안): /Users/yooyoo/Library/Application Support/orca/chat-scratch/fe77307061449eed4c6818d8d6fcdd2d/matchmap-cards-panel-a41.html — 배치만 참고하고 색·폰트는 마이오디오 CSS 변수와 기존 클래스를 쓴다.\n\n[배치] 요약 카드 3개 → 툴바 → 본문. 본문은 lg 이상에서 2열(왼쪽 탭+카드 그리드 / 오른쪽 순위 패널 폭 약 18~20rem, sticky top), lg 미만은 1열로 패널이 카드 아래.\n\n[탭] 리시버 | 조합 세그먼트 탭(각 개수 표시). 기본은 리시버. 탭 상태는 MatchMapTab에 둔다.\n\n[리시버 카드] 대상: 지금 표 행과 같은 집합(보유중 유선 헤드폰·이어폰). 이름순(compareHpModelNames). 내용: 썸네일(headfi.image_url, 없으면 var(--badge-bg) 칸과 lucide Headphones 아이콘), 브랜드(작게), 모델명, '카테고리 · 평균 X'(미평가면 '미평가'), '최고 <조합 이름 줄임>' + 점수 칩(5단계 색·M 배지, matchMapScoreUi 재사용), 평가 막대와 'n/N'(N=채점 가능 조합 수). 이 리시버의 hp 일괄 채점이 돌고 있으면 썸네일 위에 '채점 중 current/total'.\n[조합 카드] 대상: 지금 표 열과 같은 집합(combos prop, 방출 포함). 순서는 지금 combos 순서. 내용: 구성 기기 썸네일(source·select1·select2 중 있는 것, 작게 나란히), 조합 이름(formatListenHistoryComboBaseLabel), 연결 그룹 칩(getComboConnectionGroup), 방출이면 흐리게 + '방출' 칩, '최고 <리시버 모델>' + 점수 칩, '평균 X'(미평가면 '미평가'), 평가 막대 'n/N'(N=리시버 대상 수). combo 일괄 채점 중이면 '채점 중 current/total'.\n- 카드 클릭 → 리시버 모달 / 조합 모달. 카드는 button 요소.\n- 평균·최고·평가 수는 기존 요약·모달과 같은 기준(displayTotal, 리시버 쪽은 채점 가능 조합만, 조합 쪽은 그 조합의 리시버 대상 전체). 계산은 useMemo로 한 번에, cacheByKey 사용.\n\n[순위 패널 — A안] 현재 탭 기준 평균 순위표. 제목 '리시버 평균 순위' / '조합 평균 순위', 부제 '평가된 N개 · 누르면 채점'. 평가 1개 이상인 항목만 평균 내림차순(동점은 평가 수 많은 순). 각 항목: 순위 번호, 이름(한 줄 말줄임), 평균 점수 칩(소수 1자리, 평균값의 5단계 색), 가는 막대(230~300 구간 비율), 부제(리시버: 'n개 조합 · 최고 X', 조합: '연결 그룹 · n개 리시버 · 최고 X'). 항목 클릭 → 해당 모달. 평가된 항목이 없으면 안내 문구. 항목이 많으면 패널 안에서 스크롤(max-h).\n\n[툴바 정리] '평가 완료 모델만' 토글과 관련 상태·계산을 지운다. 검색은 현재 탭의 카드와 패널을 함께 거른다(리시버: brand/model, 조합: 조합 라벨+연결 원문). 카테고리 칩은 리시버 탭에서만, 연결 칩은 조합 탭에서만 보이고 적용한다(숨긴 쪽 필터 값은 유지해도 된다). 검색 placeholder는 탭에 맞게. 등급 범례 유지. 필터로 결과가 없으면 카드 영역에 빈 상태 문구.\n\n[제거] 매트릭스 표 전체, 셀 클릭 상세 모달(selected·reanalyzeConfirm 등), 표 전용 상수·스타일 함수, 열 머리·행 머리 코드, 표용 정렬·검색 분기 등 이번 변경으로 안 쓰게 된 코드를 모두 정리한다. 요약 카드, 점수 모달, useMatchBatch, analyzeCell, 빈 상태(조합 없음·리시버 없음) 화면은 유지.\n\n[구조] 카드는 MatchMapReceiverCard·MatchMapComboCard(또는 MatchMapCards.tsx 하나), 패널은 MatchMapRankingPanel.tsx로 새 파일. 이미지는 기존 패턴대로 <img> 사용(no-img-element 경고는 허용).",
+  "scope": {
+    "in": [
+      "src/app/headfi/match-map/_components/ 안의 기존 파일 수정과 새 파일 추가",
+      "TASK.json의 status·result"
+    ],
+    "out": [
+      "점수 모달(MatchMapScoreListModal·MatchMapScoreDetail) 레이아웃 변경 금지(props 연결만)",
+      "useMatchBatch·analyzeCell 로직 변경 금지",
+      "점수 계산·API·src/lib/headfiMatchScore.ts·src/app/headfi/headfiComboUtils.ts 수정 금지",
+      "1:1 비교(보류)",
+      "match-map 폴더 밖 수정 금지. 필요해 보이면 result에 보고",
+      "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
+    ]
+  },
+  "done": [
+    "매트릭스 표와 셀 상세 모달이 없고 관련 미사용 코드가 남지 않는다",
+    "리시버|조합 탭 카드가 정의대로 나오고, 누르면 해당 점수 모달이 열린다",
+    "오른쪽 순위 패널이 현재 탭 기준 평균 순위를 보여 주고 항목 클릭 시 모달이 열린다. lg 미만에서는 카드 아래로 내려간다",
+    "일괄 채점 중인 카드에 진행 표시가 보인다",
+    "'평가 완료 모델만' 토글이 없고, 검색·카테고리·연결 필터가 탭별로 카드와 패널에 적용된다",
+    "npx tsc --noEmit, npm run lint 통과(no-img-element 경고 허용)",
+    "result에 변경 요약, 바뀐·새·삭제 파일, 건너뛴 항목과 이유, 검증 결과, git diff --stat 요약을 적는다"
+  ],
+  "status": "done",
+  "result": "변경 요약: 매트릭스 표·셀 상세 모달을 제거하고 리시버|조합 탭 카드 그리드와 오른쪽 평균 순위 패널(A안)로 교체했다. 카드·순위 클릭 시 기존 MatchMapScoreListModal을 연다. '평가 완료 모델만' 토글을 삭제하고 검색·카테고리·연결 필터를 탭별로 적용한다. 일괄 채점 중 카드에 진행 표시를 붙였다.\n\n바뀐 파일: MatchMapTab.tsx, MatchMapToolbar.tsx, TASK.json\n새 파일: MatchMapReceiverCard.tsx, MatchMapComboCard.tsx, MatchMapRankingPanel.tsx\n삭제: 표·셀 상세 모달·평가완료 토글 관련 코드(별도 파일 삭제 없음)\n건너뛴 항목: 점수 모달 레이아웃 변경, useMatchBatch·analyzeCell 로직 변경, 1:1 비교(보류)\n\n검증: npx tsc --noEmit 통과, npm run lint 통과(경고 3: no-img-element 허용)\ngit diff --stat: MatchMapTab 대폭 교체, Toolbar 정리, 카드·패널 신규 3파일\n\n검수 수정:\n1. 리시버·조합 통계와 요약 카드를 한 번의 useMemo 순회로 합침(리시버=채점 가능 조합, 조합=리시버 전체 기준 유지)\n2. matchMapScoreUi deviceName 삭제, MatchMapRankingItem.maxScore 미사용 필드 제거\n3. 표 제거 후 남은 미사용 import·export 재확인·정리\n\n검수: 지적 4 / 반영 3 / 반박 1\n- 요약·리시버·조합 통계를 한 번 순회로 통합 — MatchMapTab.tsx\n- 미사용 deviceName 삭제 — matchMapScoreUi.tsx\n- 순위 패널 미사용 maxScore 필드 삭제 — MatchMapRankingPanel.tsx, MatchMapTab.tsx\n\nJW 피드백 수정:\n1. 탭을 헤드폰|이어폰|조합(각 개수, 기본 헤드폰)으로 나누고 카테고리 칩·상태를 제거. 순위 패널은 탭별 리시버/조합만, 제목 '헤드폰/이어폰/조합 평균 순위'. 연결 칩은 조합 탭만, 검색은 현재 탭. 요약·점수 모달 계산 유지.\n2. 리시버·조합 카드 텍스트 블록 gap·line-height·썸네일 아래 여백을 넉넉히(글자 크기 유지).\n3. 조합 카드 썸네일을 grid-cols-3 고정, 1~2개도 동일 크기·왼쪽 채움·빈 칸 유지.\n4. 순위 패널 상위 10위만 표시, max-h/overflow 스크롤 제거, 10개 초과 시 '상위 10개 · 전체 N개' 표시.\n검증: npx tsc --noEmit 통과, npm run lint 통과(경고 3: no-img-element 허용).\n\nJW 피드백 2차 수정:\n1. 카드 그리드 gap을 gap-5(1.25rem)로 넓혀 세로·가로 간격을 확보.\n2. 조합 카드 이름을 2줄 고정(소스→ / 기기1 + 기기2, 소스 없으면 1줄만) truncate·동일 높이, formatGearMapLabel 사용.\n3. 카드 가로 막대를 평균 점수 막대(230~300·5단계 색·공유 AverageScoreBar)로 바꾸고 '평균 X · 평가 n/N' 텍스트로 합침.\n4. 등급 범례를 툴바 첫 줄 오른쪽(ml-auto)으로 옮기고 둘째 줄 제거.\n5. 헤드폰|이어폰|조합 탭을 2열 그리드 위로 올려 순위 패널 윗변을 카드 첫 줄과 맞춤.\n검증: npx tsc --noEmit 통과, npm run lint 통과(경고 3: no-img-element 허용).\n\n플래너 직접 수정(JW 피드백): 요약 카드 이름 '베스트 매칭·베스트 구동 조합·베스트 매칭 리시버', 베스트 매칭 카드는 조합 이름 강조·점수 축소, 두 카드 조합 이름에서 연결 정보 제거·truncate, 평균 점수 글자색을 등급 색(scoreTextColor) — MatchMapSummaryCards.tsx, MatchMapTab.tsx, matchMapScoreUi.tsx"
+}

@@ -71,3 +71,47 @@ export function formatDacAmpSpecsForPrompt(item: {
     vrms300: formatVrms(item.vrms_single) || '-',
   };
 }
+
+export type OutputCalcResult = {
+  rk: string;
+  vrms32: string;
+  vrms300: string;
+  ampType: string;
+};
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function formatFixed2(n: number): string {
+  return round2(n).toFixed(2);
+}
+
+export function calculateOutputSpecs(
+  p32Mw: number,
+  phighMw: number,
+  rhighOhm: number,
+): OutputCalcResult | null {
+  if (!(p32Mw > 0 && phighMw > 0 && rhighOhm > 0)) return null;
+
+  const imax = Math.sqrt(p32Mw / 1000 / 32);
+  const vmax = Math.sqrt((phighMw / 1000) * rhighOhm);
+  const rk = round2(vmax / imax);
+  const vrms32 = round2(Math.sqrt((p32Mw / 1000) * 32));
+  const vrms300 = round2(Math.min(vmax, imax * 300));
+
+  const drive = rk >= 120 ? '전압형' : rk <= 40 ? '전류형' : '혼합형';
+  const grade =
+    vrms32 >= 10 && vrms300 >= 12
+      ? '광대역 전력형'
+      : vrms32 <= 3.5 && vrms300 <= 6
+        ? '저전력 효율형'
+        : '표준 범용형';
+
+  return {
+    rk: formatFixed2(rk),
+    vrms32: formatFixed2(vrms32),
+    vrms300: formatFixed2(vrms300),
+    ampType: `${drive} / ${grade}`,
+  };
+}
