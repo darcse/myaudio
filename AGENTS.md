@@ -19,8 +19,8 @@ alwaysApply: true
 3. `HARNESS.md` — 하네스 운용 규칙
 4. `CONVENTIONS.md` — 프로젝트 스택 및 도메인 규칙. `하네스 예외` 절이 있으면 AGENTS.md·HARNESS.md와 충돌할 때 그 절이 우선한다
 5. `stacks/*.md` — CONVENTIONS.md의 `적용 스택 규칙`에 나열된 파일만
-6. `TASK.json`과 `docs/tasks/`의 최근 파일 — 현재·이전 작업 내용. `status`가 `in_progress`면 이어받고, `todo`면 착수한다. `done`·`blocked`면 HANDOFF.md의 "다음 첫 액션"을 따르되, 없으면 아래 7의 `priority` 최상위 항목을 JW에게 제안하고 확인받는다
-7. `feature_list/` — 현재 passes: false 항목 파악(`priority`가 있으면 P1→P3 순)
+6. `TASK.json`과 `docs/tasks/`의 최근 파일 — 현재·이전 작업 내용. `status`가 `in_progress`면 이어받고, `todo`면 착수한다. `done`·`blocked`면 HANDOFF.md의 "다음 첫 액션"을 따르고, 없으면 JW에게 다음 작업을 묻는다
+7. `feature_list/` — 현재 passes: false 항목 파악
 8. JW가 띄운 개발 서버 접속 주소 확인 — 모르면 물어본다. 직접 실행·종료하지 않는다
 
 ---
@@ -129,7 +129,7 @@ YYMMDD_HHMM (type): 설명
 
 | 파일 | 맡는 것 | 쓰지 않는 것 |
 |------|---------|--------------|
-| `TASK.json` | 현재 작업 1건의 지시·`status`(`todo`/`in_progress`/`done`/`blocked`)·`assignee`·`result`. 기능 백로그·우선순위는 `feature_list/`(`priority`) | 서술형 맥락·의사결정 |
+| `TASK.json` | 현재 작업 1건의 지시·`status`(`todo`/`in_progress`/`done`/`blocked`)·`result`. 기능 백로그는 `feature_list/` | 서술형 맥락·의사결정 |
 | `HANDOFF.md` | 현재 작업 스냅샷, 핵심 의사결정, 주의사항, 다음 첫 액션 | 상태값·명세·git log로 알 수 있는 이력 |
 
 - 같은 내용을 두 곳에 쓰지 않는다. HANDOFF.md는 TASK id·feature id·파일 경로로 가리키기만 한다.
