@@ -973,5 +973,17 @@
         "점수 셀 색이 새 구간에서 고르게 나뉘어 보이는지 확인"
       ],
       "passes": true
+    },
+    {
+      "id": "GEAR-061",
+      "category": "gear",
+      "title": "헤르메스 옵시디안 기기 노트 Supabase 적재",
+      "description": "헤르메스가 옵시디안 10_HeadFi에 쓰는 기기·리시버 노트 마크다운 원문을 headfi_notes(headfi_id PK, content, note_path, note_updated, synced_at)에 적재한다. 쓰기는 studio_access 토큰을 검사하는 security definer RPC upsert_headfi_note만 허용하고, 적재 현황은 list_headfi_notes로 본다. headfi 컬럼 대신 별도 테이블을 쓰는 이유는 headfi select('*') 목록 조회가 노트 원문을 함께 싣지 않게 하기 위해서다. 노트 활용(외부 리뷰·AI 분석·성향 초안)은 노트 작성 완료 후 별도 작업으로 정한다. SQL: docs/sql/261204_studio-headfi-notes.sql",
+      "steps": [
+        "헤르메스가 iFi ZEN DAC 3(id 74) 노트를 upsert_headfi_note로 넣으면 기기·모델명과 content_length가 반환되는지 확인",
+        "같은 노트를 수정해 다시 넣으면 행이 하나로 유지되고 synced_at이 갱신되는지 list_headfi_notes로 확인",
+        "잘못된 토큰으로 호출하면 forbidden으로 거절되는지 확인"
+      ],
+      "passes": false
     }
 ]
