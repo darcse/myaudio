@@ -117,7 +117,7 @@ export function HeadfiFrSection({
         />
       </div>
       {frInterpretLoading ? (
-        <div className="flex items-center gap-2 py-2 text-sm opacity-80">
+        <div className="flex items-center gap-2 py-2 text-base opacity-80">
           <div
             className="w-4 h-4 border-2 rounded-full animate-spin shrink-0"
             style={{
@@ -132,7 +132,7 @@ export function HeadfiFrSection({
       {frInterpretParsed ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-semibold opacity-90">AI 해석</p>
+            <p className="text-base font-semibold opacity-90">AI 해석</p>
             {showFrInterpretAction ? (
               <button
                 type="button"
@@ -148,7 +148,7 @@ export function HeadfiFrSection({
             ) : null}
           </div>
           <div
-            className={`text-sm space-y-3 p-4 rounded-xl leading-relaxed transition-opacity ${frInterpretLoading ? 'opacity-50' : ''}`}
+            className={`text-base space-y-3 p-4 rounded-xl leading-relaxed transition-opacity ${frInterpretLoading ? 'opacity-50' : ''}`}
             style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)' }}
           >
             <p>
@@ -174,14 +174,14 @@ export function HeadfiFrSection({
           type="button"
           onClick={() => void handleFrInterpret()}
           disabled={frInterpretLoading}
-          className="btn-apple btn-apple-secondary w-full py-2.5 text-sm disabled:opacity-40 disabled:pointer-events-none"
+          className="btn-apple btn-apple-secondary w-full py-2.5 text-base disabled:opacity-40 disabled:pointer-events-none"
         >
           AI 해석
         </button>
       ) : null}
     </div>
   ) : (
-    <p className="text-sm opacity-70 py-1">
+    <p className="text-base opacity-70 py-1">
       등록된 FR 그래프가 없습니다. 수정 화면에서 이미지를 업로드하거나 외부 이미지 URL을 입력해 저장해 주세요.
     </p>
   );
@@ -190,7 +190,7 @@ export function HeadfiFrSection({
     return (
       <div className="space-y-4">
         {hideTitle ? null : (
-          <strong className="text-sm flex items-center gap-1.5 font-semibold">
+          <strong className="text-base flex items-center gap-1.5 font-semibold">
             <LineChart className="size-4 opacity-80 shrink-0" aria-hidden />
             FR 그래프
           </strong>
@@ -210,17 +210,17 @@ export function HeadfiFrSection({
             className="w-full flex items-center justify-between gap-2 text-left mb-3 rounded-lg -mx-1 px-1 py-1 hover:opacity-90 transition-opacity"
             aria-expanded={frOpen}
           >
-            <strong className="text-sm flex items-center gap-1.5 font-semibold">
+            <strong className="text-base flex items-center gap-1.5 font-semibold">
               <LineChart className="size-4 opacity-80 shrink-0" aria-hidden />
               FR 그래프
             </strong>
-            <span className="text-sm opacity-60 tabular-nums shrink-0">{frOpen ? '▴' : '▾'}</span>
+            <span className="text-base opacity-60 tabular-nums shrink-0">{frOpen ? '▴' : '▾'}</span>
           </button>
           {frOpen ? frContent : null}
         </>
       ) : (
         <>
-          <strong className="text-sm flex items-center gap-1.5 mb-3 font-semibold">
+          <strong className="text-base flex items-center gap-1.5 mb-3 font-semibold">
             <LineChart className="size-4 opacity-80 shrink-0" aria-hidden />
             FR 그래프
           </strong>

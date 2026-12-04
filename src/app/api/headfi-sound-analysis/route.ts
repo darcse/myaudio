@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { analyzeHeadfiSound } from '@/lib/anthropicHeadfi';
 import { formatFrInterpretationForPrompt } from '@/lib/headfiAlbumMatch';
+import { extractUnconfirmedItems, fetchHeadfiNote } from '@/lib/headfiNotes';
 import { parseHeadfiReviewSources } from '@/lib/headfiReviewSources';
 import { headfiHasSoundScores, pickHeadfiSoundScores } from '@/lib/headfiSoundScores';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
@@ -39,6 +40,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '헤드폰·이어폰만 분석할 수 있습니다.' }, { status: 400 });
     }
 
+    const note = await fetchHeadfiNote(supabase, headfiId);
+    const unconfirmedItems = note ? extractUnconfirmedItems(note.content) : null;
+
     const scores = {
       ...pickHeadfiSoundScores(row),
       type1: row.type1,
@@ -52,6 +56,7 @@ export async function POST(req: NextRequest) {
       fr_interpretation_block: formatFrInterpretationForPrompt(row.fr_interpretation),
       review_summary: typeof row.ai_review_summary === 'string' ? row.ai_review_summary : null,
       review_sources: parseHeadfiReviewSources(row.ai_review_sources),
+      unconfirmed_items: unconfirmedItems,
     };
 
     if (!headfiHasSoundScores(scores)) {

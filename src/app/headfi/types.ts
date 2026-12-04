@@ -69,6 +69,7 @@ export interface Headfi {
   ai_review_summary?: string | null;
   ai_review_sources?: { title: string; url: string }[] | null;
   ai_review_fetched_at?: string | null;
+  ai_review_origin?: 'note' | 'search' | null;
   ai_recommended_album_ids?: number[] | null;
   ai_recommended_album_reason?: string | null;
   ai_recommended_genres?: string[] | null;

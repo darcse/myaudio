@@ -23,6 +23,7 @@ type HeadfiSoundScoresInput = HeadfiSoundScores & {
   fr_interpretation_block?: string | null;
   review_summary?: string | null;
   review_sources?: { title: string; url: string }[];
+  unconfirmed_items?: string | null;
 };
 
 function requireAnthropicApiKey(): string {
@@ -210,12 +211,19 @@ export async function analyzeHeadfiSound(
   const reviewBlock = hasReview
     ? `\n[외부 리뷰 요약]\n${reviewSummary}\n${sourceLines ? `\n[출처]\n${sourceLines}\n` : ''}`
     : '';
+  const unconfirmedItems = headfi.unconfirmed_items?.trim() ?? '';
+  const unconfirmedBlock = unconfirmedItems
+    ? `\n[확인되지 않은 항목 — 추정·단정 금지]\n${unconfirmedItems}\n`
+    : '';
   const reviewRule = hasReview
     ? '- 외부 리뷰와 JW 청음 평가가 다르면 차이로 명시한다. 확정 사실과 리뷰가 충돌하면 확정 사실을 우선한다.'
     : '- 외부 리뷰 없음. 점수로만 서술한다. 알려진 리뷰·측정과 대조하지 마라.';
   const frRule = frBlock
     ? '- FR 그래프 분석을 대역 서술의 근거로 쓴다. 확정 사실과 충돌하면 확정 사실을 우선한다.'
     : '- FR 없음. FR 특성(저/중/고역 곡선)을 추정하지 마라.';
+  const unconfirmedRule = unconfirmedBlock
+    ? '- [확인되지 않은 항목] 목록의 항목은 언급하지 않거나 "확인되지 않음"으로만 쓴다.'
+    : '';
   const compareLine = hasReview
     ? '- JW 청음 평가와 외부 리뷰가 일치하는지, 다르다면 무엇이 다른지'
     : '- 외부 리뷰 없이 청음 평가 점수 패턴만으로 서술';
@@ -234,9 +242,10 @@ ${confirmedFacts}
 - '-'는 미입력이므로 그 축을 추정하지 마라. 성향 0은 중립 입력이다.
 ${reviewRule}
 ${frRule}
+${unconfirmedRule}
 
 ${buildHeadfiSoundScoresPromptBlock(headfi) ?? '[청음 평가] 없음'}
-${frBlock}${reviewBlock}
+${frBlock}${reviewBlock}${unconfirmedBlock}
 위 확정 사실과 점수 패턴을 바탕으로 다음을 포함한 분석을 작성해줘:
 - 전반적인 음색 성향 (예: 따뜻하고 부드러운, 분석적이고 정교한 등)
 - 저역/중역/고역 밸런스 특징과 그 근거

@@ -12,7 +12,7 @@ import {
   type AlbumMoodGroupRow,
   type AlbumMoodUuidOptions,
 } from '@/lib/albumMoodRefs';
-import { resolveGeminiModel } from '@/lib/aiModels';
+import { resolveGeminiModel, resolveGeminiReviewFromNoteModel } from '@/lib/aiModels';
 import { formatTraitAxisForPrompt } from '@/lib/headfiSoundScores';
 import { stripHeadphoneIdSuffixes } from '@/lib/utils';
 
@@ -374,6 +374,47 @@ recommended_genres는 1개 이상, 최대 4개 배열. 항목은 모두 한국�
       : [];
     const trimmed = arr.map((s) => s.trim()).slice(0, 4);
     return trimmed.length > 0 ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function summarizeHeadfiReviewFromNote(
+  noteExcerpt: string,
+): Promise<{ summary: string } | null> {
+  const excerpt = noteExcerpt.trim();
+  if (!excerpt) return null;
+
+  const prompt = `아래는 옵시디안 기기 노트의 일부 절이다. 이 내용만으로 외부 리뷰 요약을 한국어로 작성해.
+
+[노트 발췌]
+${excerpt}
+
+규칙:
+- 노트에 없는 내용·추측·일반론·다른 모델 지식을 추가하지 마라.
+- 호평과 비판·주의점의 비중을 노트에 적힌 그대로 유지한다.
+- 인용 번호 [n]과 URL은 모두 제거한다.
+- 서술 순서: 음색(저/중/고) → 측정에서 반복되는 특성 → 호평/혹평 합의.
+- 한국어 1500자 이내.
+
+JSON만 응답:
+{"summary":"한국어 요약"}`;
+
+  try {
+    const { text } = await generateGeminiText({
+      fnName: 'summarizeHeadfiReviewFromNote',
+      prompt,
+      model: resolveGeminiReviewFromNoteModel(),
+      temperature: 0,
+      thinkingLevel: 'low',
+      maxOutputTokens: 4096,
+    });
+    const jsonRaw = extractJsonObjectFromText(text);
+    if (!jsonRaw) return null;
+    const parsed = JSON.parse(jsonRaw) as { summary?: unknown };
+    const summary = typeof parsed.summary === 'string' ? parsed.summary.trim() : '';
+    if (!summary) return null;
+    return { summary };
   } catch {
     return null;
   }

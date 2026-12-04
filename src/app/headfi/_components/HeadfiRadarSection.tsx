@@ -3,6 +3,7 @@
 import { Activity, Music2, RefreshCw, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { hasCachedHeadfiReview, parseHeadfiReviewSources } from '@/lib/headfiReviewSources';
+import { createClient } from '@/lib/supabase/client';
 import { HeadfiFrSection } from './HeadfiFrSection';
 import { splitProseParagraphs } from '@/lib/utils';
 import {
@@ -28,6 +29,12 @@ import {
   traitTagSummary,
 } from '../listeningEvaluation';
 import type { Headfi } from '../types';
+
+type ReviewOrigin = 'note' | 'search';
+
+function parseReviewOrigin(value: unknown): ReviewOrigin | null {
+  return value === 'note' || value === 'search' ? value : null;
+}
 
 type HeadfiRadarSectionProps = {
   viewingItem: Headfi;
@@ -77,9 +84,9 @@ function PerformanceRadarTooltip({ active, label, payload }: PerformanceRadarToo
         color: 'var(--foreground)',
       }}
     >
-      <p className="text-[11px] font-medium leading-tight opacity-80">{String(label ?? '')}</p>
+      <p className="text-xs font-medium leading-tight opacity-80">{String(label ?? '')}</p>
       <p className="mt-1.5 flex items-baseline gap-1.5">
-        <span className="text-[10px] opacity-55">점수</span>
+        <span className="text-[11px] opacity-55">점수</span>
         <span
           className="text-base font-bold tabular-nums leading-none"
           style={{ color: 'var(--radar-tooltip-score)' }}
@@ -88,7 +95,7 @@ function PerformanceRadarTooltip({ active, label, payload }: PerformanceRadarToo
         </span>
       </p>
       <p
-        className="mt-1 text-[10px] tabular-nums leading-tight"
+        className="mt-1 text-[11px] tabular-nums leading-tight"
         style={{
           color: delta > 0 ? 'var(--radar-score)' : 'var(--muted)',
         }}
@@ -127,24 +134,56 @@ export function HeadfiRadarSection({
   const [localReviewFetchedAt, setLocalReviewFetchedAt] = useState<string | null>(
     viewingItem.ai_review_fetched_at ?? null,
   );
+  const [localReviewOrigin, setLocalReviewOrigin] = useState<ReviewOrigin | null>(
+    parseReviewOrigin(viewingItem.ai_review_origin),
+  );
+  const [noteSyncedAt, setNoteSyncedAt] = useState<string | null>(null);
   const [listenPane, setListenPane] = useState<ListenPane>('scores');
   const [analysisStaleFromReview, setAnalysisStaleFromReview] = useState(false);
 
   useEffect(() => {
     setListenPane('scores');
     setAnalysisStaleFromReview(false);
+    setNoteSyncedAt(null);
   }, [viewingItem.id]);
 
   useEffect(() => {
     setLocalSoundAnalysis(viewingItem.ai_sound_analysis?.trim() || null);
     setLocalReviewSummary(viewingItem.ai_review_summary?.trim() || null);
     setLocalReviewFetchedAt(viewingItem.ai_review_fetched_at ?? null);
+    setLocalReviewOrigin(parseReviewOrigin(viewingItem.ai_review_origin));
   }, [
     viewingItem.id,
     viewingItem.ai_sound_analysis,
     viewingItem.ai_review_summary,
     viewingItem.ai_review_fetched_at,
+    viewingItem.ai_review_origin,
   ]);
+
+  useEffect(() => {
+    if (mode === 'genres') return;
+    const isWired =
+      viewingItem.category === '헤드폰' || viewingItem.category === '이어폰';
+    if (!isWired || isAuthenticated !== true) return;
+
+    let cancelled = false;
+    const client = createClient();
+    void client
+      .from('headfi_notes')
+      .select('synced_at')
+      .eq('headfi_id', viewingItem.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled) return;
+        const synced =
+          data && typeof data.synced_at === 'string' ? data.synced_at : null;
+        setNoteSyncedAt(synced);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [viewingItem.id, viewingItem.category, isAuthenticated, mode]);
 
   const isWiredListeningDevice =
     viewingItem.category === '헤드폰' || viewingItem.category === '이어폰';
@@ -195,17 +234,27 @@ export function HeadfiRadarSection({
     summary?: string | null;
     sources?: unknown;
     fetched_at?: string | null;
+    origin?: unknown;
+    note_synced_at?: string | null;
   }) => {
     const summary = typeof payload.summary === 'string' ? payload.summary.trim() : '';
     const sources = parseHeadfiReviewSources(payload.sources);
     const fetchedAt = typeof payload.fetched_at === 'string' ? payload.fetched_at : null;
+    const origin = parseReviewOrigin(payload.origin);
+    if (typeof payload.note_synced_at === 'string' && payload.note_synced_at.trim()) {
+      setNoteSyncedAt(payload.note_synced_at);
+    } else if (payload.note_synced_at === null) {
+      setNoteSyncedAt(null);
+    }
     setLocalReviewSummary(summary || null);
     setLocalReviewFetchedAt(fetchedAt);
+    setLocalReviewOrigin(origin);
     onHeadfiPatch?.({
       id: viewingItem.id,
       ai_review_summary: summary || null,
       ai_review_sources: sources,
       ai_review_fetched_at: fetchedAt,
+      ai_review_origin: origin,
     });
   };
 
@@ -221,6 +270,8 @@ export function HeadfiRadarSection({
       summary?: string | null;
       sources?: unknown;
       fetched_at?: string | null;
+      origin?: unknown;
+      note_synced_at?: string | null;
     };
     if (!res.ok) {
       toast.error(typeof payload.error === 'string' ? payload.error : '외부 리뷰 요약에 실패했습니다.');
@@ -298,6 +349,11 @@ export function HeadfiRadarSection({
     ai_review_summary: localReviewSummary,
     ai_review_fetched_at: localReviewFetchedAt,
   });
+  const noteNeedsReviewRefresh = Boolean(
+    noteSyncedAt &&
+      localReviewFetchedAt &&
+      new Date(noteSyncedAt).getTime() > new Date(localReviewFetchedAt).getTime(),
+  );
   const showScoresPane = mode !== 'radar' || listenPane === 'scores';
   const showFrPane = mode === 'radar' && listenPane === 'fr';
   const showReviewPane = mode === 'radar' && listenPane === 'review';
@@ -324,7 +380,7 @@ export function HeadfiRadarSection({
                       role="tab"
                       aria-selected={selected}
                       onClick={() => setListenPane(pane.id)}
-                      className="shrink-0 flex-1 rounded-full px-2.5 py-1.5 text-center text-[11px] font-semibold leading-none whitespace-nowrap sm:text-xs"
+                      className="shrink-0 flex-1 rounded-full px-2.5 py-1.5 text-center text-xs font-semibold leading-none whitespace-nowrap sm:text-sm"
                       style={{
                         background: selected ? 'var(--card-bg)' : 'transparent',
                         color: 'var(--foreground)',
@@ -338,7 +394,7 @@ export function HeadfiRadarSection({
               </div>
             </div>
           ) : (
-            <strong className="mb-4 flex items-center gap-1.5 text-sm font-semibold">
+            <strong className="mb-4 flex items-center gap-1.5 text-base font-semibold">
               <Activity className="size-4 shrink-0 opacity-80" aria-hidden />
               청음 평가
             </strong>
@@ -350,12 +406,12 @@ export function HeadfiRadarSection({
                   <PolarGrid stroke="var(--border)" />
                   <PolarAngleAxis
                     dataKey="subject"
-                    tick={{ fontSize: 9, fill: 'var(--foreground)', opacity: 0.7 }}
+                    tick={{ fontSize: 10, fill: 'var(--foreground)', opacity: 0.7 }}
                   />
                   <PolarRadiusAxis
                     angle={90}
                     domain={[0, 10]}
-                    tick={{ fontSize: 9, opacity: 0.5 }}
+                    tick={{ fontSize: 10, opacity: 0.5 }}
                     tickCount={6}
                   />
                   <Radar
@@ -382,12 +438,12 @@ export function HeadfiRadarSection({
                   />
                 </RadarChart>
               </ResponsiveContainer>
-              <p className="-mt-1 text-center text-[11px] leading-none opacity-55">
+              <p className="-mt-1 text-center text-xs leading-none opacity-55">
                 ┄ 점선 = 우수 기준(7점)
               </p>
             </div>
           ) : showScoresPane ? (
-            <p className="mb-4 text-xs opacity-60">
+            <p className="mb-4 text-sm opacity-60">
               성능 {filledPerformanceCount}/13 입력 시 레이더가 표시됩니다
             </p>
           ) : null}
@@ -398,7 +454,7 @@ export function HeadfiRadarSection({
                 {groupAverages.map((group) => (
                   <span
                     key={group.title}
-                    className="inline-flex min-w-0 items-center whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] leading-5 sm:min-w-0 sm:flex-1 sm:justify-center"
+                    className="inline-flex min-w-0 items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs leading-5 sm:min-w-0 sm:flex-1 sm:justify-center"
                     style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)' }}
                   >
                     {group.title}{' '}
@@ -412,11 +468,11 @@ export function HeadfiRadarSection({
               </div>
 
               <div className="mt-6">
-                <h3 className="mb-2 text-sm font-semibold opacity-90">성향</h3>
+                <h3 className="mb-2 text-base font-semibold opacity-90">성향</h3>
                 {traitTags.length > 0 ? (
-                  <p className="mb-3 text-xs leading-relaxed opacity-80">{traitTags.join(' · ')}</p>
+                  <p className="mb-3 text-sm leading-relaxed opacity-80">{traitTags.join(' · ')}</p>
                 ) : (
-                  <p className="mb-3 text-xs opacity-60">성향 미입력</p>
+                  <p className="mb-3 text-sm opacity-60">성향 미입력</p>
                 )}
                 <div className="space-y-3">
                   {LISTENING_TRAIT_DISPLAY.map((row) => {
@@ -426,7 +482,7 @@ export function HeadfiRadarSection({
                         key={row.key}
                         className="grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] items-center gap-2"
                       >
-                        <span className="text-right text-xs opacity-70">{row.left}</span>
+                        <span className="text-right text-sm opacity-70">{row.left}</span>
                         <div className="flex flex-col items-center gap-1">
                           <div className="flex w-full items-center justify-between px-1">
                             {LISTENING_TRAIT_STEPS.map((step) => {
@@ -448,9 +504,9 @@ export function HeadfiRadarSection({
                               );
                             })}
                           </div>
-                          {value == null ? <span className="text-[10px] leading-none opacity-50">—</span> : null}
+                          {value == null ? <span className="text-[11px] leading-none opacity-50">—</span> : null}
                         </div>
-                        <span className="text-xs opacity-70">{row.right}</span>
+                        <span className="text-sm opacity-70">{row.right}</span>
                       </div>
                     );
                   })}
@@ -472,7 +528,7 @@ export function HeadfiRadarSection({
           {showAnalysisPane ? (
             <div>
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-1.5 text-sm font-semibold opacity-90">
+                <h3 className="flex items-center gap-1.5 text-base font-semibold opacity-90">
                   <Sparkles className="size-4 shrink-0 opacity-80" aria-hidden />
                   AI 분석
                 </h3>
@@ -481,7 +537,7 @@ export function HeadfiRadarSection({
                     type="button"
                     onClick={() => void handleSoundAnalysisRefresh()}
                     disabled={soundAnalysisLoading || reviewRefreshLoading}
-                    className="rounded-lg px-2 py-1 text-[11px] opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none disabled:opacity-40"
+                    className="rounded-lg px-2 py-1 text-xs opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none disabled:opacity-40"
                     title="AI 분석 다시 생성"
                   >
                     {soundAnalysisLoading ? '분석 중…' : '분석 새로고침'}
@@ -489,7 +545,7 @@ export function HeadfiRadarSection({
                 ) : null}
               </div>
               {!hasListeningInput ? (
-                <p className="text-xs opacity-60">청음 평가 데이터가 없습니다.</p>
+                <p className="text-sm opacity-60">청음 평가 데이터가 없습니다.</p>
               ) : soundAnalysisLoading ? (
                 <div className="flex flex-col items-center justify-center gap-3 py-6">
                   <div
@@ -500,7 +556,7 @@ export function HeadfiRadarSection({
                     }}
                     aria-hidden
                   />
-                  <p className="text-xs opacity-70">
+                  <p className="text-sm opacity-70">
                     {analysisPhase === 'review'
                       ? '외부 리뷰를 검색하는 중…'
                       : 'AI가 음색을 분석하는 중…'}
@@ -508,7 +564,7 @@ export function HeadfiRadarSection({
                 </div>
               ) : soundAnalysis ? (
                 <div
-                  className="text-sm space-y-3 p-4 rounded-xl leading-relaxed"
+                  className="text-base space-y-3 p-4 rounded-xl leading-relaxed"
                   style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)' }}
                 >
                   {splitProseParagraphs(soundAnalysis).map((paragraph, index) => (
@@ -518,7 +574,7 @@ export function HeadfiRadarSection({
                   ))}
                 </div>
               ) : (
-                <p className="text-xs opacity-60">
+                <p className="text-sm opacity-60">
                   AI 분석이 아직 없습니다. 로그인 후 새로고침으로 생성할 수 있습니다.
                 </p>
               )}
@@ -528,41 +584,56 @@ export function HeadfiRadarSection({
           {showReviewPane ? (
             <div>
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold opacity-90">외부 리뷰</h3>
+                <h3 className="text-base font-semibold opacity-90">외부 리뷰</h3>
                 {isAuthenticated === true && onHeadfiPatch ? (
                   <button
                     type="button"
                     onClick={() => void handleReviewRefresh()}
                     disabled={soundAnalysisLoading || reviewRefreshLoading}
-                    className="rounded-lg px-2 py-1 text-[11px] opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none disabled:opacity-40"
+                    className="rounded-lg px-2 py-1 text-xs opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none disabled:opacity-40"
                     title={hasReviewCache ? '외부 리뷰 다시 검색' : '외부 리뷰 수집'}
                   >
                     {reviewRefreshLoading ? '리뷰 검색 중…' : hasReviewCache ? '리뷰 갱신' : '리뷰 수집'}
                   </button>
                 ) : null}
               </div>
+              {localReviewOrigin ? (
+                <p className="mb-2">
+                  <span
+                    className="inline-flex rounded-md px-2 py-0.5 text-xs leading-5"
+                    style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)' }}
+                  >
+                    {localReviewOrigin === 'note' ? '노트 기반' : '웹 검색'}
+                  </span>
+                </p>
+              ) : null}
+              {noteNeedsReviewRefresh ? (
+                <p className="mb-3 text-xs leading-relaxed opacity-70">
+                  노트가 갱신됨 · 리뷰 갱신 필요
+                </p>
+              ) : null}
               {analysisStaleFromReview && soundAnalysis ? (
-                <p className="mb-3 text-[11px] leading-relaxed opacity-60">
+                <p className="mb-3 text-xs leading-relaxed opacity-60">
                   리뷰가 갱신되었습니다. 분석은 AI 분석 탭에서 다시 생성하세요.
                 </p>
               ) : null}
               {localReviewSummary || localReviewFetchedAt ? (
                 <div className="space-y-2">
                   {localReviewFetchedAt ? (
-                    <p className="text-[11px] opacity-50">{formatReviewFetchedAt(localReviewFetchedAt)}</p>
+                    <p className="text-xs opacity-50">{formatReviewFetchedAt(localReviewFetchedAt)}</p>
                   ) : null}
                   {localReviewSummary ? (
-                    <div className="space-y-2 text-xs leading-relaxed opacity-80">
+                    <div className="space-y-2 text-sm leading-relaxed opacity-80">
                       {splitProseParagraphs(localReviewSummary).map((paragraph, index) => (
                         <p key={index}>{paragraph}</p>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs opacity-60">요약 없음</p>
+                    <p className="text-sm opacity-60">요약 없음</p>
                   )}
                 </div>
               ) : (
-                <p className="text-xs opacity-60">외부 리뷰 요약이 없습니다. 로그인 후 수집할 수 있습니다.</p>
+                <p className="text-sm opacity-60">외부 리뷰 요약이 없습니다. 로그인 후 수집할 수 있습니다.</p>
               )}
             </div>
           ) : null}

@@ -1,27 +1,49 @@
 {
-  "id": "T-182",
-  "reason": "spec-change",
-  "origin": "JW 요청 — 헤드폰·이어폰 등록·수정 모달의 매칭 조합 셀렉트에 모델명만 깔끔하게",
-  "review": "none",
-  "goal": "헤드폰·이어폰 폼의 매칭 조합(pairing_combo_id) 셀렉트 옵션을 '소스 → 기기1 + 기기2' 모델명만으로 표시한다.",
-  "context": "[현재]\n- 옵션은 src/app/headfi/useHeadfiComboOptions.ts의 comboOptions(label: formatComboLabel) → 'Apple iPhone Air (Source) → iFi UP PLAY (기타) + iFi Go Blu Air (DAC/AMP) · USB · 블루투스'처럼 브랜드·카테고리·연결 정보가 모두 붙는다.\n- 이 comboOptions는 HeadfiForm의 HeadfiFormWiredSection 셀렉트에만 쓰인다(HeadfiLibraryContent·DashboardContent·AlbumStatsContent가 폼에 전달). 감상 기록용 comboOptions는 별도 훅(useListenHistoryGearForm)이라 영향 없음 — grep으로 재확인.\n\n[바꿀 것]\n- src/app/headfi/headfiComboUtils.ts의 buildListenHistoryComboLabels(combos, gearById)를 재사용해 label을 만든다. 이 함수는 모델명만(formatGearMapLabel) 쓰고, 모델명이 같은 조합이 2개 이상일 때만 짧은 연결 정보를 붙인다. 예: 'iPhone Air → UP PLAY + Go Blu Air'.\n- useHeadfiComboOptions에서 필터(활성·소스 단독 제외)한 조합으로 라벨 맵을 만들고 comboOptions의 label에 쓴다. formatComboLabel import가 미사용이 되면 제거(다른 곳에서 쓰면 함수는 유지).\n- getPairingComboLabel(목록·카드 표시)은 바꾸지 않는다.",
+  "id": "T-183",
+  "feature_id": "GEAR-062",
+  "reason": "new",
+  "origin": "JW 요청 — 옵시디안 기기 노트(headfi_notes)를 청음 평가의 외부 리뷰·AI 분석에 활용, 청음 평가 탭 글자 확대",
+  "review": "codex",
+  "goal": "유선 헤드폰·이어폰의 외부 리뷰 요약을 headfi_notes 노트가 있으면 노트에서 생성(웹 검색 없음)하고, AI 분석에 노트의 '확인되지 않은 항목'을 전달한다. 노트 기반 일괄 재생성 스크립트를 만들고, 청음 평가 탭 글자 크기를 한 단계 키운다.",
+  "context": "[데이터]\n- headfi_notes(headfi_id PK→headfi.id, content text 마크다운 원문, note_path, note_updated date, synced_at timestamptz). RLS: authenticated select 허용. 유선 헤드폰·이어폰 31대 모두 노트가 있고, 모든 노트에 '## Sources'와 '## 확인되지 않은 항목' 절이 있다.\n- 노트 목차(## 수준): 한줄 요약 / 제품 개요 / 주요 사양 / 소리 성향과 기능 / 국내외 평가(### 국내 평가 현황 하위 가능, ## 로 올 때도 있음) / 가격 (시장별, ...) / 장점과 주의점 / 어떤 사용자에게 맞나 / 결론 / 확인되지 않은 항목 / Related / Sources. 맨 위에 YAML frontmatter(---)가 있다.\n- Sources 형식: '[1] https://... — 설명' 한 줄씩. 본문에 [1][2] 형태 인용 번호가 섞여 있다.\n- 플래너가 이미 실행: headfi.ai_review_origin text check in ('note','search') 컬럼 추가, 기존 요약 43건은 'search'로 채움(docs/sql/261204_T-183.sql). types.ts에 필드 추가 필요.\n\n[현재 흐름]\n- 외부 리뷰: src/app/api/headfi-review-summary/route.ts → src/lib/gemini.ts summarizeHeadfiExternalReviews(Google Search, 기본 flash-lite) → ai_review_summary(1500자 상한, src/lib/headfiReviewSources.ts truncateReviewSummary)·ai_review_sources·ai_review_fetched_at 저장. 캐시가 있으면 force일 때만 재생성.\n- AI 분석: src/app/api/headfi-sound-analysis/route.ts → src/lib/anthropicHeadfi.ts analyzeHeadfiSound(review_summary·review_sources를 [외부 리뷰 요약] 블록으로 넣음).\n- UI: src/app/headfi/_components/HeadfiRadarSection.tsx(세그먼트 청음 평가/FR 그래프/외부 리뷰/AI 분석, 리뷰 갱신 버튼), FR은 HeadfiFrSection.tsx.\n- 모델: src/lib/aiModels.ts. generateGeminiText는 options.model·temperature·thinkingLevel을 받는다(geminiHeadfiMatchScore.ts 참고).\n\n[바꿀 것]\n1. 노트 파싱 유틸(새 파일 src/lib/headfiNotes.ts): frontmatter 제거, '## 제목'으로 절 분리, 특정 절 추출, Sources에서 {title, url} 목록 추출(title은 '— ' 뒤 설명, 없으면 URL). 노트 조회 함수(supabase 클라이언트를 인자로 받아 headfi_id로 content·synced_at 반환)도 여기에 둔다.\n2. 노트 기반 요약 함수(gemini.ts에 summarizeHeadfiReviewFromNote 추가): 입력은 노트의 한줄 요약·소리 성향과 기능·국내외 평가(국내 평가 현황 포함)·장점과 주의점·어떤 사용자에게 맞나·결론 절만. 주요 사양·가격·Related·Sources·확인되지 않은 항목은 넣지 않는다. 모델은 aiModels.ts에 geminiReviewFromNote: 'gemini-3.8-flash' 추가(resolve 함수는 기존 패턴, env 이름 GEMINI_REVIEW_NOTE_MODEL), temperature 0, thinkingLevel LOW, googleSearch 없음. 프롬프트 규칙: 노트에 없는 내용 추가 금지, 호평과 비판·주의점의 비중을 노트 그대로 유지, 인용 번호 [n]과 URL 제거, 음색(저/중/고)·측정에서 반복되는 특성·호평/혹평 합의 순서, 한국어 1500자 이내. JSON {\"summary\"} 응답. 결과는 truncateReviewSummary를 거친다.\n3. headfi-review-summary route: 노트가 있으면 2번으로 생성하고 sources=노트 Sources, ai_review_origin='note'. 없으면 기존 검색 경로로 생성하고 ai_review_origin='search'. 캐시 응답·생성 응답 모두 origin과 note_synced_at(노트 없으면 null)을 함께 돌려준다.\n4. AI 분석: headfi-sound-analysis route에서 노트가 있으면 '확인되지 않은 항목' 절 본문을 analyzeHeadfiSound 입력에 추가(새 필드, 예: unconfirmed_items). 프롬프트에 [확인되지 않은 항목 — 추정·단정 금지] 블록과 규칙 한 줄 추가: 이 목록의 항목은 언급하지 않거나 '확인되지 않음'으로만 쓴다. 노트가 없으면 블록 생략.\n5. 외부 리뷰 탭 UI: 요약 위에 출처 배지('노트 기반' / '웹 검색', origin이 null이면 표시 안 함). 노트 synced_at이 ai_review_fetched_at보다 나중이면 '노트가 갱신됨 · 리뷰 갱신 필요' 안내. 노트 synced_at은 클라이언트 supabase로 headfi_notes에서 읽거나 3번 응답을 쓴다 — 추가 요청을 최소화하는 쪽으로.\n6. 일괄 스크립트 scripts/headfi-review-from-notes.ts: 실행은 'npx tsx --env-file=.env.local scripts/headfi-review-from-notes.ts [--dry-run] [--ids=8,14,119]'. service role 키로 @supabase/supabase-js 클라이언트를 만들고, status2='보유중'이고 category가 헤드폰·이어폰이며 노트가 있는 기기를 대상으로 2번 함수를 순차 호출해 ai_review_summary·ai_review_sources·ai_review_fetched_at·ai_review_origin='note'를 저장한다. 콘솔에는 기기당 한 줄(id 모델 글자수 OK/FAIL)만 출력. --dry-run은 저장 없이 대상 목록만 출력. 기기 사이 1초 대기. package.json에 스크립트 추가는 하지 않는다. 워커는 이 스크립트를 실행하지 않는다(--dry-run 포함 금지, 플래너가 실행).\n7. 글자 크기: HeadfiRadarSection.tsx·HeadfiFrSection.tsx의 세그먼트 버튼과 각 세그먼트 본문(청음 평가 레이더 주변 텍스트·그룹 평균·성향, FR, 외부 리뷰, AI 분석) 글자를 한 단계씩 키운다(text-[10px]→text-[11px] 또는 text-xs, text-[11px]→text-xs, text-xs→text-sm, text-sm→text-base). 레이더 SVG 내부 축 라벨은 겹치지 않는 범위에서만. 레이아웃이 깨지지 않게 하고, 다른 탭은 바꾸지 않는다.\n8. docs/specs/headfi.md '외부 리뷰와 AI 분석' 절을 새 동작에 맞게 고친다(노트 우선·검색 대체, 모델, origin 배지, 확인되지 않은 항목, 일괄 스크립트는 노트 기반에 한해 허용).",
   "scope": {
     "in": [
-      "src/app/headfi/useHeadfiComboOptions.ts",
+      "src/lib/headfiNotes.ts(신규)",
+      "src/lib/gemini.ts(summarizeHeadfiReviewFromNote 추가)",
+      "src/lib/aiModels.ts",
+      "src/lib/anthropicHeadfi.ts(analyzeHeadfiSound 입력·프롬프트)",
+      "src/lib/headfiSoundScores.ts(입력 타입에 필드 추가가 필요할 때만)",
+      "src/app/api/headfi-review-summary/route.ts",
+      "src/app/api/headfi-sound-analysis/route.ts",
+      "src/app/headfi/types.ts(ai_review_origin)",
+      "src/app/headfi/_components/HeadfiRadarSection.tsx",
+      "src/app/headfi/_components/HeadfiFrSection.tsx(글자 크기만)",
+      "scripts/headfi-review-from-notes.ts(신규)",
+      "docs/specs/headfi.md",
       "TASK.json의 status·result"
     ],
     "out": [
-      "감상 기록·앨범 폼의 조합 셀렉트 변경 금지",
-      "getPairingComboLabel·headfiComboUtils.ts 함수 동작 변경 금지",
-      "feature_list·docs·HANDOFF.md 수정 금지",
+      "매칭 채점(geminiHeadfiMatchScore.ts·headfiMatchScore.ts)·추천 앨범·포지션 라벨 변경 금지",
+      "DB 스키마·RPC 변경 금지(필요하면 result에 보고)",
+      "기존 웹 검색 함수 summarizeHeadfiExternalReviews의 동작 변경 금지",
+      "AI 분석 일괄 재생성 경로 추가 금지",
+      "청음 평가 탭 외 다른 탭·모달 글자 크기 변경 금지",
+      "feature_list·HANDOFF.md 수정 금지",
+      "일괄 스크립트 실행 금지(--dry-run 포함)",
       "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
     ]
   },
   "done": [
-    "헤드폰·이어폰 폼의 매칭 조합 셀렉트가 모델명 체인만 보여주고, 같은 이름이 겹칠 때만 연결 정보가 붙는다",
+    "노트가 있는 기기에서 리뷰 갱신 시 노트 기반 요약(gemini-3.8-flash, 검색 없음)이 저장되고 ai_review_origin='note', 출처는 노트 Sources URL",
+    "노트가 없는 기기는 기존 웹 검색 경로 그대로이며 ai_review_origin='search'",
+    "AI 분석 프롬프트에 노트가 있을 때만 확인되지 않은 항목 블록이 들어간다",
+    "외부 리뷰 탭에 출처 배지와 노트 갱신 안내가 조건대로 표시된다",
+    "scripts/headfi-review-from-notes.ts가 --dry-run·--ids 옵션과 기기당 한 줄 출력으로 작성됨(실행은 하지 않음)",
+    "청음 평가 탭 글자가 한 단계 커지고 다른 탭은 그대로",
+    "docs/specs/headfi.md 갱신",
     "npx tsc --noEmit, npm run lint 통과",
-    "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약"
+    "result에 변경 요약, 바뀐 파일, 노트 요약 프롬프트 전문, 검증 결과, git diff --stat 요약"
   ],
   "status": "done",
-  "result": "useHeadfiComboOptions의 comboOptions label을 formatComboLabel → buildListenHistoryComboLabels로 교체. 필터(활성·소스 단독 제외)한 조합으로 라벨 맵을 만들고, 모델명 체인만 표시하며 동일 base가 2개 이상일 때만 짧은 연결 접미사를 붙인다. formatComboLabel import 제거(함수 자체·다른 호출처 유지). getPairingComboLabel 미변경.\n\n바뀐 파일: src/app/headfi/useHeadfiComboOptions.ts, TASK.json(status·result)\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(0 errors; match-map 3개 파일의 기존 no-img-element warning만).\n\ngit diff --stat: TASK.json | 24 ++++++++++--------------, useHeadfiComboOptions.ts | 27 ++++++++++++++++----------- (2 files, 26 insertions, 25 deletions)\n\n커밋·푸시 안 함(지시 금지)."
+  "result": "변경 요약: headfi_notes 우선 외부 리뷰 요약(노트→gemini-3.8-flash, 없으면 기존 웹 검색), AI 분석에 확인되지 않은 항목 전달, 외부 리뷰 배지·노트 갱신 안내, 청음 평가 탭 글자 한 단계 확대, 노트 기반 일괄 스크립트 추가, headfi.md 스펙 갱신.\n\n바뀐 파일:\n- src/lib/headfiNotes.ts (신규)\n- src/lib/gemini.ts (summarizeHeadfiReviewFromNote)\n- src/lib/aiModels.ts (geminiReviewFromNote / resolveGeminiReviewFromNoteModel)\n- src/lib/anthropicHeadfi.ts (unconfirmed_items)\n- src/app/api/headfi-review-summary/route.ts\n- src/app/api/headfi-sound-analysis/route.ts\n- src/app/headfi/types.ts (ai_review_origin)\n- src/app/headfi/_components/HeadfiRadarSection.tsx\n- src/app/headfi/_components/HeadfiFrSection.tsx\n- scripts/headfi-review-from-notes.ts (신규, 실행 안 함)\n- docs/specs/headfi.md\n- TASK.json status·result\n(headfiSoundScores.ts는 변경 불필요)\n\n노트 요약 프롬프트 전문:\n아래는 옵시디안 기기 노트의 일부 절이다. 이 내용만으로 외부 리뷰 요약을 한국어로 작성해.\n\n[노트 발췌]\n${excerpt}\n\n규칙:\n- 노트에 없는 내용·추측·일반론·다른 모델 지식을 추가하지 마라.\n- 호평과 비판·주의점의 비중을 노트에 적힌 그대로 유지한다.\n- 인용 번호 [n]과 URL은 모두 제거한다.\n- 서술 순서: 음색(저/중/고) → 측정에서 반복되는 특성 → 호평/혹평 합의.\n- 한국어 1500자 이내.\n\nJSON만 응답:\n{\"summary\":\"한국어 요약\"}\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 no-img-element warning 3건만, 이번 변경과 무관).\n\ngit diff --stat 요약(작업 관련):\n src/lib/headfiNotes.ts (신규)\n scripts/headfi-review-from-notes.ts (신규)\n src/lib/gemini.ts | +43\n src/lib/aiModels.ts | +5\n src/lib/anthropicHeadfi.ts | +11\n src/app/api/headfi-review-summary/route.ts | +80/-부분\n src/app/api/headfi-sound-analysis/route.ts | +5\n src/app/headfi/types.ts | +1\n src/app/headfi/_components/HeadfiRadarSection.tsx | +128 규모\n src/app/headfi/_components/HeadfiFrSection.tsx | 글자 크기\n docs/specs/headfi.md | 외부 리뷰·AI 분석 절\n tracked 11 files changed 287 insertions(+), 76 deletions(-) (feature_list·사전 TASK 변경 포함 가능)\n\n건너뜀: 일괄 스크립트 실행(--dry-run 포함), git commit/push, DB 스키마 변경, feature_list·HANDOFF 수정.\n검수 수정: 1) fetchHeadfiNote 조회 error는 throw·행 없음만 null, review/sound API는 throw 시 500(검색 폴백 없음) 2) 스크립트 --ids는 /^\\d+$/만 허용·무효/빈 값·알 수 없는 인자 exit 1 3) FAIL≥1이면 done: OK n / FAIL m 후 exit 1, 전부 성공도 동일 요약 후 정상 종료 4) extractSourcesFromNote URL 끝 문장부호(. , ; : ) ]) 제거 5) HeadfiRadarSection 노트 synced_at 조회는 mode==='genres'면 생략. 검증: tsc·lint 통과(기존 no-img warning 3).\n\n검수: 지적 5 / 반영 5 / 반박 0\n- 노트 조회 오류를 노트 부재로 취급(웹 검색 덮어쓰기 위험) → throw·500 (headfiNotes.ts, review-summary·sound-analysis route)\n- --ids 오입력 시 전체 실행 → 오류 종료 (scripts/headfi-review-from-notes.ts)\n- 부분 실패에도 정상 종료 → 집계 출력·exit 1 (같은 파일)\n- Sources URL 끝 문장부호 → 제거 (headfiNotes.ts)\n- genres 인스턴스 중복 노트 조회 → 생략 (HeadfiRadarSection.tsx)\n플래너 수정: summarizeHeadfiReviewFromNote maxOutputTokens 1024→4096 (gemini.ts)"
 }

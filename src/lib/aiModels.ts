@@ -6,6 +6,7 @@ const CLAUDE_SONNET_5_5 = 'claude-sonnet-5-5';
 export const AI_MODELS = {
   gemini: GEMINI_3_5_FLASH_LITE,
   geminiMatchScore: GEMINI_3_8_FLASH,
+  geminiReviewFromNote: GEMINI_3_8_FLASH,
   openaiArtistBio: GPT_5_4_MINI,
   anthropicHeadfi: CLAUDE_SONNET_5_5,
   anthropicLyricsTranslate: CLAUDE_SONNET_5_5,
@@ -17,6 +18,10 @@ export function resolveGeminiModel(): string {
 
 export function resolveGeminiMatchScoreModel(): string {
   return process.env.GEMINI_MATCH_SCORE_MODEL?.trim() || AI_MODELS.geminiMatchScore;
+}
+
+export function resolveGeminiReviewFromNoteModel(): string {
+  return process.env.GEMINI_REVIEW_NOTE_MODEL?.trim() || AI_MODELS.geminiReviewFromNote;
 }
 
 export function resolveOpenAIArtistBioModel(): string {
