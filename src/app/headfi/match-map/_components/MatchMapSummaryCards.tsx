@@ -51,7 +51,7 @@ export function MatchMapSummaryCards({
               {bestCell.hasMaster ? (
                 <span
                   className="ml-1 inline-flex size-3.5 items-center justify-center rounded-full align-middle text-[7px] font-bold leading-none"
-                  style={{ background: '#e5a100', color: 'var(--background)' }}
+                  style={{ background: 'var(--gold)', color: 'var(--background)' }}
                   aria-hidden
                 >
                   M

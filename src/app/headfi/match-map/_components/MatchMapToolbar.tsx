@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from 'react';
 import type { ConnectionGroup } from './connectionGroup';
+import { scoreCellBackground } from './matchMapScoreUi';
 
 export type ConnectionFilter = '전체' | ConnectionGroup;
 export type MatchMapListTab = 'headphone' | 'earphone' | 'combo';
@@ -19,23 +20,23 @@ const CONNECTION_FILTER_OPTIONS: ConnectionFilter[] = ['전체', 'USB', 'XLR', '
 const LEGEND_ITEMS: { label: string; swatch: string }[] = [
   {
     label: '270+ · 마스터 M',
-    swatch: 'color-mix(in srgb, #22a06b 62%, var(--card-bg))',
+    swatch: scoreCellBackground(270),
   },
   {
-    label: '255–269',
-    swatch: 'color-mix(in srgb, #e5a100 62%, var(--card-bg))',
+    label: '260–269',
+    swatch: scoreCellBackground(260),
   },
   {
-    label: '235–254',
-    swatch: 'color-mix(in srgb, #5bb8e8 55%, var(--card-bg))',
+    label: '245–259',
+    swatch: scoreCellBackground(245),
   },
   {
-    label: '210–234',
-    swatch: 'var(--match-score-gray-strong)',
+    label: '225–244',
+    swatch: scoreCellBackground(225),
   },
   {
-    label: '~209',
-    swatch: 'var(--match-score-gray-soft)',
+    label: '225 미만',
+    swatch: scoreCellBackground(224),
   },
   {
     label: '미평가',

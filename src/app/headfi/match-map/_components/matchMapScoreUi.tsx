@@ -25,29 +25,34 @@ export function compareHpModelNames(a: Headfi, b: Headfi): number {
 
 export function scoreCellBackground(total: number): string {
   if (total >= 270) {
-    return 'color-mix(in srgb, #22a06b 62%, var(--card-bg))';
+    return 'color-mix(in srgb, var(--gold) 68%, var(--card-bg))';
   }
-  if (total >= 255) {
-    return 'color-mix(in srgb, #e5a100 62%, var(--card-bg))';
+  if (total >= 260) {
+    return 'color-mix(in srgb, var(--accent) 50%, var(--card-bg))';
   }
-  if (total >= 235) {
-    return 'color-mix(in srgb, #5bb8e8 55%, var(--card-bg))';
+  if (total >= 245) {
+    return 'color-mix(in srgb, var(--accent) 20%, var(--card-bg))';
   }
-  if (total >= 210) {
+  if (total >= 225) {
     return 'var(--match-score-gray-strong)';
   }
   return 'var(--match-score-gray-soft)';
 }
 
+export function scoreCellTextColor(total: number): string {
+  if (total >= 260) return 'var(--accent-fg)';
+  return 'var(--foreground)';
+}
+
 export function scoreTextColor(total: number): string {
-  if (total >= 270) return '#22a06b';
-  if (total >= 255) return '#e5a100';
-  if (total >= 235) return '#5bb8e8';
+  if (total >= 270) return 'var(--gold)';
+  if (total >= 260) return 'var(--accent)';
+  if (total >= 245) return 'color-mix(in srgb, var(--accent) 45%, var(--muted))';
   return 'var(--foreground)';
 }
 
 export function averageScoreBarWidth(average: number): number {
-  return Math.max(8, Math.min(100, ((average - 180) / 90) * 100));
+  return Math.max(8, Math.min(100, ((average - 210) / 70) * 100));
 }
 
 export function AverageScoreBar({ average }: { average: number | null }) {
@@ -95,8 +100,9 @@ export function ScoreChip({
       className="relative inline-flex h-7 min-w-10 items-center justify-center rounded-md px-1.5 text-[11px] font-semibold tabular-nums"
       style={{
         background: scoreCellBackground(total),
+        color: scoreCellTextColor(total),
         border: hasMaster
-          ? '2px solid color-mix(in srgb, #e5a100 75%, var(--border))'
+          ? '2px solid color-mix(in srgb, var(--gold) 75%, var(--border))'
           : '1px solid var(--border)',
       }}
     >
@@ -104,7 +110,7 @@ export function ScoreChip({
       {hasMaster ? (
         <span
           className="absolute -right-0.5 -top-0.5 flex size-3.5 items-center justify-center rounded-full text-[7px] font-bold leading-none"
-          style={{ background: '#e5a100', color: 'var(--background)' }}
+          style={{ background: 'var(--gold)', color: 'var(--background)' }}
           aria-hidden
         >
           M

@@ -7,8 +7,8 @@
 
 ## 현재 상태
 
-- 직전 완료: T-178 GEAR-060 매칭 맵 채점 변별력 개선(Gemini 3.8 flash 전환·루브릭·상한 규칙·responseSchema·DAC/AMP 성향 입력+AI 초안·점수색 구간) 구현·codex 검수·커밋. passes는 JW 확인 대기(false)
-- 남은 일: headfi_match_cache 전체 삭제(523건, 옛 기준 점수) — JW 확인 후 플래너가 SQL 실행, docs/sql/에 전문 저장
+- 직전 완료: T-178 GEAR-060 채점 개선 커밋, 캐시 전체 삭제(docs/sql/261204_T-178.sql), T-179 점수 색 구간 270/260/245/225 + C안 토큰 색(골드→버건디→흐린 버건디) 커밋. passes는 JW 확인 대기(false)
+- 재채점 결과(조합 3개, 93건): drive 평균 80.8로 개선, synergy 84.6·genre 84.1은 여전히 몰림. 원인은 DAC/AMP AI 초안 성향이 거의 두 패턴뿐(13대가 1/0/1/1) → JW가 성향 직접 수정 중
 - 보류: 매칭 맵 1:1 비교
 - 미커밋 변경: 없음
 
@@ -30,6 +30,6 @@
 
 ## 다음 첫 액션
 
-1. JW 확인 받고 `delete from headfi_match_cache;` 실행 → docs/sql/261204_T-178.sql 저장·커밋
-2. JW가 DAC/AMP 성향 입력(AI 초안) 후 매칭 맵에서 조합 2~3개 재채점 → 점수 분포 SQL로 확인, 색 구간 재조정 필요 여부 판단
-3. GEAR-060 steps 확인 결과로 passes 갱신
+1. JW가 DAC/AMP 성향 수정 후 조합 재채점 → synergy 분포(평균·편차) SQL로 재확인. 여전히 몰리면 synergy 루브릭 보강 TASK
+2. GEAR-060 steps 확인 결과로 passes 갱신
+3. Antigravity 브라우저 위임은 필요 시 JW에게 먼저 묻는다(메모리)

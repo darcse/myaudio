@@ -1,6 +1,6 @@
 'use client';
 
-import { AverageScoreBar, scoreCellBackground } from './matchMapScoreUi';
+import { AverageScoreBar, scoreCellBackground, scoreCellTextColor } from './matchMapScoreUi';
 import type { MatchMapListTab } from './MatchMapToolbar';
 
 export type MatchMapRankingItem = {
@@ -65,6 +65,7 @@ export function MatchMapRankingPanel({ mode, items, onSelect }: MatchMapRankingP
                   className="inline-flex h-7 min-w-10 items-center justify-center rounded-md px-1.5 text-[11px] font-semibold tabular-nums"
                   style={{
                     background: scoreCellBackground(item.average),
+                    color: scoreCellTextColor(item.average),
                     border: '1px solid var(--border)',
                   }}
                 >
