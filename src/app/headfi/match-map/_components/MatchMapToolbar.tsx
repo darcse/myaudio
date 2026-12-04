@@ -17,9 +17,9 @@ type MatchMapToolbarProps = {
 
 const CONNECTION_FILTER_OPTIONS: ConnectionFilter[] = ['전체', 'USB', 'XLR', 'LP·CD·광'];
 
-const LEGEND_ITEMS: { label: string; swatch: string }[] = [
+const LEGEND_ITEMS: { label: string; swatch?: string; master?: boolean }[] = [
   {
-    label: '270+ · 마스터 M',
+    label: '270+',
     swatch: scoreCellBackground(270),
   },
   {
@@ -41,6 +41,10 @@ const LEGEND_ITEMS: { label: string; swatch: string }[] = [
   {
     label: '미평가',
     swatch: 'var(--badge-bg)',
+  },
+  {
+    label: 'M 마스터 페어링',
+    master: true,
   },
 ];
 
@@ -115,14 +119,24 @@ export function MatchMapToolbar({
           <span className="shrink-0 text-xs font-semibold opacity-60">등급</span>
           {LEGEND_ITEMS.map((item) => (
             <span key={item.label} className="inline-flex items-center gap-1.5 text-[10px] opacity-80">
-              <span
-                className="inline-block size-2.5 shrink-0 rounded-sm"
-                style={{
-                  background: item.swatch,
-                  border: '1px solid var(--border)',
-                }}
-                aria-hidden
-              />
+              {item.master ? (
+                <span
+                  className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full text-[7px] font-bold leading-none"
+                  style={{ background: 'var(--gold)', color: 'var(--background)' }}
+                  aria-hidden
+                >
+                  M
+                </span>
+              ) : (
+                <span
+                  className="inline-block size-2.5 shrink-0 rounded-sm"
+                  style={{
+                    background: item.swatch,
+                    border: '1px solid var(--border)',
+                  }}
+                  aria-hidden
+                />
+              )}
               {item.label}
             </span>
           ))}

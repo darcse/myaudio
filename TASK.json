@@ -1,32 +1,33 @@
 {
-  "id": "T-179",
-  "feature_id": "GEAR-060",
-  "reason": "rework",
-  "origin": "JW 결정 — 새 채점 분포(93건, 합계 205~285, p10 225 / p25 238 / p50 253 / p75 262 / p90 268)에 맞춘 구간 270/260/245/225와 디자인 토큰 기반 C안 색(골드 → 버건디 → 흐린 버건디)",
+  "id": "T-180",
+  "feature_id": "GEAR-038",
+  "reason": "spec-change",
+  "origin": "JW 결정 — GEAR-060으로 AI 점수 변별력이 생겨 마스터 페어링 20점 가산점 폐지, M 배지만 유지. 리시버 피커 정렬은 원점수 순(D-012)",
   "review": "none",
-  "goal": "매칭 점수 색 구간을 270/260/245/225로 바꾸고, 하드코딩된 초록·노랑·하늘색을 디자인 토큰(--gold, --accent, --muted) 기반 C안 색으로 교체한다.",
-  "context": "스펙: feature_list/GEAR.json GEAR-060. JW가 HTML 샘플로 C안을 승인함. 토큰을 쓰므로 버건디 라이트·버건디 다크·인디고 다크(--accent #818cf8, --gold #ff9838) 팔레트에 자동으로 맞는다.\n\n[현재 코드]\n- src/app/headfi/match-map/_components/matchMapScoreUi.tsx: scoreCellBackground(270/255/235/210, #22a06b·#e5a100·#5bb8e8), scoreTextColor, averageScoreBarWidth((average-180)/90), 셀 렌더(97행 부근 background: scoreCellBackground(total))\n- src/app/headfi/match-map/_components/MatchMapToolbar.tsx LEGEND_ITEMS: 같은 hex·구간 라벨 하드코딩\n- 호출처: MatchMapRankingPanel.tsx(배경), MatchMapSummaryCards.tsx·HeadfiMatchContent.tsx(글자색)\n\n[바꿀 값]\n- 구간: 1단 ≥270, 2단 ≥260, 3단 ≥245, 진회색 ≥225, 그 미만 연회색.\n- 셀 배경: 1단 color-mix(in srgb, var(--gold) 68%, var(--card-bg)) / 2단 color-mix(in srgb, var(--accent) 50%, var(--card-bg)) / 3단 color-mix(in srgb, var(--accent) 20%, var(--card-bg)) / 진회색 var(--match-score-gray-strong) / 연회색 var(--match-score-gray-soft).\n- 셀 글자색: 1단·2단 셀은 배경이 진해서 var(--accent-fg), 나머지는 기존대로(var(--foreground) 또는 현재 셀 기본색). 셀 렌더에서 글자색을 따로 지정하고 있지 않으면 같은 파일에 scoreCellTextColor(total)를 추가해 셀 렌더와 MatchMapRankingPanel 배경 칸에 적용한다.\n- 목록 글자색 scoreTextColor: 1단 var(--gold) / 2단 var(--accent) / 3단 color-mix(in srgb, var(--accent) 45%, var(--muted)) / 그 아래 var(--foreground).\n- averageScoreBarWidth: ((average - 210) / 70) * 100, 8~100 clamp.\n- MatchMapToolbar LEGEND_ITEMS: 라벨 '270+ · 마스터 M' / '260–269' / '245–259' / '225–244' / 그 아래 칸 라벨이 있으면 '225 미만'. swatch는 위 셀 배경과 같은 값(가능하면 scoreCellBackground(대표값)을 재사용해 중복 제거).\n- 구간 숫자·hex를 쓰는 다른 곳이 있으면 grep으로 찾아 함께 맞춘다.",
+  "goal": "매칭 점수의 마스터 페어링 +20 가산점을 없애고 모든 합계·평균·정렬을 AI 원점수로 바꾸되, M 배지 표시는 유지한다.",
+  "context": "스펙: feature_list/GEAR.json GEAR-038(새 steps), 결정 docs/decisions.tsv D-012.\n\n[현재 코드]\n- src/lib/headfiMatchScore.ts 하단: MATCH_SCORE_MAX, MASTER_PAIRING_BONUS(20), hasMasterPairingBonus, MatchScoreDisplay{baseTotal, displayTotal, hasMasterBonus, bonusAmount}, computeMatchScoreDisplay, formatMatchScoreTotalLine('합계 N (base + 마스터 가산점 20)')\n- 호출처: src/app/headfi/match/_components/HeadfiMatchContent.tsx(리시버 피커 정렬·점수 표시에 displayTotal), src/app/headfi/match-map/_components/MatchMapTab.tsx(셀·평균 집계에 displayTotal, hasMaster), MatchMapScoreListModal.tsx(total·hasMaster), MatchMapScoreDetail.tsx(formatMatchScoreTotalLine), MatchMapToolbar.tsx LEGEND_ITEMS '270+ · 마스터 M'\n\n[바꿀 것]\n- 가산점 개념 제거: MASTER_PAIRING_BONUS·bonusAmount 삭제. 합계는 drive+synergy+genre 원점수. MATCH_SCORE_MAX는 다른 사용처가 없으면 삭제.\n- M 판정(pairing_combo_id === comboId)은 유지하고, 이름에서 Bonus를 빼 의미를 맞춘다(예: isMasterPairing). MatchScoreDisplay는 {total, isMasterPairing} 수준으로 단순화하고 호출처를 맞춘다. 단순 rename 대신 더 간단한 구조가 있으면 그쪽으로.\n- formatMatchScoreTotalLine: '합계 N' (M이면 '합계 N · 마스터 페어링'). 가산점 내역 문구 제거.\n- 매칭 맵 셀·평균·순위, 점수 목록 모달, 앨범 매칭 리시버 피커 정렬·점수 배지가 모두 원점수를 쓰게 한다. M 배지·M 셀 테두리 등 표시는 그대로 유지.\n- MatchMapToolbar 범례: '270+ · 마스터 M' → '270+'. M 설명이 범례에서 사라지면 범례 끝에 'M 마스터 페어링' 항목을 기존 M 배지 모양으로 추가(구조상 간단할 때만, 아니면 result에 보고).\n- '가산점'·'bonus' 문자열이 headfi 코드에 남지 않게 grep으로 확인.",
   "scope": {
     "in": [
-      "src/app/headfi/match-map/_components/matchMapScoreUi.tsx",
-      "src/app/headfi/match-map/_components/MatchMapToolbar.tsx",
-      "같은 구간·색을 직접 쓰는 match-map·match 컴포넌트(필요한 경우만)",
+      "src/lib/headfiMatchScore.ts",
+      "src/app/headfi/match/_components/HeadfiMatchContent.tsx",
+      "src/app/headfi/match-map/_components/ 의 MatchMapTab.tsx, MatchMapScoreListModal.tsx, MatchMapScoreDetail.tsx, MatchMapToolbar.tsx 및 같은 값을 쓰는 파일",
       "TASK.json의 status·result"
     ],
     "out": [
-      "globals.css 토큰 추가·변경 금지",
-      "채점 로직·프롬프트·DB 변경 금지",
+      "DB·pairing_combo_id 저장 로직 변경 금지",
+      "채점 프롬프트·점수 색 구간 변경 금지",
       "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
       "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
     ]
   },
   "done": [
-    "구간이 270/260/245/225로 바뀌고 셀 배경·목록 글자색·범례가 C안 토큰 색으로 바뀐다(초록·노랑·하늘 hex가 남지 않음)",
-    "1단·2단 셀 글자가 var(--accent-fg)로 읽힌다",
-    "평균 막대가 210~280 기준이다",
+    "합계·평균·정렬 어디에도 +20 가산이 없고 원점수만 쓰인다",
+    "M 배지 표시는 그대로 보인다",
+    "점수 상세 합계 문구에 가산점 내역이 없다",
+    "범례에서 '마스터 M'이 270+ 구간과 분리된다",
     "npx tsc --noEmit, npm run lint 통과",
     "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약"
   ],
   "status": "done",
-  "result": "## 변경 요약\n매칭 점수 색 구간을 270/260/245/225로 바꾸고, 셀·목록·범례 색을 --gold/--accent/--muted/--accent-fg 토큰 기반 C안으로 교체했다. 평균 막대는 (average-210)/70 기준으로 맞췄다.\n\n## 바뀐 파일\n- src/app/headfi/match-map/_components/matchMapScoreUi.tsx (구간·배경·scoreCellTextColor·scoreTextColor·막대·ScoreChip)\n- src/app/headfi/match-map/_components/MatchMapToolbar.tsx (LEGEND_ITEMS + scoreCellBackground 재사용)\n- src/app/headfi/match-map/_components/MatchMapRankingPanel.tsx (셀 글자색 scoreCellTextColor)\n- src/app/headfi/match-map/_components/MatchMapSummaryCards.tsx (마스터 M 뱃지 #e5a100 → var(--gold))\n- TASK.json\n\n## 검증\n- npx tsc --noEmit: 통과\n- npm run lint: 통과(기존 no-img-element warning 3건)\n- grep #22a06b|#e5a100|#5bb8e8 in src/app/headfi: 0건\n\n## git diff --stat\n```\nTASK.json                                          | 43 +++++++++-------------\n.../MatchMapRankingPanel.tsx |  3 +-\n.../MatchMapSummaryCards.tsx |  2 +-\n.../MatchMapToolbar.tsx      | 19 +++++-----\n.../matchMapScoreUi.tsx      | 30 +++++++++------\n5 files changed, 48 insertions(+), 49 deletions(-)\n```\n커밋·푸시 안 함.\n"
+  "result": "마스터 페어링 +20 가산점을 제거하고 합계·평균·정렬을 AI 원점수(drive+synergy+genre)만 쓰도록 바꿨다. M 판정·배지·셀 테두리는 유지.\n\n변경 요약:\n- headfiMatchScore.ts: MATCH_SCORE_MAX·MASTER_PAIRING_BONUS 삭제. MatchScoreDisplay를 {total, isMasterPairing}로 단순화. formatMatchScoreTotalLine은 '합계 N' / '합계 N · 마스터 페어링'.\n- HeadfiMatchContent·MatchMapTab·MatchMapScoreListModal: displayTotal/hasMasterBonus → total/isMasterPairing.\n- MatchMapToolbar: 범례 '270+'로 분리, 끝에 M 배지 모양 'M 마스터 페어링' 항목 추가.\n- MatchMapScoreDetail는 formatMatchScoreTotalLine 경로만 쓰여 파일 내용 변경 없음.\n- headfi 코드에서 가산점·bonus 문자열 grep 잔여 없음.\n\n바뀐 파일: src/lib/headfiMatchScore.ts, HeadfiMatchContent.tsx, MatchMapTab.tsx, MatchMapScoreListModal.tsx, MatchMapToolbar.tsx, TASK.json\n\n검증: npx tsc --noEmit 통과. npm run lint 0 errors(기존 no-img-element warning 3건, 이번 변경과 무관).\n\ngit diff --stat: 6 files, +60/-53."
 }

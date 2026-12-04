@@ -185,7 +185,7 @@ export function HeadfiMatchContent() {
         row.genre,
         hp?.pairing_combo_id,
         selectedComboId,
-      ).displayTotal;
+      ).total;
       map.set(row.target_gear_id, total);
     }
     return map;

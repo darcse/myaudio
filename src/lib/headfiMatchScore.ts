@@ -469,10 +469,7 @@ export function buildComboBaseForPrompt(
   };
 }
 
-export const MATCH_SCORE_MAX = 300;
-export const MASTER_PAIRING_BONUS = 20;
-
-export function hasMasterPairingBonus(
+export function isMasterPairing(
   pairingComboId: string | null | undefined,
   comboId: string,
 ): boolean {
@@ -482,10 +479,8 @@ export function hasMasterPairingBonus(
 }
 
 export type MatchScoreDisplay = {
-  baseTotal: number;
-  displayTotal: number;
-  hasMasterBonus: boolean;
-  bonusAmount: number;
+  total: number;
+  isMasterPairing: boolean;
 };
 
 export function computeMatchScoreDisplay(
@@ -495,18 +490,15 @@ export function computeMatchScoreDisplay(
   pairingComboId: string | null | undefined,
   comboId: string,
 ): MatchScoreDisplay {
-  const baseTotal = drive + synergy + genre;
-  const hasMasterBonus = hasMasterPairingBonus(pairingComboId, comboId);
-  const bonusAmount = hasMasterBonus ? MASTER_PAIRING_BONUS : 0;
-  const displayTotal = hasMasterBonus
-    ? Math.min(MATCH_SCORE_MAX, baseTotal + MASTER_PAIRING_BONUS)
-    : baseTotal;
-  return { baseTotal, displayTotal, hasMasterBonus, bonusAmount };
+  return {
+    total: drive + synergy + genre,
+    isMasterPairing: isMasterPairing(pairingComboId, comboId),
+  };
 }
 
 export function formatMatchScoreTotalLine(score: MatchScoreDisplay): string {
-  if (score.hasMasterBonus) {
-    return `합계 ${score.displayTotal} (${score.baseTotal} + 마스터 가산점 ${score.bonusAmount})`;
+  if (score.isMasterPairing) {
+    return `합계 ${score.total} · 마스터 페어링`;
   }
-  return `합계 ${score.baseTotal}`;
+  return `합계 ${score.total}`;
 }

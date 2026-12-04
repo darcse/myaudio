@@ -139,8 +139,8 @@ export function MatchMapScoreListModal({
           combo,
           hp,
           entry,
-          total: scoreDisplay?.displayTotal ?? null,
-          hasMaster: scoreDisplay?.hasMasterBonus ?? false,
+          total: scoreDisplay?.total ?? null,
+          hasMaster: scoreDisplay?.isMasterPairing ?? false,
         });
       }
     } else {
@@ -164,8 +164,8 @@ export function MatchMapScoreListModal({
           combo,
           hp,
           entry,
-          total: scoreDisplay?.displayTotal ?? null,
-          hasMaster: scoreDisplay?.hasMasterBonus ?? false,
+          total: scoreDisplay?.total ?? null,
+          hasMaster: scoreDisplay?.isMasterPairing ?? false,
         });
       }
     }

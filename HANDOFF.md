@@ -8,7 +8,8 @@
 ## 현재 상태
 
 - 직전 완료: T-178 GEAR-060 채점 개선 커밋, 캐시 전체 삭제(docs/sql/261204_T-178.sql), T-179 점수 색 구간 270/260/245/225 + C안 토큰 색(골드→버건디→흐린 버건디) 커밋. passes는 JW 확인 대기(false)
-- 재채점 결과(조합 3개, 93건): drive 평균 80.8로 개선, synergy 84.6·genre 84.1은 여전히 몰림. 원인은 DAC/AMP AI 초안 성향이 거의 두 패턴뿐(13대가 1/0/1/1) → JW가 성향 직접 수정 중
+- JW 성향 12대 반영(docs/sql/261204_T-179-traits.sql) 후 재채점: 밝은 체인(ZEN Air DAC 2+GIGAS 1)은 어두운 헤드폰이, 따뜻한 체인(ZEN DAC 3+CAN 3)은 밝은 헤드폰이 synergy 상위 — 성향 반영 확인, synergy 루브릭 보강 불필요
+- T-180 GEAR-038 마스터 페어링 +20 가산점 폐지, M 배지만 유지, 정렬·평균 모두 원점수(D-012). GEAR-038 passes false로 되돌림
 - 보류: 매칭 맵 1:1 비교
 - 미커밋 변경: 없음
 
@@ -30,6 +31,6 @@
 
 ## 다음 첫 액션
 
-1. JW가 DAC/AMP 성향 수정 후 조합 재채점 → synergy 분포(평균·편차) SQL로 재확인. 여전히 몰리면 synergy 루브릭 보강 TASK
-2. GEAR-060 steps 확인 결과로 passes 갱신
+1. JW 브라우저 확인: GEAR-060 steps(성향 입력·저장, 헤드폰 폼, 색 구간) + GEAR-038 steps(M 배지, 원점수 합계·정렬, 범례)
+2. 통과 항목 passes true → grep 확인 → 커밋·푸시
 3. Antigravity 브라우저 위임은 필요 시 JW에게 먼저 묻는다(메모리)

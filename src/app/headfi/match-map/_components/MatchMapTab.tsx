@@ -243,7 +243,7 @@ export function MatchMapTab({
           hp.pairing_combo_id,
           combo.id,
         );
-        const total = scoreDisplay.displayTotal;
+        const total = scoreDisplay.total;
 
         const cAcc = comboAcc.get(combo.id);
         if (cAcc) {
@@ -252,7 +252,7 @@ export function MatchMapTab({
           if (cAcc.bestTotal == null || total > cAcc.bestTotal) {
             cAcc.bestTotal = total;
             cAcc.bestLabel = hpModelLabel(hp);
-            cAcc.hasMaster = scoreDisplay.hasMasterBonus;
+            cAcc.hasMaster = scoreDisplay.isMasterPairing;
           }
         }
 
@@ -267,7 +267,7 @@ export function MatchMapTab({
             rAcc.bestLabel = shortenBestLabel(
               formatListenHistoryComboBaseLabel(combo, gearById),
             );
-            rAcc.hasMaster = scoreDisplay.hasMasterBonus;
+            rAcc.hasMaster = scoreDisplay.isMasterPairing;
           }
         }
 
@@ -276,7 +276,7 @@ export function MatchMapTab({
             hpName: hpModelLabel(hp),
             score: total,
             comboLabel: formatListenHistoryComboBaseLabel(combo, gearById),
-            hasMaster: scoreDisplay.hasMasterBonus,
+            hasMaster: scoreDisplay.isMasterPairing,
           };
         }
       }
