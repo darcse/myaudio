@@ -109,15 +109,21 @@ export function extractSourcesFromNote(content: string): HeadfiReviewSource[] {
   for (const rawLine of body.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line) continue;
-    const matched = line.match(
-      /^\[\d+\]\s+(https?:\/\/\S+?)(?:\s+[—–-]+\s+(.*))?$/,
-    );
-    if (!matched) continue;
-    const url = stripTrailingUrlPunctuation(matched[1].trim());
-    if (!/^https?:\/\//i.test(url) || seen.has(url)) continue;
+    if (!/^(?:[-*]\s+)?(?:\[\d+\]|\d+[.)])\s+/.test(line)) continue;
+    const urlMatch = line.match(/https?:\/\/[^\s<>"]+/);
+    if (!urlMatch) continue;
+    const url = stripTrailingUrlPunctuation(urlMatch[0]);
+    if (seen.has(url)) continue;
     seen.add(url);
-    const title = matched[2]?.trim() || url;
-    sources.push({ title, url });
+    const title = line
+      .replace(urlMatch[0], ' ')
+      .replace(/^(?:[-*]\s+)?(?:\[\d+\]|\d+[.)])\s+/, '')
+      .replace(/\s+[—–-]+\s*$/, '')
+      .replace(/^\s*[—–-]+\s+/, '')
+      .replace(/\s+[—–-]+\s+(?=[—–-]|$)/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    sources.push({ title: title || url, url });
   }
   return sources;
 }
