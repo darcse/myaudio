@@ -2,10 +2,14 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { CassetteTape, Crown, Disc, Disc3, LayoutGrid, LayoutList, Music } from 'lucide-react';
+import { CassetteTape, Disc, Disc3, LayoutGrid, LayoutList, Music } from 'lucide-react';
 import type { Album } from '../types';
 import { albumHasAllTimeYear, releaseYearFromAlbum } from '../utils';
 import { getMoodGradientPair, hexToRgba } from '../moodGradient';
+import {
+  normalizeAlbumAllTimeTier,
+  TASTE_SCORE_ALL_TIME_TIER_LABELS,
+} from '@/lib/albumTasteScore';
 
 export type LibraryViewMode = 'list' | 'moodboard' | 'genreboard';
 
@@ -15,7 +19,7 @@ const coverBadgeStyle = {
   boxShadow: '0 6px 18px rgba(var(--shadow-tint), 0.18)',
 } as const;
 
-const allTimeCrownBadgeStyle = {
+const allTimeTierBadgeStyle = {
   background: '#1A1A1A',
   color: '#F5F5F7',
   boxShadow: '0 6px 18px rgba(var(--shadow-tint), 0.28)',
@@ -120,6 +124,9 @@ export function BoardExpandedAlbumGrid({
       {albums.map((item) => {
         const isAllTime = albumHasAllTimeYear(item.year);
         const badges = hideCoverBadges ? [] : albumCoverBadges(item);
+        const allTimeTierLabel = isAllTime
+          ? TASTE_SCORE_ALL_TIME_TIER_LABELS[normalizeAlbumAllTimeTier(item.all_time_tier)]
+          : null;
         const subtitleText =
           subtitle === 'releaseDate'
             ? item.release_date?.trim()
@@ -137,13 +144,13 @@ export function BoardExpandedAlbumGrid({
             className="relative mb-2 aspect-square shrink-0 overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
             style={{ boxShadow: 'var(--shadow)' }}
           >
-            {hideCoverBadges && isAllTime ? (
+            {hideCoverBadges && allTimeTierLabel ? (
               <span
-                className="absolute left-2 top-2 z-10 inline-flex items-center justify-center rounded-full p-1.5"
-                style={allTimeCrownBadgeStyle}
-                title="All Time"
+                className="absolute left-2 top-2 z-10 inline-flex items-center justify-center rounded-full px-2 py-1 text-[11px] font-semibold leading-none"
+                style={allTimeTierBadgeStyle}
+                title={`All Time ${allTimeTierLabel}`}
               >
-                <Crown className="size-3.5" strokeWidth={2.25} aria-hidden />
+                {allTimeTierLabel}
               </span>
             ) : null}
             {badges.length > 0 ? (

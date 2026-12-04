@@ -42,9 +42,9 @@ export function HeadfiPageHeader({
           <Layers className="size-4 shrink-0 opacity-80" strokeWidth={1.5} />
           <span className="hidden sm:inline">매칭 조합</span>
         </Link>
-        <Link href="/headfi/match-map" className={navButtonClass(activeNav === 'match-map')} aria-label="매칭 맵">
+        <Link href="/headfi/match-map" className={navButtonClass(activeNav === 'match-map')} aria-label="매칭 평가">
           <Grid3x3 className="size-4 shrink-0 opacity-80" strokeWidth={1.5} />
-          <span className="hidden sm:inline">매칭 맵</span>
+          <span className="hidden sm:inline">매칭 평가</span>
         </Link>
         <Link href="/headfi/map" className={navButtonClass(activeNav === 'position')}>
           <Map className="size-4 shrink-0 opacity-80" strokeWidth={1.5} />

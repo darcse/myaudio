@@ -1,0 +1,33 @@
+{
+  "id": "T-180",
+  "feature_id": "GEAR-038",
+  "reason": "spec-change",
+  "origin": "JW 결정 — GEAR-060으로 AI 점수 변별력이 생겨 마스터 페어링 20점 가산점 폐지, M 배지만 유지. 리시버 피커 정렬은 원점수 순(D-012)",
+  "review": "none",
+  "goal": "매칭 점수의 마스터 페어링 +20 가산점을 없애고 모든 합계·평균·정렬을 AI 원점수로 바꾸되, M 배지 표시는 유지한다.",
+  "context": "스펙: feature_list/GEAR.json GEAR-038(새 steps), 결정 docs/decisions.tsv D-012.\n\n[현재 코드]\n- src/lib/headfiMatchScore.ts 하단: MATCH_SCORE_MAX, MASTER_PAIRING_BONUS(20), hasMasterPairingBonus, MatchScoreDisplay{baseTotal, displayTotal, hasMasterBonus, bonusAmount}, computeMatchScoreDisplay, formatMatchScoreTotalLine('합계 N (base + 마스터 가산점 20)')\n- 호출처: src/app/headfi/match/_components/HeadfiMatchContent.tsx(리시버 피커 정렬·점수 표시에 displayTotal), src/app/headfi/match-map/_components/MatchMapTab.tsx(셀·평균 집계에 displayTotal, hasMaster), MatchMapScoreListModal.tsx(total·hasMaster), MatchMapScoreDetail.tsx(formatMatchScoreTotalLine), MatchMapToolbar.tsx LEGEND_ITEMS '270+ · 마스터 M'\n\n[바꿀 것]\n- 가산점 개념 제거: MASTER_PAIRING_BONUS·bonusAmount 삭제. 합계는 drive+synergy+genre 원점수. MATCH_SCORE_MAX는 다른 사용처가 없으면 삭제.\n- M 판정(pairing_combo_id === comboId)은 유지하고, 이름에서 Bonus를 빼 의미를 맞춘다(예: isMasterPairing). MatchScoreDisplay는 {total, isMasterPairing} 수준으로 단순화하고 호출처를 맞춘다. 단순 rename 대신 더 간단한 구조가 있으면 그쪽으로.\n- formatMatchScoreTotalLine: '합계 N' (M이면 '합계 N · 마스터 페어링'). 가산점 내역 문구 제거.\n- 매칭 맵 셀·평균·순위, 점수 목록 모달, 앨범 매칭 리시버 피커 정렬·점수 배지가 모두 원점수를 쓰게 한다. M 배지·M 셀 테두리 등 표시는 그대로 유지.\n- MatchMapToolbar 범례: '270+ · 마스터 M' → '270+'. M 설명이 범례에서 사라지면 범례 끝에 'M 마스터 페어링' 항목을 기존 M 배지 모양으로 추가(구조상 간단할 때만, 아니면 result에 보고).\n- '가산점'·'bonus' 문자열이 headfi 코드에 남지 않게 grep으로 확인.",
+  "scope": {
+    "in": [
+      "src/lib/headfiMatchScore.ts",
+      "src/app/headfi/match/_components/HeadfiMatchContent.tsx",
+      "src/app/headfi/match-map/_components/ 의 MatchMapTab.tsx, MatchMapScoreListModal.tsx, MatchMapScoreDetail.tsx, MatchMapToolbar.tsx 및 같은 값을 쓰는 파일",
+      "TASK.json의 status·result"
+    ],
+    "out": [
+      "DB·pairing_combo_id 저장 로직 변경 금지",
+      "채점 프롬프트·점수 색 구간 변경 금지",
+      "feature_list·docs·HANDOFF.md 수정 금지, passes 변경 금지",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
+    ]
+  },
+  "done": [
+    "합계·평균·정렬 어디에도 +20 가산이 없고 원점수만 쓰인다",
+    "M 배지 표시는 그대로 보인다",
+    "점수 상세 합계 문구에 가산점 내역이 없다",
+    "범례에서 '마스터 M'이 270+ 구간과 분리된다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약"
+  ],
+  "status": "done",
+  "result": "마스터 페어링 +20 가산점을 제거하고 합계·평균·정렬을 AI 원점수(drive+synergy+genre)만 쓰도록 바꿨다. M 판정·배지·셀 테두리는 유지.\n\n변경 요약:\n- headfiMatchScore.ts: MATCH_SCORE_MAX·MASTER_PAIRING_BONUS 삭제. MatchScoreDisplay를 {total, isMasterPairing}로 단순화. formatMatchScoreTotalLine은 '합계 N' / '합계 N · 마스터 페어링'.\n- HeadfiMatchContent·MatchMapTab·MatchMapScoreListModal: displayTotal/hasMasterBonus → total/isMasterPairing.\n- MatchMapToolbar: 범례 '270+'로 분리, 끝에 M 배지 모양 'M 마스터 페어링' 항목 추가.\n- MatchMapScoreDetail는 formatMatchScoreTotalLine 경로만 쓰여 파일 내용 변경 없음.\n- headfi 코드에서 가산점·bonus 문자열 grep 잔여 없음.\n\n바뀐 파일: src/lib/headfiMatchScore.ts, HeadfiMatchContent.tsx, MatchMapTab.tsx, MatchMapScoreListModal.tsx, MatchMapToolbar.tsx, TASK.json\n\n검증: npx tsc --noEmit 통과. npm run lint 0 errors(기존 no-img-element warning 3건, 이번 변경과 무관).\n\ngit diff --stat: 6 files, +60/-53."
+}

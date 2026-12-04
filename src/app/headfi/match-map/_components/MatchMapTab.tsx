@@ -470,7 +470,7 @@ export function MatchMapTab({
   if (allHpRows.length === 0) {
     return (
       <p className="py-12 text-center text-sm opacity-60">
-        매칭맵을 표시하려면 보유중인 유선 헤드폰·이어폰이 필요합니다.
+        매칭 평가를 표시하려면 보유중인 유선 헤드폰·이어폰이 필요합니다.
       </p>
     );
   }
