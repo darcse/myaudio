@@ -10,7 +10,8 @@
 - 직전 완료: T-178 GEAR-060 채점 개선 커밋, 캐시 전체 삭제(docs/sql/261204_T-178.sql), T-179 점수 색 구간 270/260/245/225 + C안 토큰 색(골드→버건디→흐린 버건디) 커밋. passes true
 - JW 성향 12대 반영(docs/sql/261204_T-179-traits.sql) 후 재채점: 밝은 체인(ZEN Air DAC 2+GIGAS 1)은 어두운 헤드폰이, 따뜻한 체인(ZEN DAC 3+CAN 3)은 밝은 헤드폰이 synergy 상위 — 성향 반영 확인, synergy 루브릭 보강 불필요
 - T-180 GEAR-038 마스터 페어링 +20 가산점 폐지, M 배지만 유지, 정렬·평균 모두 원점수(D-012). GEAR-038 passes false로 되돌림
-- 보류: 매칭 맵 1:1 비교
+- GEAR-061 헤르메스 옵시디안 기기 노트 적재 완료(passes true). headfi_notes + upsert_headfi_note·list_headfi_notes RPC(studio_access 토큰 = 뮤직스튜디오 ALBUM_META_TOKEN 값). 노트 8개 적재, 수정 재적재 확인. SQL docs/sql/261204_studio-headfi-notes.sql
+- 보류: 매칭 맵 1:1 비교, 노트 활용 방안(JW가 보유 기기 노트를 다 쓴 뒤 결정)
 - 미커밋 변경: 없음
 
 ## 핵심 결정 (최근)
@@ -21,6 +22,7 @@
 - 응답 스키마 cons→pros→점수→comment(근거 먼저). cons/pros는 저장 안 함
 - DAC/AMP 계열(DAC·AMP·DAC/AMP·DAP·Source) 성향은 JW 직접 입력 + AI 초안(저장은 사용자). 25대 모두 비어 있어 synergy 변별력의 핵심
 - 점수색 270/255/235/210, 평균 막대 180~270 — 추정치. 재채점 분포 보고 재조정
+- 노트는 headfi 컬럼이 아닌 별도 테이블(headfi select('*') 9곳 부담 회피), 원문 그대로 저장·가공은 myaudio 쪽. 앱 코드는 아직 headfi_notes를 읽지 않음. 옵시디안 삭제는 DB에 반영 안 됨(삭제 RPC 없음, 필요 시 추가)
 
 ## 주의사항
 
@@ -31,5 +33,6 @@
 
 ## 다음 첫 액션
 
-1. GEAR-060·GEAR-038 passes true 완료. 다음 작업은 JW에게 묻는다(보류: 매칭 맵 1:1 비교)
+1. 다음 작업은 JW에게 묻는다(보류: 매칭 맵 1:1 비교, 노트 활용)
+2. 노트 활용 후보: ai_review_summary(1500자 상한, AI 분석·매칭·추천 앨범·포지션 라벨로 전파, HP는 매칭 캐시 무효화) / DAC·AMP 성향 초안(headfi-trait-draft) 입력 / 스펙 표
 3. Antigravity 브라우저 위임은 필요 시 JW에게 먼저 묻는다(메모리)

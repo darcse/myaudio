@@ -984,6 +984,6 @@
         "같은 노트를 수정해 다시 넣으면 행이 하나로 유지되고 synced_at이 갱신되는지 list_headfi_notes로 확인",
         "잘못된 토큰으로 호출하면 forbidden으로 거절되는지 확인"
       ],
-      "passes": false
+      "passes": true
     }
 ]
