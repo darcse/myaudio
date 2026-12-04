@@ -564,7 +564,7 @@ export function HeadfiRadarSection({
                 </div>
               ) : soundAnalysis ? (
                 <div
-                  className="text-base space-y-3 p-4 rounded-xl leading-relaxed"
+                  className="text-sm space-y-3 p-4 rounded-xl leading-relaxed"
                   style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)' }}
                 >
                   {splitProseParagraphs(soundAnalysis).map((paragraph, index) => (
