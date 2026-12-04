@@ -14,6 +14,7 @@ import { HeadfiFormAccessoryLinks } from './HeadfiFormAccessoryLinks';
 import { HeadfiFormDacAmpSection } from './HeadfiFormDacAmpSection';
 import { HeadfiFormDapSection } from './HeadfiFormDapSection';
 import { HeadfiFormFrGraphSection } from './HeadfiFormFrGraphSection';
+import { HeadfiFormDacAmpTraits } from './HeadfiFormDacAmpTraits';
 import { HeadfiFormListeningEvaluation } from './HeadfiFormListeningEvaluation';
 import { HeadfiFormTextInput } from './HeadfiFormSharedFields';
 import { HeadfiFormSourceEtcSection } from './HeadfiFormSourceEtcSection';
@@ -22,10 +23,33 @@ import { HeadfiFormWiredSection } from './HeadfiFormWiredSection';
 import { HeadfiFormWirelessSection } from './HeadfiFormWirelessSection';
 import type { HeadfiFormProps } from './headfiFormTypes';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
-import { getListeningEvaluationFormError } from '../listeningEvaluation';
+import {
+  getListeningEvaluationFormError,
+  getTraitFormError,
+} from '../listeningEvaluation';
 import { getHeadfiFormCategoryFlags, INPUT_BASE_CLASS } from './headfiFormUtils';
 
 type HeadfiFormTab = 'basic' | 'analysis' | 'accessory';
+
+function isWiredTraitCategory(category: string): boolean {
+  return category === '헤드폰' || category === '이어폰';
+}
+
+function isDacAmpTraitCategory(category: string): boolean {
+  return (
+    category === 'DAC' ||
+    category === 'AMP' ||
+    category === 'DAC/AMP' ||
+    category === 'DAP' ||
+    category === 'Source'
+  );
+}
+
+function traitCategoryGroup(category: string): 'wired' | 'dac' | null {
+  if (isWiredTraitCategory(category)) return 'wired';
+  if (isDacAmpTraitCategory(category)) return 'dac';
+  return null;
+}
 
 const TAB_GRID_CLASS = 'grid grid-cols-2 gap-x-6 gap-y-4';
 const LEFT_FIELDS_CLASS = 'grid grid-cols-2 gap-x-6 gap-y-4 md:flex md:flex-col md:gap-4';
@@ -52,8 +76,18 @@ export function HeadfiForm({
   onFrGraphFileChange,
   isSaving = false,
 }: HeadfiFormProps) {
-  const { hasCategory, isWired, isWireless, isSpeaker, isDap, isSourceOrEtc, isSource, showDacAmpSpecForm } =
-    getHeadfiFormCategoryFlags(formData.category);
+  const {
+    hasCategory,
+    isWired,
+    isWireless,
+    isSpeaker,
+    isDap,
+    isSourceOrEtc,
+    isSource,
+    isDacAmp,
+    showDacAmpSpecForm,
+  } = getHeadfiFormCategoryFlags(formData.category);
+  const showDacAmpTraits = isDacAmp || isDap || isSource;
   const gearId = 'id' in selectedItem && selectedItem.id ? Number(selectedItem.id) : null;
   const usingAccessoryCache = accessoryCacheReady !== undefined;
   const [accessories, setAccessories] = useState<HeadfiAccessory[]>(accessoriesProp ?? []);
@@ -126,6 +160,13 @@ export function HeadfiForm({
         toast.error(evaluationError);
         return;
       }
+    } else if (showDacAmpTraits) {
+      const traitError = getTraitFormError(formData);
+      if (traitError) {
+        setListenError(traitError);
+        toast.error(traitError);
+        return;
+      }
     }
     setListenError(null);
     setLinkSaving(true);
@@ -189,7 +230,29 @@ export function HeadfiForm({
               </div>
               <div className="col-span-2">
                 <label className="mb-1 block text-sm font-semibold opacity-90">카테고리</label>
-                <select className="select-apple h-[42px] w-full px-3 py-2" value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })}>
+                <select
+                  className="select-apple h-[42px] w-full px-3 py-2"
+                  value={formData.category}
+                  onChange={(e) => {
+                    const nextCategory = e.target.value;
+                    const prevGroup = traitCategoryGroup(formData.category);
+                    const nextGroup = traitCategoryGroup(nextCategory);
+                    const clearTraits =
+                      prevGroup != null && nextGroup != null && prevGroup !== nextGroup;
+                    setFormData({
+                      ...formData,
+                      category: nextCategory,
+                      ...(clearTraits
+                        ? {
+                            trait_warmth: '',
+                            trait_brightness: '',
+                            trait_vocal_position: '',
+                            trait_bass_decay: '',
+                          }
+                        : {}),
+                    });
+                  }}
+                >
                   <option value="">선택</option>
                   {HEADFI_CATEGORY_OPTIONS.map((categoryOption) => (
                     <option key={categoryOption} value={categoryOption}>{categoryOption}</option>
@@ -286,6 +349,20 @@ export function HeadfiForm({
                 ) : null}
                 {isSourceOrEtc && !isSource ? (
                   <HeadfiFormSourceEtcSection formData={formData} setFormData={setFormData} />
+                ) : null}
+                {showDacAmpTraits ? (
+                  <>
+                    <HeadfiFormDacAmpTraits
+                      formData={formData}
+                      setFormData={setFormData}
+                      gearId={gearId}
+                    />
+                    {listenError ? (
+                      <p className="col-span-2 text-sm" style={{ color: 'var(--destructive, #dc2626)' }}>
+                        {listenError}
+                      </p>
+                    ) : null}
+                  </>
                 ) : null}
               </div>
               {isWired ? (

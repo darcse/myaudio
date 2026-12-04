@@ -2,7 +2,10 @@ import type { Headfi } from '@/app/headfi/types';
 import { formatVrms, formatDacAmpSpecsForPrompt } from '@/app/headfi/dacAmpSpec';
 import { formatComboConnectionSuffix } from '@/app/headfi/headfiComboUtils';
 import { formatFrInterpretationForPrompt } from '@/lib/headfiAlbumMatch';
-import { buildHeadfiSoundScoresPromptBlock } from '@/lib/headfiSoundScores';
+import {
+  buildHeadfiSoundScoresPromptBlock,
+  formatTraitAxisForPrompt,
+} from '@/lib/headfiSoundScores';
 
 export { parseFrInterpretationSummary } from '@/lib/headfiAlbumMatch';
 
@@ -56,6 +59,7 @@ export function isWiredHeadphoneEarphoneCategory(category: string | null | undef
 export type CompressedCandidate = {
   id: number;
   name: string;
+  formType: string;
   connector: string;
   rkOrImpedance: string;
   db1: string;
@@ -104,6 +108,35 @@ export function formatGenres(genres: string[] | null | undefined, max = 3): stri
   return genres.slice(0, max).join(', ');
 }
 
+function formatFormType(item: Headfi): string {
+  const type1 = item.type1?.trim() || '';
+  const type2 = item.type2?.trim() || '';
+  if (!type1 && !type2) return '-';
+  if (type1 && type2) return `${type1}/${type2}`;
+  return type1 || type2;
+}
+
+function formatComboTraitLine(item: Headfi): string | null {
+  const warmth = item.trait_warmth;
+  const brightness = item.trait_brightness;
+  const vocal = item.trait_vocal_position;
+  const decay = item.trait_bass_decay;
+  const hasAny =
+    (warmth != null && Number.isFinite(Number(warmth))) ||
+    (brightness != null && Number.isFinite(Number(brightness))) ||
+    (vocal != null && Number.isFinite(Number(vocal))) ||
+    (decay != null && Number.isFinite(Number(decay)));
+  if (!hasAny) return null;
+  const axis = (value: number | null | undefined) => {
+    const formatted = formatTraitAxisForPrompt(value);
+    if (formatted === '모름') return '-';
+    const n = Number(formatted);
+    if (Number.isFinite(n) && n > 0) return `+${n}`;
+    return formatted;
+  };
+  return `성향 warmth:${axis(warmth)} brightness:${axis(brightness)} vocal:${axis(vocal)} decay:${axis(decay)}`;
+}
+
 export function compressCandidateRow(item: Headfi): CompressedCandidate {
   const isWired = isWiredHeadphoneEarphoneCategory(item.category);
   const isDacSide = isDacAmpDapCategory(item.category);
@@ -123,6 +156,7 @@ export function compressCandidateRow(item: Headfi): CompressedCandidate {
   return {
     id: item.id,
     name: deviceName(item.brand, item.model),
+    formType: isWired ? formatFormType(item) : '-',
     connector: isWired ? item.connector?.trim() || '-' : '-',
     rkOrImpedance,
     db1,
@@ -140,7 +174,7 @@ export function compressCandidateRow(item: Headfi): CompressedCandidate {
 }
 
 export function candidateLine(row: CompressedCandidate): string {
-  return `${row.id}|${row.name}|${row.connector}|${row.rkOrImpedance}|${row.db1}|${row.vrms32}|${row.vrms300}|${row.low}|${row.mid}|${row.high}|${row.musicality}|${row.trait_warmth}|${row.trait_brightness}|${row.trait_vocal_position}|${row.trait_bass_decay}`;
+  return `${row.id}|${row.name}|${row.formType}|${row.connector}|${row.rkOrImpedance}|${row.db1}|${row.vrms32}|${row.vrms300}|${row.low}|${row.mid}|${row.high}|${row.musicality}|${row.trait_warmth}|${row.trait_brightness}|${row.trait_vocal_position}|${row.trait_bass_decay}`;
 }
 
 export function buildHeadphoneListeningContextForPrompt(item: Headfi): string | null {
@@ -180,8 +214,12 @@ function buildComboGearSpecBlock(
   if (isDacAmpDapCategory(item.category) || options?.forceOutputSpecs) {
     const specs = formatDacAmpSpecsForPrompt(item);
     lines.push(
-      `  구동방식/등급:${specs.driveGrade} | Chipset:${specs.chipset} | Rk:${specs.rk} | Vrms@32Ω:${specs.vrms32} | Vrms@300Ω:${specs.vrms300}`,
+      `  구동방식/등급:${specs.driveGrade} | Chipset:${specs.chipset} | Rk:${specs.rk} | Vrms(밸런스):${specs.vrms32} | Vrms(싱글엔드):${specs.vrms300}`,
     );
+  }
+  const traitLine = formatComboTraitLine(item);
+  if (traitLine) {
+    lines.push(`  ${traitLine}`);
   }
   return lines.join('\n');
 }

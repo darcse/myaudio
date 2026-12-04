@@ -8,6 +8,8 @@ type HeadfiMatchRow = Record<string, unknown>;
 const WIRED_HP_IEM_MATCH_FIELDS = [
   'category',
   'status2',
+  'type1',
+  'type2',
   'impedance',
   'connector',
   'db1',
@@ -41,6 +43,10 @@ const DAC_AMP_DAP_MATCH_FIELDS = [
   'output_impedance',
   'vrms_bal',
   'vrms_single',
+  'trait_warmth',
+  'trait_brightness',
+  'trait_vocal_position',
+  'trait_bass_decay',
 ] as const;
 
 function normalizeScalar(value: unknown): string {
@@ -65,10 +71,14 @@ function normalizeField(field: string, value: unknown): string {
   return normalizeScalar(value);
 }
 
+function isDacAmpDapOrSourceCategory(category: string): boolean {
+  return isDacAmpDapCategory(category) || category === 'Source';
+}
+
 function matchFieldsForCategory(category: unknown): readonly string[] {
   const cat = typeof category === 'string' ? category : '';
   if (isWiredHeadphoneEarphoneCategory(cat)) return WIRED_HP_IEM_MATCH_FIELDS;
-  if (isDacAmpDapCategory(cat)) return DAC_AMP_DAP_MATCH_FIELDS;
+  if (isDacAmpDapOrSourceCategory(cat)) return DAC_AMP_DAP_MATCH_FIELDS;
   return ['category', 'status2'];
 }
 

@@ -178,6 +178,17 @@ export function parseTraitScore(raw: string | undefined, label: string): number 
   }
 }
 
+export function getTraitFormError(data: HeadfiFormData): string | null {
+  for (const field of LISTENING_TRAIT_FIELDS) {
+    try {
+      parseTraitScore(data[field], TRAIT_LABELS[field]);
+    } catch (error) {
+      return error instanceof Error ? error.message : '성향 값이 올바르지 않습니다.';
+    }
+  }
+  return null;
+}
+
 export function getListeningEvaluationFormError(data: HeadfiFormData): string | null {
   for (const field of LISTENING_PERFORMANCE_FIELDS) {
     try {
@@ -186,14 +197,16 @@ export function getListeningEvaluationFormError(data: HeadfiFormData): string | 
       return error instanceof Error ? error.message : '청음 평가 값이 올바르지 않습니다.';
     }
   }
-  for (const field of LISTENING_TRAIT_FIELDS) {
-    try {
-      parseTraitScore(data[field], TRAIT_LABELS[field]);
-    } catch (error) {
-      return error instanceof Error ? error.message : '청음 평가 값이 올바르지 않습니다.';
-    }
-  }
-  return null;
+  return getTraitFormError(data) ?? null;
+}
+
+export function traitColumnsFromForm(data: HeadfiFormData) {
+  return {
+    trait_warmth: parseTraitScore(data.trait_warmth, TRAIT_LABELS.trait_warmth),
+    trait_brightness: parseTraitScore(data.trait_brightness, TRAIT_LABELS.trait_brightness),
+    trait_vocal_position: parseTraitScore(data.trait_vocal_position, TRAIT_LABELS.trait_vocal_position),
+    trait_bass_decay: parseTraitScore(data.trait_bass_decay, TRAIT_LABELS.trait_bass_decay),
+  };
 }
 
 export function countFilledPerformanceScores(data: HeadfiFormData): number {

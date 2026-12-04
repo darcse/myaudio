@@ -1,22 +1,12 @@
 'use client';
 
-import type { CSSProperties } from 'react';
 import {
   countFilledPerformanceScores,
   LISTENING_PERFORMANCE_GROUPS,
-  LISTENING_TRAIT_DISPLAY,
-  LISTENING_TRAIT_STEPS,
 } from '../listeningEvaluation';
 import type { HeadfiFormData } from '../types';
 import type { HeadfiFormSectionProps } from './headfiFormTypes';
-
-function traitButtonStyle(active: boolean): CSSProperties {
-  return {
-    background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-    color: active ? 'var(--background)' : 'var(--foreground)',
-    border: '1px solid var(--border)',
-  };
-}
+import { HeadfiFormTraitInputs } from './HeadfiFormTraitInputs';
 
 export function HeadfiFormListeningEvaluation({ formData, setFormData }: HeadfiFormSectionProps) {
   const filled = countFilledPerformanceScores(formData);
@@ -61,39 +51,8 @@ export function HeadfiFormListeningEvaluation({ formData, setFormData }: HeadfiF
           </div>
         ))}
 
-        <h3 className="mb-2 mt-6 text-sm font-semibold opacity-90">성향 (선택, 중앙=중립)</h3>
-        <p className="mb-3 text-xs opacity-60">미선택은 — 입니다. 같은 칸을 다시 누르면 해제됩니다. 0(중립)과 미입력은 다릅니다.</p>
-        <div className="space-y-3">
-          {LISTENING_TRAIT_DISPLAY.map((row) => {
-            const current = String(formData[row.key] ?? '').trim();
-            return (
-              <div key={row.key} className="grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] items-center gap-2">
-                <span className="text-right text-xs opacity-70">{row.left}</span>
-                <div className="flex flex-col items-center gap-1">
-                  <div className="flex items-center justify-center gap-1">
-                    {LISTENING_TRAIT_STEPS.map((step) => {
-                      const selected = current === String(step);
-                      return (
-                        <button
-                          key={step}
-                          type="button"
-                          className="flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums transition-colors"
-                          style={traitButtonStyle(selected)}
-                          aria-pressed={selected}
-                          aria-label={`${row.en} ${step}`}
-                          onClick={() => setField(row.key, selected ? '' : String(step))}
-                        >
-                          {step > 0 ? `+${step}` : String(step)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {current === '' ? <span className="text-[10px] leading-none opacity-50">—</span> : null}
-                </div>
-                <span className="text-xs opacity-70">{row.right}</span>
-              </div>
-            );
-          })}
+        <div className="mt-6">
+          <HeadfiFormTraitInputs formData={formData} setFormData={setFormData} />
         </div>
       </div>
     </div>

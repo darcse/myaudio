@@ -18,19 +18,19 @@ const CONNECTION_FILTER_OPTIONS: ConnectionFilter[] = ['전체', 'USB', 'XLR', '
 
 const LEGEND_ITEMS: { label: string; swatch: string }[] = [
   {
-    label: '285+ · 마스터 M',
+    label: '270+ · 마스터 M',
     swatch: 'color-mix(in srgb, #22a06b 62%, var(--card-bg))',
   },
   {
-    label: '270–284',
+    label: '255–269',
     swatch: 'color-mix(in srgb, #e5a100 62%, var(--card-bg))',
   },
   {
-    label: '240–269',
+    label: '235–254',
     swatch: 'color-mix(in srgb, #5bb8e8 55%, var(--card-bg))',
   },
   {
-    label: '210–239',
+    label: '210–234',
     swatch: 'var(--match-score-gray-strong)',
   },
   {

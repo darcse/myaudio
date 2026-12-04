@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { analyzeHeadfiMatchScore } from '@/lib/openaiHeadfi';
+import { analyzeHeadfiMatchScore } from '@/lib/geminiHeadfiMatchScore';
 import {
   buildComboBaseForPrompt,
   buildHeadphoneListeningContextSections,

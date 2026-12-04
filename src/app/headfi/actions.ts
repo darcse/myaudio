@@ -19,7 +19,7 @@ import {
   normalizeComboOptionValue,
 } from './headfiComboUtils';
 import { normalizeHeadfiAccessoryStatus } from './headfiStatus';
-import { wiredListeningScoreColumns } from './listeningEvaluation';
+import { traitColumnsFromForm, wiredListeningScoreColumns } from './listeningEvaluation';
 import { normalizeHeadfiConnector } from './utils';
 import { HEADFI_SALE_ACCESSORY_CATEGORY, isHeadfiSaleAccessoryCategory } from '@/lib/headfiMatchScore';
 
@@ -147,6 +147,7 @@ function mapHeadfiData(data: HeadfiFormData) {
       chipset: data.chipset?.trim() ?? '',
       vrms_bal: optionalFiniteNumber(data.vrms_bal),
       vrms_single: optionalFiniteNumber(data.vrms_single),
+      ...traitColumnsFromForm(data),
     };
   }
 
@@ -161,6 +162,7 @@ function mapHeadfiData(data: HeadfiFormData) {
       vrms_single: optionalFiniteNumber(data.vrms_single),
       dap_spec: data.dap_spec?.trim() ?? '',
       dap_output: data.dap_output?.trim() ?? '',
+      ...traitColumnsFromForm(data),
     };
   }
 
@@ -193,6 +195,7 @@ function mapHeadfiData(data: HeadfiFormData) {
       chipset: data.chipset?.trim() ?? '',
       vrms_bal: optionalFiniteNumber(data.vrms_bal),
       vrms_single: optionalFiniteNumber(data.vrms_single),
+      ...traitColumnsFromForm(data),
     };
   }
 

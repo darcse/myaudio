@@ -1,4 +1,4 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, type Schema, ThinkingLevel } from '@google/genai';
 import {
   extractJsonArrayFromText,
   extractJsonObjectFromText,
@@ -25,6 +25,8 @@ const genAI = new GoogleGenAI({
   httpOptions: { retryOptions: { attempts: 1 } },
 });
 
+export type GeminiThinkingLevel = 'minimal' | 'low' | 'medium' | 'high';
+
 type GenerateGeminiTextOptions = {
   fnName: string;
   prompt: string;
@@ -32,7 +34,23 @@ type GenerateGeminiTextOptions = {
   googleSearch?: boolean;
   maxOutputTokens?: number;
   temperature?: number;
+  model?: string;
+  responseSchema?: Schema;
+  thinkingLevel?: GeminiThinkingLevel;
 };
+
+function resolveThinkingLevel(level: GeminiThinkingLevel): ThinkingLevel {
+  switch (level) {
+    case 'minimal':
+      return ThinkingLevel.MINIMAL;
+    case 'low':
+      return ThinkingLevel.LOW;
+    case 'medium':
+      return ThinkingLevel.MEDIUM;
+    case 'high':
+      return ThinkingLevel.HIGH;
+  }
+}
 
 export type GeminiGroundingSource = {
   title: string;
@@ -74,17 +92,26 @@ function logGeminiFailure(fnName: string, error: unknown) {
   });
 }
 
-async function generateGeminiText(options: GenerateGeminiTextOptions): Promise<GeminiTextResult> {
+export async function generateGeminiText(options: GenerateGeminiTextOptions): Promise<GeminiTextResult> {
   try {
     return await withRetry(async () => {
       const response = await genAI.models.generateContent({
-        model: resolveGeminiModel(),
+        model: options.model?.trim() || resolveGeminiModel(),
         contents: options.prompt,
         config: {
           ...(options.systemInstruction ? { systemInstruction: options.systemInstruction } : {}),
           ...(options.googleSearch ? { tools: [{ googleSearch: {} }] } : {}),
           ...(options.maxOutputTokens != null ? { maxOutputTokens: options.maxOutputTokens } : {}),
           ...(options.temperature != null ? { temperature: options.temperature } : {}),
+          ...(options.responseSchema
+            ? {
+                responseMimeType: 'application/json',
+                responseSchema: options.responseSchema,
+              }
+            : {}),
+          ...(options.thinkingLevel
+            ? { thinkingConfig: { thinkingLevel: resolveThinkingLevel(options.thinkingLevel) } }
+            : {}),
         },
       });
       const text = response.text?.trim() ?? '';

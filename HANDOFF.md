@@ -3,33 +3,33 @@
 > 갱신은 기능 단위 커밋·푸시 또는 기기·에이전트 전환 시점에만 한다. 통째로 덮어쓰고 누적하지 않는다. 50~100줄 이내.
 > 순서: TASK.json 갱신 → 이 파일 덮어쓰기 → 같은 커밋·푸시. 상태값·명세는 적지 않고 TASK id·feature id·경로로 가리킨다.
 
-- 갱신: 2026-12-03 / 기기: 맥미니 / 에이전트: claude
+- 갱신: 2026-12-04 / 기기: 맥미니 / 에이전트: claude
 
 ## 현재 상태
 
-- 직전 완료: T-177 GEAR-059 앨범 매칭 조합 기반 선택·UI 개편 구현·codex 검수·커밋. passes는 JW 브라우저 확인 대기(false)
-- GEAR-058 감도 환산은 passes true
+- 직전 완료: T-178 GEAR-060 매칭 맵 채점 변별력 개선(Gemini 3.8 flash 전환·루브릭·상한 규칙·responseSchema·DAC/AMP 성향 입력+AI 초안·점수색 구간) 구현·codex 검수·커밋. passes는 JW 확인 대기(false)
+- 남은 일: headfi_match_cache 전체 삭제(523건, 옛 기준 점수) — JW 확인 후 플래너가 SQL 실행, docs/sql/에 전문 저장
 - 보류: 매칭 맵 1:1 비교
 - 미커밋 변경: 없음
 
 ## 핵심 결정 (최근)
 
-- 앨범 매칭은 단일 DAC/AMP 대신 매칭 조합(headfi_combos) + 리시버 선택. 조합 대상은 매칭 맵과 같음(활성·is_matching, 소스 단독·스피커 제외) + 미보유 기기 조합 제외
-- 추천은 '추천 받기' 버튼 유지(Gemini 호출 비용·지연 때문에 선택 즉시 자동 추천 안 함)
-- 리시버 피커: 전체/헤드폰/이어폰 필터, 선택 조합의 매칭 점수(마스터 가산점 반영 displayTotal) 내림차순, 점수 없음은 맨 아래
-- 결과 배치 A안(1위 크게 + 2×2). Stitch 샘플의 시너지 %·장르 필터·랜덤·프리셋·Material 색은 제외
-- API body {comboId, headphoneId}. Gemini에는 조합 체인·연결·헤드폰 직결 단(select2 ?? select1) 앰프타입·출력 임피던스
-- 요청 중에는 STEP 1·2 칸 비활성화(이전 요청 결과가 새 선택에 표시되는 문제 방지)
-- codex 반박·보류: docs/decisions.tsv D-008~D-010
+- 채점 모델: GEMINI_MATCH_SCORE_MODEL(기본 gemini-3.8-flash, temperature 0, thinkingLevel LOW — MINIMAL은 400). 다른 Gemini 기능은 flash-lite 유지. OpenAI 채점은 "한번 써보자"였을 뿐이라 제거(openaiArtistBio는 유지)
+- 2027-01-01부터 gemini-4-hydrogen으로 교체(D-011, 1월부터 비용 동일). 구글 캘린더 1/1 10:00 알림 등록. 교체 시 캐시 다시 비우고 재채점 → 전체 재채점은 1월에 한 번만, 지금은 조합 2~3개로 분포만 확인
+- 루브릭: 무난=75 기준, 90+는 근거 필요. 상한 ① 평판형·150Ω+ 후보 × 직결 단 '저전력 효율형' 또는 Vrms(밸런스)<2V → drive≤82 ② 밝음 중복 synergy≤82 ③ 고감도 저임피던스 이어폰 × '광대역 전력형' drive -5~-10
+- 응답 스키마 cons→pros→점수→comment(근거 먼저). cons/pros는 저장 안 함
+- DAC/AMP 계열(DAC·AMP·DAC/AMP·DAP·Source) 성향은 JW 직접 입력 + AI 초안(저장은 사용자). 25대 모두 비어 있어 synergy 변별력의 핵심
+- 점수색 270/255/235/210, 평균 막대 180~270 — 추정치. 재채점 분포 보고 재조정
 
 ## 주의사항
 
 - 세션 시작 시 HARNESS.md·CONVENTIONS.md 먼저, 작업 대상의 docs/specs/headfi.md도 읽는다
-- 신규 기능 TASK는 review·reason·origin 필수
-- 워커 지시 전 TASK.json 쓰기 성공을 먼저 확인한다
-- 앨범 매칭 화면: src/app/headfi/match/_components/(HeadfiMatchContent·MatchPickerModal·MatchAlbumResults), API src/app/api/headfi-album-match/route.ts, 프롬프트 src/lib/gemini.ts recommendHeadfiAlbumMatch
+- 신규 기능 TASK는 review·reason·origin 필수. 워커 지시 전 TASK.json 쓰기 성공을 먼저 확인
+- 채점: src/lib/geminiHeadfiMatchScore.ts(analyzeHeadfiMatchScore·성향 초안), 프롬프트 재료 src/lib/headfiMatchScore.ts, API src/app/api/headfi-match-score/route.ts·headfi-trait-draft/route.ts
+- 성향 입력 UI: src/app/headfi/_components/HeadfiFormDacAmpTraits.tsx·HeadfiFormTraitInputs.tsx
 
 ## 다음 첫 액션
 
-1. JW에게 GEAR-059 steps 브라우저 확인 결과를 받는다(/headfi/match: 조합 피커, 리시버 필터·점수 정렬, 추천 받기 → A안 결과)
-2. 통과면 feature_list/GEAR.json GEAR-059 passes true → grep 확인 → 커밋·푸시. 실패면 BUG 추가 후 새 TASK
+1. JW 확인 받고 `delete from headfi_match_cache;` 실행 → docs/sql/261204_T-178.sql 저장·커밋
+2. JW가 DAC/AMP 성향 입력(AI 초안) 후 매칭 맵에서 조합 2~3개 재채점 → 점수 분포 SQL로 확인, 색 구간 재조정 필요 여부 판단
+3. GEAR-060 steps 확인 결과로 passes 갱신
