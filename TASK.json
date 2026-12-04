@@ -1,31 +1,27 @@
 {
-  "id": "T-181",
+  "id": "T-182",
   "reason": "spec-change",
-  "origin": "JW 요청 — '매칭 맵' 명칭을 '매칭 평가'로, 아티스트 상세 앨범의 All Time 왕관 아이콘을 등급(S/SS/SSS) 표시로",
+  "origin": "JW 요청 — 헤드폰·이어폰 등록·수정 모달의 매칭 조합 셀렉트에 모델명만 깔끔하게",
   "review": "none",
-  "goal": "헤드파이 '매칭 맵' 메뉴·제목·문구를 '매칭 평가'로 바꾸고, 아티스트 상세 앨범 그리드의 All Time 왕관 배지를 등급 텍스트(S/SS/SSS)로 바꾼다.",
-  "context": "[1. 명칭 변경 — 화면 표시 문구만, 라우트(/headfi/match-map)·파일명·변수명은 그대로]\n- src/app/headfi/_components/HeadfiPageHeader.tsx 45~47행: aria-label·span '매칭 맵' → '매칭 평가'\n- src/app/headfi/match-map/_components/HeadfiMatchMapContent.tsx 111행: HeadfiSubHeader title '매칭 맵' → '매칭 평가'\n- src/app/headfi/match-map/_components/MatchMapTab.tsx 473행: '매칭맵을 표시하려면' → '매칭 평가를 표시하려면'\n- 그 밖에 화면에 보이는 '매칭맵'·'매칭 맵' 문자열이 src에 있으면 grep으로 찾아 같이 바꾼다(메타 title 등 포함). 코드 식별자는 바꾸지 않는다.\n\n[2. All Time 등급 배지]\n- src/app/albums/_components/albumBoardShared.tsx BoardExpandedAlbumGrid: hideCoverBadges && isAllTime일 때 Crown 아이콘 배지를 그린다(140~148행). 이 배지는 아티스트 상세(src/app/artists/_components/ArtistDetailPanel.tsx 372행 hideCoverBadges)에서만 쓰인다.\n- Crown 대신 등급 텍스트를 표시: src/lib/albumTasteScore.ts의 normalizeAlbumAllTimeTier(item.all_time_tier)와 TASTE_SCORE_ALL_TIME_TIER_LABELS(1:'S', 2:'SS', 3:'SSS')를 재사용. 배지 모양·위치·allTimeCrownBadgeStyle 색은 유지하고, 원형 아이콘 칸을 텍스트가 들어가는 pill(rounded-full px-2 py-1 text-[11px] font-semibold leading-none 수준)로 바꾼다. title은 'All Time S' 형식.\n- Crown import가 더 이상 안 쓰이면 제거. 스타일 이름이 Crown을 가리키면 의미에 맞게 이름만 바꿔도 된다.",
+  "goal": "헤드폰·이어폰 폼의 매칭 조합(pairing_combo_id) 셀렉트 옵션을 '소스 → 기기1 + 기기2' 모델명만으로 표시한다.",
+  "context": "[현재]\n- 옵션은 src/app/headfi/useHeadfiComboOptions.ts의 comboOptions(label: formatComboLabel) → 'Apple iPhone Air (Source) → iFi UP PLAY (기타) + iFi Go Blu Air (DAC/AMP) · USB · 블루투스'처럼 브랜드·카테고리·연결 정보가 모두 붙는다.\n- 이 comboOptions는 HeadfiForm의 HeadfiFormWiredSection 셀렉트에만 쓰인다(HeadfiLibraryContent·DashboardContent·AlbumStatsContent가 폼에 전달). 감상 기록용 comboOptions는 별도 훅(useListenHistoryGearForm)이라 영향 없음 — grep으로 재확인.\n\n[바꿀 것]\n- src/app/headfi/headfiComboUtils.ts의 buildListenHistoryComboLabels(combos, gearById)를 재사용해 label을 만든다. 이 함수는 모델명만(formatGearMapLabel) 쓰고, 모델명이 같은 조합이 2개 이상일 때만 짧은 연결 정보를 붙인다. 예: 'iPhone Air → UP PLAY + Go Blu Air'.\n- useHeadfiComboOptions에서 필터(활성·소스 단독 제외)한 조합으로 라벨 맵을 만들고 comboOptions의 label에 쓴다. formatComboLabel import가 미사용이 되면 제거(다른 곳에서 쓰면 함수는 유지).\n- getPairingComboLabel(목록·카드 표시)은 바꾸지 않는다.",
   "scope": {
     "in": [
-      "src/app/headfi/_components/HeadfiPageHeader.tsx",
-      "src/app/headfi/match-map/_components/ 안 화면 문구",
-      "src/app/albums/_components/albumBoardShared.tsx",
-      "같은 문구를 화면에 보여주는 다른 파일(필요한 경우만)",
+      "src/app/headfi/useHeadfiComboOptions.ts",
       "TASK.json의 status·result"
     ],
     "out": [
-      "라우트·폴더·파일명·코드 식별자 변경 금지",
-      "앨범 보드의 다른 배지(연도·All Time 텍스트 배지) 변경 금지",
+      "감상 기록·앨범 폼의 조합 셀렉트 변경 금지",
+      "getPairingComboLabel·headfiComboUtils.ts 함수 동작 변경 금지",
       "feature_list·docs·HANDOFF.md 수정 금지",
       "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
     ]
   },
   "done": [
-    "헤드파이 메뉴·서브헤더·빈 상태 문구에 '매칭 평가'가 보이고 '매칭 맵/매칭맵' 표시 문구가 남지 않는다",
-    "아티스트 상세의 All Time 앨범 커버에 왕관 대신 S/SS/SSS 배지가 보인다",
+    "헤드폰·이어폰 폼의 매칭 조합 셀렉트가 모델명 체인만 보여주고, 같은 이름이 겹칠 때만 연결 정보가 붙는다",
     "npx tsc --noEmit, npm run lint 통과",
     "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약"
   ],
   "status": "done",
-  "result": "변경 요약: 헤드파이 화면 표시 문구 '매칭 맵/매칭맵' → '매칭 평가'(라우트·식별자 유지). 아티스트 상세 All Time 커버 배지를 Crown → S/SS/SSS 텍스트 pill로 교체(normalizeAlbumAllTimeTier·TASTE_SCORE_ALL_TIME_TIER_LABELS 재사용, 색·위치 유지).\n바뀐 파일: HeadfiPageHeader.tsx, HeadfiMatchMapContent.tsx, MatchMapTab.tsx, albumBoardShared.tsx (+ TASK.json status·result).\n건너뛴 항목: 없음. src 내 '매칭 맵/매칭맵' 표시 문구 잔여 없음. 메타 title 없음.\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 no-img-element warning 3건만, 이번 변경 파일 아님).\ngit diff --stat(구현 파일): albumBoardShared.tsx 21, HeadfiPageHeader.tsx 4, HeadfiMatchMapContent.tsx 2, MatchMapTab.tsx 2 — 4 files, +18 -11."
+  "result": "useHeadfiComboOptions의 comboOptions label을 formatComboLabel → buildListenHistoryComboLabels로 교체. 필터(활성·소스 단독 제외)한 조합으로 라벨 맵을 만들고, 모델명 체인만 표시하며 동일 base가 2개 이상일 때만 짧은 연결 접미사를 붙인다. formatComboLabel import 제거(함수 자체·다른 호출처 유지). getPairingComboLabel 미변경.\n\n바뀐 파일: src/app/headfi/useHeadfiComboOptions.ts, TASK.json(status·result)\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(0 errors; match-map 3개 파일의 기존 no-img-element warning만).\n\ngit diff --stat: TASK.json | 24 ++++++++++--------------, useHeadfiComboOptions.ts | 27 ++++++++++++++++----------- (2 files, 26 insertions, 25 deletions)\n\n커밋·푸시 안 함(지시 금지)."
 }
