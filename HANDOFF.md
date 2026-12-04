@@ -9,7 +9,8 @@
 
 - 직전 완료: T-183 GEAR-062 노트 기반 외부 리뷰 요약 + AI 분석에 '확인되지 않은 항목' 전달 + 청음 평가 탭 글자 확대. 커밋·푸시 완료, JW 브라우저 확인 대기(passes false)
 - 일괄 스크립트로 보유 유선 HP/IEM 31대 외부 리뷰를 노트 기반으로 재생성 완료(OK 31 / FAIL 0, ai_review_origin='note', 출처 최소 8건, 인용번호·URL 누출 0)
-- AI 분석(ai_sound_analysis)은 아직 재생성하지 않음 — 새 리뷰 요약이 반영되려면 기기별 AI 분석 새로고침 필요. 일괄 경로는 만들지 않기로 함(Sonnet 비용·매칭 캐시 영향)
+- T-184: AI 분석 일괄 스크립트(scripts/headfi-sound-analysis-batch.ts, 입력은 src/lib/headfiSoundAnalysisInput.ts로 API와 공용)로 31대 재생성 완료(OK 31). AI 분석 본문 글자는 외부 리뷰와 같은 text-sm
+- 매칭 점수 전체 재채점 진행 예정(JW, 오늘): 활성 조합 19 × 유선 31. 매칭 평가 화면 조합별 점수 목록의 일괄 다시 채점(force)으로 덮어쓰기 — 캐시 삭제 불필요. 현재 캐시 62행(조합 2개)
 - GEAR-061 노트 적재: 보유 기기 노트 46개(무선·스피커·범용 Source 19대는 노트 없음)
 - 뮤직스튜디오용 update_headfi_traits(p_token, p_id, p_patch) RPC: 성향 4축만 수정(-2~2·null), 값 변경 시 해당 기기 매칭 캐시 삭제. SQL docs/sql/261204_studio-headfi-traits.sql
 - 보류: 매칭 맵 1:1 비교
@@ -37,6 +38,6 @@
 
 ## 다음 첫 액션
 
-1. JW 브라우저 확인 결과를 받는다(GEAR-062 steps: HD600 외부 리뷰 '노트 기반' 배지, 노트 없는 기기 웹 검색, AI 분석 재생성 시 미확인 항목 단정 안 함, 청음 평가 탭 글자 크기). 통과 시 GEAR-062 passes true 후 커밋
+1. 매칭 재채점 결과 분포를 확인한다(점수색 270/255/235/210 재조정 여부). JW 브라우저 확인 결과도 받는다(GEAR-062 steps: HD600 외부 리뷰 '노트 기반' 배지, 노트 없는 기기 웹 검색, AI 분석 재생성 시 미확인 항목 단정 안 함, 청음 평가 탭 글자 크기). 통과 시 GEAR-062 passes true 후 커밋
 2. 그 뒤 다음 작업은 JW에게 묻는다(보류: 매칭 맵 1:1 비교)
 3. Antigravity 브라우저 위임은 필요 시 JW에게 먼저 묻는다(메모리)
