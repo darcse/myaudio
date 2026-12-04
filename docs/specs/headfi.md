@@ -92,8 +92,9 @@
 
 - 유선 헤드폰·이어폰의 외부 리뷰 요약은 `headfi_notes`가 있으면 노트 우선으로 생성한다(웹 검색 없음, 모델 `gemini-3.8-flash` / `GEMINI_REVIEW_NOTE_MODEL`, temperature 0, thinkingLevel LOW). 노트가 없을 때만 Gemini Google Search 경로로 생성한다. 결과는 `ai_review_summary`, `ai_review_sources`, `ai_review_fetched_at`, `ai_review_origin`(`note`|`search`)에 저장한다.
 - 노트 기반 요약은 한줄 요약·소리 성향과 기능·국내외 평가·장점과 주의점·어떤 사용자에게 맞나·결론 절만 쓰고, Sources URL을 출처로 저장한다. 화면에는 출처 URL을 표시하지 않고 `노트 기반` / `웹 검색` 배지만 보여 준다. 노트 `synced_at`이 요약 시각보다 나중이면 갱신 안내를 띄운다.
-- 요약이 있으면 재생성하지 않는다. 갱신은 "리뷰 갱신" 버튼으로 수행한다. 노트 기반 일괄 재생성은 `scripts/headfi-review-from-notes.ts`만 허용한다(웹 검색·AI 분석 일괄은 금지). 요약 길이 상한이 있다.
+- 요약이 있으면 재생성하지 않는다. 갱신은 "리뷰 갱신" 버튼으로 수행한다. 노트 기반 일괄 재생성은 `scripts/headfi-review-from-notes.ts`만 허용한다(웹 검색 일괄은 금지). 요약 길이 상한이 있다.
 - 청음 AI 분석(Anthropic)은 스펙(확정 사실) + 성능/성향 + FR 해석(있을 때) + 외부 리뷰 요약(있을 때)을 입력으로 한다. 노트가 있으면 `확인되지 않은 항목` 절을 함께 넣고, 그 목록은 언급하지 않거나 "확인되지 않음"으로만 쓴다. 리뷰·FR이 없으면 해당 블록을 생략한다. 확정 사실과 리뷰가 충돌하면 확정 사실이 우선하고, 청음 평가와 리뷰가 다르면 차이로 명시한다.
+- AI 분석 일괄 재생성은 `scripts/headfi-sound-analysis-batch.ts`로만 한다.
 - 검색/노트 요약(리뷰 수집)과 분석은 별도 요청으로 분리한다. 한 서버 요청에서 함께 수행하지 않는다 (타임아웃 방지).
 
 ## 청취 이력 (`album_listen_history`) 규칙
