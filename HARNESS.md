@@ -71,7 +71,7 @@ JW 요청 → Claude(플래너)가 TASK.json 작성 → Cursor 구현 → "확�
 TASK 작성(review 지정) → JW에게 한 줄 알림 → 워커 구현 → 검수맨 검수 → 플래너 최종 검수 → 커밋
 ```
 
-- 붙이는 기준: 신규 기능·규모 큰 작업, 스키마·SQL, 데이터 삭제·이관, 공용 요소. 문서만 바꾸는 작업에는 붙이지 않는다. 알림은 승인 관문이 아니며 JW가 반대하면 중단한다.
+- 붙이는 기준: 신규 기능·규모 큰 작업, 스키마·SQL, 데이터 삭제·이관, 공용 요소. 문서만 바꾸는 작업에는 붙이지 않는다. `review`가 `none`인데 SQL이 포함됐거나 코드 파일이 10개 이상 바뀌면 훅이 `Harness-Note`로 알린다. 알림은 승인 관문이 아니며 JW가 반대하면 중단한다.
 - 코드 로직·버그는 `codex`, 화면 동작·외부 자료 확인은 `antigravity`가 맡는다.
 - 검수맨은 읽기 전용이다. 파일 수정, git, dev 서버 조작을 하지 않고 지적마다 파일:라인 근거를 붙인다. UI 검수도 코드·스크린샷 기반이며 Playwright 같은 자동 브라우저 테스트는 쓰지 않는다.
 - 플래너는 검수 보고서도 코드로 확인한다. 타당한 지적만 워커에게 수정을 요청하며 검수→수정은 1회(최대 2회)로 끝낸다.
@@ -171,7 +171,7 @@ TASK.json의 done에 따른다. 로직이나 구조를 건드리는 작업은 �
 
 - 등급: CONVENTIONS.md에 `회고 등급: light | standard` 한 줄로 선언한다. 없으면 light다. 하네스 예외로 커밋 형식을 `type(T-NNN 또는 범위): 요약`으로 쓰는 프로젝트는 `커밋 형식: scoped` 한 줄을 함께 선언한다(훅이 그 형식으로 검사한다). light는 `git log`와 `docs/tasks/`만 쓰고 추가 의무가 없다.
 - standard 기록: TASK `reason` 필수·`origin` 권장, 커밋 설명 앞에 task ID(`T-123`, `BUG-001` 등. chore·docs 제외), BUG `cause`, 결정은 `docs/decisions.tsv`. 새 작업부터 적용하고 소급하지 않는다. 기존 `*-progress.txt`는 보관만 하고 새로 쓰지 않는다.
-- 검사: sync.sh가 설치하는 `commit-msg` 훅이 커밋 시 위 항목을 점검한다. TASK 필드는 커밋 제목에 TASK.json의 id가 있을 때만 본다. 기본은 경고만 하고 커밋 메시지에 `Harness-Warning:` 트레일러를 남긴다(`HARNESS_HOOK_MODE=block`이면 차단). 플래너는 커밋 후 `git log -1`로 트레일러를 확인하고 다음 작업에서 보정한다. `--no-verify`로 우회하지 않는다.
+- 검사: sync.sh가 설치하는 `commit-msg` 훅은 `회고 등급: standard`인 프로젝트에서만 동작하며, 커밋 시 위 항목을 점검한다. TASK 필드는 커밋 제목에 TASK.json의 id가 있을 때만 본다. 기본은 경고만 하고 커밋 메시지에 `Harness-Warning:` 트레일러를 남긴다(`HARNESS_HOOK_MODE=block`이면 차단). 플래너는 커밋 후 `git log -1`로 트레일러를 확인하고 다음 작업에서 보정한다. `--no-verify`로 우회하지 않는다.
 - 시점: 프로젝트 종료, 큰 마일스톤 후, 같은 대상이 3회 이상 반복 수정되거나 같은 `cause`의 BUG가 2건 이상일 때.
 - 방법: `docs/tasks/` 전체를 읽지 않고 `reason`·`origin`·`result` 첫 줄만 추출한다(대량 읽기는 AGENTS.md의 토큰 경고 규칙을 따른다). 양식은 `docs/RETROSPECTIVE.template.md`이고 "확인하지 못한 것" 절은 필수다.
 
