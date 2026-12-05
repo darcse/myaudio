@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { summarizeHeadfiExternalReviews, summarizeHeadfiReviewFromNote } from '@/lib/gemini';
-import {
-  buildReviewNoteExcerpt,
-  extractSourcesFromNote,
-  fetchHeadfiNote,
-} from '@/lib/headfiNotes';
+import { summarizeHeadfiExternalReviews } from '@/lib/gemini';
+import { fetchHeadfiNote } from '@/lib/headfiNotes';
+import { generateReviewFromNote } from '@/lib/headfiReviewFromNote';
 import {
   hasCachedHeadfiReview,
   parseHeadfiReviewSources,
@@ -76,16 +73,15 @@ export async function POST(req: NextRequest) {
     let origin: ReviewOrigin;
 
     if (note) {
-      const excerpt = buildReviewNoteExcerpt(note.content);
-      const generated = await summarizeHeadfiReviewFromNote(excerpt);
+      const generated = await generateReviewFromNote(note.content);
       if (!generated) {
         return NextResponse.json(
           { error: '노트 기반 리뷰 요약을 만들지 못했습니다.', summary: null, sources: [] },
           { status: 503 },
         );
       }
-      summary = truncateReviewSummary(generated.summary);
-      sources = parseHeadfiReviewSources(extractSourcesFromNote(note.content));
+      summary = generated.summary;
+      sources = generated.sources;
       origin = 'note';
     } else {
       const generated = await summarizeHeadfiExternalReviews({

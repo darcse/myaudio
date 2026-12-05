@@ -1,0 +1,30 @@
+{
+  "id": "T-186",
+  "feature_id": "ALBUM-065",
+  "reason": "new",
+  "origin": "JW 요청 — 헤르메스가 마이오디오 아티스트 DB에서 후보를 골라 승인받고 옵시디안 노트를 작성·적재하는 흐름(D-017·D-018)",
+  "review": "none",
+  "goal": "헤르메스가 studio_access 토큰으로 마이오디오 아티스트 후보 목록(정확한 표기·앨범 수·별칭·즐겨찾기·노트 적재 여부)을 읽는 RPC list_artist_candidates를 만든다.",
+  "context": "SQL만으로 끝나는 작업이라 플래너가 직접 작성·실행했다. 코드 변경 없음. docs/sql/261205_T-186.sql 참조. 반환 컬럼: artist(album.artist 기준), artist_type(최빈값), album_count, name_alt(artists), is_favorite, has_note(artist_notes.match_keys가 아티스트명·name_alt 소문자 trim과 겹치는지). 정렬은 즐겨찾기→앨범 수→이름. 토큰 검증은 upsert_artist_note·list_artist_notes와 같은 studio_access 해시 방식이고 읽기 전용(stable)이다.",
+  "scope": {
+    "in": [
+      "docs/sql/261205_T-186.sql",
+      "public.list_artist_candidates RPC",
+      "feature_list/ALBUM.json ALBUM-065",
+      "docs/decisions.tsv D-018",
+      "CONVENTIONS.md·HANDOFF.md"
+    ],
+    "out": [
+      "앱 코드 변경",
+      "artist_notes 데이터 수정",
+      "앨범 노트(별도 작업)"
+    ]
+  },
+  "done": [
+    "list_artist_candidates가 적용되고 토큰 없이 호출하면 42501 forbidden이 난다",
+    "본문 로직 조회에서 Blankenberge·cephalo는 has_note true, 노트 없는 Queen은 false",
+    "docs/sql에 실행한 SQL 전문 저장"
+  ],
+  "status": "done",
+  "result": "변경 요약: list_artist_candidates(p_token) RPC를 새로 만들어 적용했다(migration t186_list_artist_candidates). 데이터·기존 스키마 변경 없음, 앱 코드 변경 없음.\n\n검증: p_token null 호출 → 42501 forbidden 확인. 함수 본문과 같은 쿼리로 즐겨찾기 정렬(Queen·Megadeth·DREAMCATCHER…), name_alt 반영, Blankenberge·cephalo has_note true, Queen false 확인. 실제 토큰 호출은 헤르메스가 하며 ALBUM-065 steps로 JW가 확인한다.\n\n검수: review none — 읽기 전용 stable 함수이고 토큰 검증부가 기존 RPC와 동일해 생략.\n\n참고: 토큰 통과 경로(정상 호출)는 이 세션에서 시험하지 못했다. 헤르메스 첫 호출에서 확인한다."
+}

@@ -1,10 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { HeadfiReviewSource } from '@/lib/headfiReviewSources';
-
-export type HeadfiNoteSection = {
-  title: string;
-  body: string;
-};
+import {
+  extractNoteSources,
+  findSectionBody,
+  splitMarkdownSections,
+} from '@/lib/markdownNotes';
 
 export type HeadfiNoteRow = {
   content: string;
@@ -19,55 +19,6 @@ const REVIEW_SECTION_MATCHERS: Array<(title: string) => boolean> = [
   (title) => title.startsWith('어떤 사용자에게 맞나'),
   (title) => title === '결론' || title.startsWith('결론 '),
 ];
-
-export function stripYamlFrontmatter(content: string): string {
-  const text = content.replace(/^\uFEFF/, '');
-  if (!text.startsWith('---')) return text;
-  const match = text.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/);
-  if (!match) return text;
-  return text.slice(match[0].length);
-}
-
-export function splitMarkdownSections(content: string): HeadfiNoteSection[] {
-  const text = stripYamlFrontmatter(content);
-  const lines = text.split(/\r?\n/);
-  const sections: HeadfiNoteSection[] = [];
-  let currentTitle = '';
-  let currentBody: string[] = [];
-
-  const flush = () => {
-    if (!currentTitle) {
-      currentBody = [];
-      return;
-    }
-    sections.push({
-      title: currentTitle,
-      body: currentBody.join('\n').trim(),
-    });
-    currentBody = [];
-  };
-
-  for (const line of lines) {
-    const heading = line.match(/^##\s+(.+)$/);
-    if (heading) {
-      flush();
-      currentTitle = heading[1].trim();
-      continue;
-    }
-    if (currentTitle) currentBody.push(line);
-  }
-  flush();
-  return sections;
-}
-
-export function findSectionBody(
-  sections: HeadfiNoteSection[],
-  match: (title: string) => boolean,
-): string | null {
-  const section = sections.find((row) => match(row.title));
-  const body = section?.body.trim();
-  return body ? body : null;
-}
 
 export function buildReviewNoteExcerpt(content: string): string {
   const sections = splitMarkdownSections(content);
@@ -93,39 +44,11 @@ export function extractUnconfirmedItems(content: string): string | null {
   );
 }
 
-export function stripTrailingUrlPunctuation(url: string): string {
-  return url.replace(/[.,;:)\]]+$/g, '');
-}
-
 export function extractSourcesFromNote(content: string): HeadfiReviewSource[] {
-  const body = findSectionBody(
-    splitMarkdownSections(content),
+  return extractNoteSources(
+    content,
     (title) => title === 'Sources' || title.startsWith('Sources'),
   );
-  if (!body) return [];
-
-  const seen = new Set<string>();
-  const sources: HeadfiReviewSource[] = [];
-  for (const rawLine of body.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line) continue;
-    if (!/^(?:[-*]\s+)?(?:\[\d+\]|\d+[.)])\s+/.test(line)) continue;
-    const urlMatch = line.match(/https?:\/\/[^\s<>"]+/);
-    if (!urlMatch) continue;
-    const url = stripTrailingUrlPunctuation(urlMatch[0]);
-    if (seen.has(url)) continue;
-    seen.add(url);
-    const title = line
-      .replace(urlMatch[0], ' ')
-      .replace(/^(?:[-*]\s+)?(?:\[\d+\]|\d+[.)])\s+/, '')
-      .replace(/\s+[—–-]+\s*$/, '')
-      .replace(/^\s*[—–-]+\s+/, '')
-      .replace(/\s+[—–-]+\s+(?=[—–-]|$)/g, ' ')
-      .replace(/\s{2,}/g, ' ')
-      .trim();
-    sources.push({ title: title || url, url });
-  }
-  return sources;
 }
 
 export async function fetchHeadfiNote(

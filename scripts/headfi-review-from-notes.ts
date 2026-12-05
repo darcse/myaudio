@@ -1,13 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { summarizeHeadfiReviewFromNote } from '../src/lib/gemini';
-import {
-  buildReviewNoteExcerpt,
-  extractSourcesFromNote,
-} from '../src/lib/headfiNotes';
-import {
-  parseHeadfiReviewSources,
-  truncateReviewSummary,
-} from '../src/lib/headfiReviewSources';
+import { generateReviewFromNote } from '../src/lib/headfiReviewFromNote';
 
 type GearRow = {
   id: number;
@@ -136,14 +128,12 @@ async function main() {
   for (let index = 0; index < targets.length; index += 1) {
     const gear = targets[index];
     const content = noteById.get(gear.id) ?? '';
-    const excerpt = buildReviewNoteExcerpt(content);
-    const generated = await summarizeHeadfiReviewFromNote(excerpt);
+    const generated = await generateReviewFromNote(content);
     if (!generated) {
       console.log(`${gear.id} ${label(gear)} 0 FAIL`);
       failCount += 1;
     } else {
-      const summary = truncateReviewSummary(generated.summary);
-      const sources = parseHeadfiReviewSources(extractSourcesFromNote(content));
+      const { summary, sources } = generated;
       const fetched_at = new Date().toISOString();
       const { error: updateError } = await supabase
         .from('headfi')

@@ -1,32 +1,29 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { splitMarkdownSections, stripTrailingUrlPunctuation, stripYamlFrontmatter } from '@/lib/headfiNotes';
+import type { HeadfiReviewSource } from '@/lib/headfiReviewSources';
+import {
+  extractNoteSources,
+  extractYamlFrontmatterBlock,
+  splitMarkdownSections,
+  stripYamlFrontmatter,
+  type MarkdownNoteSection,
+} from '@/lib/markdownNotes';
 
 export type ArtistNoteRow = {
   slug: string;
   content: string;
 };
 
-export type ArtistNoteSource = {
-  title: string;
-  url: string;
-};
-
-export type ArtistNoteSection = {
-  title: string;
-  body: string;
-};
-
 export type ParsedArtistNote = {
   nameEn: string | null;
   nameKo: string | null;
   summary: string | null;
-  sections: ArtistNoteSection[];
-  sources: ArtistNoteSource[];
+  sections: MarkdownNoteSection[];
+  sources: HeadfiReviewSource[];
 };
 
 const HIDDEN_SECTION_TITLES = new Set(['메모', '연결된 앨범', '출처']);
 
-export function normalizeArtistNoteKey(name: string): string {
+function normalizeArtistNoteKey(name: string): string {
   return name.trim().toLowerCase();
 }
 
@@ -46,12 +43,8 @@ function parseFrontmatterFields(content: string): {
   nameKo: string | null;
   summary: string | null;
 } {
-  const text = content.replace(/^\uFEFF/, '');
-  if (!text.startsWith('---')) {
-    return { nameEn: null, nameKo: null, summary: null };
-  }
-  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!match) {
+  const { frontmatter } = extractYamlFrontmatterBlock(content);
+  if (frontmatter == null) {
     return { nameEn: null, nameKo: null, summary: null };
   }
 
@@ -59,7 +52,7 @@ function parseFrontmatterFields(content: string): {
   let nameKo: string | null = null;
   let summary: string | null = null;
 
-  for (const rawLine of match[1].split(/\r?\n/)) {
+  for (const rawLine of frontmatter.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
     const sep = line.indexOf(':');
@@ -86,36 +79,6 @@ export function cleanArtistNoteMarkdown(body: string): string {
     .trim();
 }
 
-function extractArtistNoteSources(content: string): ArtistNoteSource[] {
-  const sections = splitMarkdownSections(content);
-  const sourceSection = sections.find((section) => section.title === '출처');
-  if (!sourceSection) return [];
-
-  const sources: ArtistNoteSource[] = [];
-  const seen = new Set<string>();
-
-  for (const rawLine of sourceSection.body.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || !/^\[\d+\]\s+/.test(line)) continue;
-    const urlMatch = line.match(/https?:\/\/[^\s<>"|]+/);
-    if (!urlMatch || urlMatch.index == null) continue;
-    const url = stripTrailingUrlPunctuation(urlMatch[0]);
-    if (seen.has(url)) continue;
-    seen.add(url);
-
-    const title = line
-      .slice(0, urlMatch.index)
-      .replace(/^\[\d+\]\s+/, '')
-      .replace(/\|/g, ' ')
-      .replace(/\s{2,}/g, ' ')
-      .trim();
-
-    sources.push({ title: title || url, url });
-  }
-
-  return sources;
-}
-
 export function parseArtistNote(content: string): ParsedArtistNote {
   const { nameEn, nameKo, summary } = parseFrontmatterFields(content);
   const body = stripYamlFrontmatter(content);
@@ -132,7 +95,9 @@ export function parseArtistNote(content: string): ParsedArtistNote {
     nameKo,
     summary,
     sections,
-    sources: extractArtistNoteSources(content),
+    sources: extractNoteSources(content, (title) => title === '출처', {
+      titleBeforeUrlOnly: true,
+    }),
   };
 }
 
