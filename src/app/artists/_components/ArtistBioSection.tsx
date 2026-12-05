@@ -1,12 +1,14 @@
 'use client';
 
-import { RefreshCw } from 'lucide-react';
+import { FileText, RefreshCw } from 'lucide-react';
 
 type ArtistBioSectionProps = {
   bio: string | null;
   bioLoading: boolean;
   isAuthenticated: boolean | null;
   onRefreshBio: () => void;
+  hasNote?: boolean;
+  onOpenNote?: () => void;
 };
 
 export function ArtistBioSection({
@@ -14,6 +16,8 @@ export function ArtistBioSection({
   bioLoading,
   isAuthenticated,
   onRefreshBio,
+  hasNote = false,
+  onOpenNote,
 }: ArtistBioSectionProps) {
   const trimmed = bio?.trim() ?? '';
 
@@ -21,19 +25,34 @@ export function ArtistBioSection({
     <div className="border-b pb-6" style={{ borderColor: 'var(--border)' }}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <strong className="text-sm">소개</strong>
-        {isAuthenticated === true ? (
-          <button
-            type="button"
-            onClick={onRefreshBio}
-            disabled={bioLoading}
-            className="shrink-0 rounded-lg p-1.5 transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
-            style={{ color: 'var(--foreground)' }}
-            title="소개 새로고침"
-            aria-label="소개 새로고침"
-          >
-            <RefreshCw className={`size-4 ${bioLoading ? 'animate-spin' : ''}`} strokeWidth={2} />
-          </button>
-        ) : null}
+        <div className="flex shrink-0 items-center gap-1">
+          {hasNote && onOpenNote ? (
+            <button
+              type="button"
+              onClick={onOpenNote}
+              className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium transition-opacity hover:opacity-90"
+              style={{ color: 'var(--foreground)' }}
+              title="노트"
+              aria-label="노트"
+            >
+              <FileText className="size-3.5" strokeWidth={2} />
+              노트
+            </button>
+          ) : null}
+          {isAuthenticated === true ? (
+            <button
+              type="button"
+              onClick={onRefreshBio}
+              disabled={bioLoading}
+              className="shrink-0 rounded-lg p-1.5 transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
+              style={{ color: 'var(--foreground)' }}
+              title="소개 새로고침"
+              aria-label="소개 새로고침"
+            >
+              <RefreshCw className={`size-4 ${bioLoading ? 'animate-spin' : ''}`} strokeWidth={2} />
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {bioLoading ? (

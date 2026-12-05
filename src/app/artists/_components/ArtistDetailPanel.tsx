@@ -7,6 +7,8 @@ import { BoardExpandedAlbumGrid } from '@/app/albums/_components/albumBoardShare
 import { AlbumCoverBlurBackdrop } from '@/app/albums/_components/AlbumCoverBlurBackdrop';
 import type { Album } from '@/app/albums/types';
 import type { CatalogScope } from '@/lib/catalogScope';
+import { fetchArtistNote, type ArtistNoteRow } from '@/lib/artistNotes';
+import { createClient } from '@/lib/supabase/client';
 import {
   countryFlag,
   findArtistWikiUrl,
@@ -21,6 +23,7 @@ import { setArtistFavorite } from '../lib/setArtistFavorite';
 import { ArtistFavoriteToggle } from './ArtistFavoriteToggle';
 import { ArtistExternalLinksSection, type ArtistLinksPatch } from './ArtistExternalLinksSection';
 import { ArtistInfoEditModal, type ArtistSaveOptions } from './ArtistInfoEditModal';
+import { ArtistNoteModal } from './ArtistNoteModal';
 import { ArtistProfileImage } from './ArtistProfileImage';
 import { ArtistRelatedSection } from './ArtistRelatedSection';
 import { ArtistStatsSection } from './ArtistStatsSection';
@@ -93,6 +96,8 @@ export function ArtistDetailPanel({
   const [favoriteFailed, setFavoriteFailed] = useState(false);
   const [favoriteSaving, setFavoriteSaving] = useState(false);
   const [favoriteOverride, setFavoriteOverride] = useState<{ recordId: string; value: boolean } | null>(null);
+  const [artistNote, setArtistNote] = useState<ArtistNoteRow | null>(null);
+  const [noteOpen, setNoteOpen] = useState(false);
   const favorite =
     favoriteOverride && favoriteOverride.recordId === artistRecord?.id
       ? favoriteOverride.value
@@ -121,7 +126,30 @@ export function ArtistDetailPanel({
   useEffect(() => {
     setLinksEditing(false);
     setFavoriteFailed(false);
+    setNoteOpen(false);
   }, [artistRecord?.id, artist?.name]);
+
+  useEffect(() => {
+    if (role !== 'artist' || !artist?.name) {
+      setArtistNote(null);
+      return;
+    }
+
+    let cancelled = false;
+    const artistName = artist.name;
+    const supabase = createClient();
+    setArtistNote(null);
+
+    void (async () => {
+      const note = await fetchArtistNote(supabase, artistName);
+      if (cancelled) return;
+      setArtistNote(note);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [role, artist?.name]);
 
   if (!artist) {
     return (
@@ -346,6 +374,10 @@ export function ArtistDetailPanel({
           bioLoading={bioLoading}
           isAuthenticated={isAuthenticated}
           onRefreshBio={onRefreshBio}
+          hasNote={role === 'artist' && artistNote != null}
+          onOpenNote={
+            role === 'artist' && artistNote != null ? () => setNoteOpen(true) : undefined
+          }
         />
 
         <ArtistWikiSection wikiUrl={wikiUrl} artistName={artist.name} />
@@ -383,6 +415,10 @@ export function ArtistDetailPanel({
           title={role === 'composer' ? '유사한 작곡가' : '유사한 아티스트'}
         />
       </div>
+
+      {noteOpen && artistNote ? (
+        <ArtistNoteModal content={artistNote.content} onClose={() => setNoteOpen(false)} />
+      ) : null}
     </section>
   );
 }

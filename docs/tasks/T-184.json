@@ -1,0 +1,35 @@
+{
+  "id": "T-184",
+  "feature_id": "GEAR-062",
+  "reason": "new",
+  "origin": "JW 요청 — 노트 기반 외부 리뷰 31대 재생성 후 AI 분석도 버튼 대신 일괄 새로고침",
+  "review": "none",
+  "goal": "보유 유선 헤드폰·이어폰의 청음 AI 분석(ai_sound_analysis)을 일괄 재생성하는 스크립트를 만든다. 입력 구성은 기존 API와 완전히 같아야 한다.",
+  "context": "[현재]\n- src/app/api/headfi-sound-analysis/route.ts가 headfi 행을 select해 scores 객체(pickHeadfiSoundScores + 스펙 필드 + fr_interpretation_block + review_summary·review_sources + 노트의 unconfirmed_items)를 만들고, headfiHasSoundScores 확인 후 analyzeHeadfiSound(src/lib/anthropicHeadfi.ts)를 호출해 ai_sound_analysis만 update한다.\n- 참고 패턴: scripts/headfi-review-from-notes.ts(service role 클라이언트, --dry-run·--ids 엄격 파싱, 기기당 한 줄 출력, 'done: OK n / FAIL m', FAIL 있으면 exit 1, 기기 사이 1초 대기).\n\n[바꿀 것]\n1. 입력 구성 공용화: route의 select 컬럼 목록과 scores 객체 조립을 src/lib/headfiSoundAnalysisInput.ts로 옮긴다. 예: HEADFI_SOUND_ANALYSIS_SELECT 상수 + buildHeadfiSoundAnalysisInput(row, noteContent: string | null). route는 이것을 쓰도록 바꾸고 동작(응답·오류 코드)은 그대로 둔다.\n2. scripts/headfi-sound-analysis-batch.ts: 실행 './node_modules/.bin/tsx --env-file=.env.local scripts/headfi-sound-analysis-batch.ts [--dry-run] [--ids=8,14]'. 대상은 status2='보유중'이고 category가 헤드폰·이어폰인 기기 중 headfiHasSoundScores가 true인 것. 노트는 headfi_notes에서 한 번에 읽는다(조회 error는 exit 1). 1번 함수로 입력을 만들고 analyzeHeadfiSound를 순차 호출해 ai_sound_analysis만 update한다. 출력은 기기당 한 줄(id 모델 글자수 OK/FAIL, FAIL이면 오류 요지 짧게), --dry-run은 대상 목록과 제외 기기(점수 없음) 수만. 인자 처리·종료 코드·대기는 참고 스크립트와 같게. 매칭 캐시는 건드리지 않는다(플래너가 이후 전체 재채점).\n3. docs/specs/headfi.md '외부 리뷰와 AI 분석' 절에 AI 분석 일괄 재생성은 이 스크립트로만 한다는 한 줄을 추가한다.",
+  "scope": {
+    "in": [
+      "src/lib/headfiSoundAnalysisInput.ts(신규)",
+      "src/app/api/headfi-sound-analysis/route.ts",
+      "scripts/headfi-sound-analysis-batch.ts(신규)",
+      "docs/specs/headfi.md",
+      "TASK.json의 status·result"
+    ],
+    "out": [
+      "analyzeHeadfiSound 프롬프트·anthropicHeadfi.ts 변경 금지",
+      "매칭 캐시 삭제·매칭 채점 코드 변경 금지",
+      "UI 변경 금지",
+      "feature_list·HANDOFF.md 수정 금지",
+      "스크립트 실행 금지(--dry-run 포함, 플래너가 실행)",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
+    ]
+  },
+  "done": [
+    "route와 스크립트가 같은 입력 구성 함수를 쓰고 route 동작은 그대로",
+    "스크립트가 --dry-run·--ids·FAIL 시 exit 1·기기당 한 줄 출력을 지원",
+    "docs/specs/headfi.md 한 줄 추가",
+    "npx tsc --noEmit, npm run lint 통과",
+    "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약"
+  ],
+  "status": "done",
+  "result": "변경 요약: AI 분석 입력 조립을 headfiSoundAnalysisInput으로 공용화하고 route가 이를 사용하도록 바꿨다. 보유 유선 HP/IEM 대상 ai_sound_analysis 일괄 재생성 스크립트를 추가하고, 스펙에 일괄 경로는 이 스크립트만 허용한다고 적었다.\n\n바뀐 파일:\n- src/lib/headfiSoundAnalysisInput.ts (신규: HEADFI_SOUND_ANALYSIS_SELECT, buildHeadfiSoundAnalysisInput)\n- src/app/api/headfi-sound-analysis/route.ts (공용 입력 사용, 응답·오류 코드 유지)\n- scripts/headfi-sound-analysis-batch.ts (신규, 실행 안 함)\n- docs/specs/headfi.md (AI 분석 일괄 스크립트 한 줄 + 기존 금지 문구 정합)\n- TASK.json status·result\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 no-img-element warning 3건, 이번 변경 무관).\n\ngit diff --stat 요약:\n src/app/api/headfi-sound-analysis/route.ts | 축소(공용화)\n docs/specs/headfi.md | +1/-부분\n TASK.json | T-184\n ?? src/lib/headfiSoundAnalysisInput.ts\n ?? scripts/headfi-sound-analysis-batch.ts\n\n건너뜀: 스크립트 실행(--dry-run 포함), git commit/push, 매칭 캐시·UI·anthropicHeadfi 변경.\n"
+}

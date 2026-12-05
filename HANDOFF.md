@@ -3,41 +3,40 @@
 > 갱신은 기능 단위 커밋·푸시 또는 기기·에이전트 전환 시점에만 한다. 통째로 덮어쓰고 누적하지 않는다. 50~100줄 이내.
 > 순서: TASK.json 갱신 → 이 파일 덮어쓰기 → 같은 커밋·푸시. 상태값·명세는 적지 않고 TASK id·feature id·경로로 가리킨다.
 
-- 갱신: 2026-12-04 / 기기: 맥미니 / 에이전트: claude
+- 갱신: 2026-12-05 / 기기: 맥미니 / 에이전트: claude
 
 ## 현재 상태
 
-- 직전 완료: T-183 GEAR-062 노트 기반 외부 리뷰 요약 + AI 분석에 '확인되지 않은 항목' 전달 + 청음 평가 탭 글자 확대. 커밋·푸시 완료, JW 브라우저 확인 대기(passes false)
-- 일괄 스크립트로 보유 유선 HP/IEM 31대 외부 리뷰를 노트 기반으로 재생성 완료(OK 31 / FAIL 0, ai_review_origin='note', 출처 최소 8건, 인용번호·URL 누출 0)
-- T-184: AI 분석 일괄 스크립트(scripts/headfi-sound-analysis-batch.ts, 입력은 src/lib/headfiSoundAnalysisInput.ts로 API와 공용)로 31대 재생성 완료(OK 31). AI 분석 본문 글자는 외부 리뷰와 같은 text-sm
-- 매칭 점수 전체 재채점 진행 예정(JW, 오늘): 활성 조합 19 × 유선 31. 매칭 평가 화면 조합별 점수 목록의 일괄 다시 채점(force)으로 덮어쓰기 — 캐시 삭제 불필요. 현재 캐시 62행(조합 2개)
-- GEAR-061 노트 적재: 보유 기기 노트 46개(무선·스피커·범용 Source 19대는 노트 없음)
-- 뮤직스튜디오용 update_headfi_traits(p_token, p_id, p_patch) RPC: 성향 4축만 수정(-2~2·null), 값 변경 시 해당 기기 매칭 캐시 삭제. SQL docs/sql/261204_studio-headfi-traits.sql
+- 직전 완료: T-185 ALBUM-064 아티스트 노트 버튼·모달. 커밋·푸시 완료, JW 브라우저 확인 대기(passes false). 확인 대상은 cephalo 아티스트 상세의 '노트' 버튼과 노트 모달(steps는 feature_list/ALBUM.json ALBUM-064)
+- artist_notes 테이블·RPC 적용 완료(docs/sql/261205_T-185.sql). cephalo 1행은 헤르메스 토큰이 없어 service role 스크립트로 직접 적재했다. 다른 아티스트는 아직 없다
+- 이전 작업 대기분: GEAR-062(T-183·T-184) JW 브라우저 확인 결과, 매칭 점수 전체 재채점(JW, 활성 조합 19 × 유선 31, 매칭 평가 화면 일괄 다시 채점 force) 결과 분포 확인
 - 보류: 매칭 맵 1:1 비교
 - 미커밋 변경: 없음
 
 ## 핵심 결정 (최근)
 
-- 외부 리뷰: 노트가 있으면 노트만 사용(웹 검색과 합치지 않음 — 비용·모델명 혼입 위험). 노트 없으면 기존 Gemini 검색. 모델 gemini-3.8-flash(GEMINI_REVIEW_NOTE_MODEL), temperature 0, thinking LOW, maxOutputTokens 4096
-- 노트 요약 입력은 한줄 요약·소리 성향·국내외 평가·장점과 주의점·맞는 사용자·결론 절만. 주요 사양은 DB 확정 사실과 충돌 방지로 제외
-- 노트 기반 일괄 재생성은 스크립트로만 허용(scripts/headfi-review-from-notes.ts, 실행: ./node_modules/.bin/tsx --env-file=.env.local scripts/headfi-review-from-notes.ts [--dry-run] [--ids=8,14]). npx tsx는 rtk 훅 때문에 npm 스크립트로 오인됨
-- headfi.ai_review_origin('note'|'search') 컬럼 추가(docs/sql/261204_T-183.sql)
-- 채점 모델: GEMINI_MATCH_SCORE_MODEL(기본 gemini-3.8-flash). 2027-01-01부터 gemini-4-hydrogen으로 교체(D-011), 교체 시 캐시 비우고 재채점
-- 루브릭: 무난=75 기준, 90+는 근거 필요. 상한 규칙은 docs/specs/headfi.md
-- DAC/AMP 계열 성향은 보유 25대 모두 입력 완료(UP PLAY 기타 제외)
-- 노트는 headfi 컬럼이 아닌 별도 테이블 headfi_notes. 옵시디안 삭제는 DB에 반영 안 됨(삭제 RPC 없음)
+- 아티스트 노트는 기존 AI 소개를 건드리지 않고 소개 머리줄의 '노트' 버튼 → 별도 모달로 보인다. 노트가 없거나 작곡가 뷰면 버튼이 없다
+- 노트는 status가 reviewed인 것만 올린다. RPC가 p_status != 'reviewed'를 거절한다. 현재 reviewed는 cephalo·Black Sabbath뿐이고 마이오디오 앨범에 있는 건 cephalo(3장)뿐이다
+- 매칭은 artist_notes.match_keys(이름·한글명·별칭 lower(trim))와 아티스트명 비교. 노트 파싱은 src/lib/artistNotes.ts, 모달은 ArtistNoteModal.tsx, 버튼은 ArtistBioSection.tsx
+- 모달 표시: 요약·개요·활동 연혁·멤버·장르·디스코그래피·출처 링크. 메모·연결된 앨범 임베드는 숨기고 위키링크·span·[n] 인용번호는 정리한다
+- 노트가 reviewed에서 draft로 되돌아가도 DB에서 지우지 않는다(삭제 RPC 없음). 필요하면 JW 요청 때만 처리
+- 노트 기반 외부 리뷰·AI 분석 결정(T-183·T-184)은 docs/specs/headfi.md와 docs/tasks/T-183·T-184.json 참조. 채점 모델 교체 D-011, 마스터 페어링 폐지 D-012
+- 워커는 기본 방식(--agent cursor --worktree current --keep-open)으로 띄운다. 터미널 pane·--terminal 방식은 신뢰·승인 프롬프트를 JW가 눌러야 해서 폐기(메모리 반영)
 
 ## 주의사항
 
-- 세션 시작 시 HARNESS.md·CONVENTIONS.md 먼저, 작업 대상의 docs/specs/headfi.md도 읽는다
+- 세션 시작 시 HARNESS.md·CONVENTIONS.md 먼저, 작업 대상의 docs/specs 파일도 읽는다
 - 신규 기능 TASK는 review·reason·origin 필수. 워커 지시 전 TASK.json 쓰기 성공을 먼저 확인
-- Supabase MCP는 delete가 들어간 SQL(함수 본문 포함)을 Orca에서 자동 거절 → JW가 SQL Editor에서 실행
-- 노트 Sources 형식이 '[n] URL — 설명', 'n. URL', '- [n] 설명 — URL', '[n] 설명. URL' 등으로 섞여 있음. 파서는 src/lib/headfiNotes.ts extractSourcesFromNote
-- 노트 파싱·조회: src/lib/headfiNotes.ts / 요약: src/lib/gemini.ts summarizeHeadfiReviewFromNote / API: src/app/api/headfi-review-summary·headfi-sound-analysis
-- 채점: src/lib/geminiHeadfiMatchScore.ts, 프롬프트 재료 src/lib/headfiMatchScore.ts
+- Supabase MCP는 delete가 들어간 SQL을 Orca에서 자동 거절 → JW가 SQL Editor에서 실행. 프로젝트 id는 My Library(egxhkexlowgnexwstmru)
+- artist_notes RLS는 authenticated select만이라 비로그인에서는 노트 버튼이 안 뜬다. 비로그인에도 보이게 하려면 anon select 정책 SQL이 필요(JW 결정 대기)
+- 헤르메스의 upsert_artist_note 호출은 아직 실제로 시험되지 않았다(토큰·reviewed 거절 경로). 첫 적재 때 확인한다
+- Codex는 2026-12-05에 사용량 한도에 걸렸다(14:35 KST 해제). 검수는 antigravity로 대체했고 T-185 result에 기록했다
+- 노트 파서는 출처가 '[n] 제목 | 매체 | URL' 형식이라고 가정한다(노트 16개 73줄 모두 해당). 헤드파이 노트 Sources 형식은 별개(src/lib/headfiNotes.ts)
+- tsx는 npx가 아니라 ./node_modules/.bin/tsx --env-file=.env.local 로 실행(rtk 훅이 npx tsx를 npm 스크립트로 오인)
 
 ## 다음 첫 액션
 
-1. 매칭 재채점 결과 분포를 확인한다(점수색 270/255/235/210 재조정 여부). JW 브라우저 확인 결과도 받는다(GEAR-062 steps: HD600 외부 리뷰 '노트 기반' 배지, 노트 없는 기기 웹 검색, AI 분석 재생성 시 미확인 항목 단정 안 함, 청음 평가 탭 글자 크기). 통과 시 GEAR-062 passes true 후 커밋
-2. 그 뒤 다음 작업은 JW에게 묻는다(보류: 매칭 맵 1:1 비교)
-3. Antigravity 브라우저 위임은 필요 시 JW에게 먼저 묻는다(메모리)
+1. JW 브라우저 확인 결과를 받는다. cephalo 아티스트 상세에서 노트 버튼·모달(## 표기 없음, 출처 링크, 모달만 닫힘)이 통과하면 ALBUM-064 passes true로 바꾸고 파일을 다시 읽어 확인한 뒤 커밋·푸시
+2. 로그인 없이 보는 경우가 있는지 JW에게 확인하고, 필요하면 artist_notes anon select 정책 SQL을 docs/sql에 저장하고 실행
+3. 헤르메스가 upsert_artist_note로 다른 reviewed 노트를 적재하도록 안내한다(인자: p_token, p_slug, p_content, p_match_names[], p_status='reviewed', p_note_path, p_note_updated)
+4. 매칭 재채점 결과 분포와 GEAR-062 확인 결과를 받은 뒤 다음 작업은 JW에게 묻는다
