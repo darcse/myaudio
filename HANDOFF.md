@@ -9,7 +9,7 @@
 
 - 직전 완료: T-185 ALBUM-064 아티스트 노트 버튼·모달. 커밋·푸시 완료, JW 브라우저 확인 통과로 ALBUM-064 passes true
 - artist_notes 테이블·RPC 적용 완료(docs/sql/261205_T-185.sql). cephalo 1행은 헤르메스 토큰이 없어 service role 스크립트로 직접 적재했다. 다른 아티스트는 아직 없다
-- GEAR-062(T-183·T-184)는 JW 확인 통과로 passes true. 대기분: 매칭 점수 전체 재채점(JW, 활성 조합 19 × 유선 31, 매칭 평가 화면 일괄 다시 채점 force) 결과 분포 확인
+- GEAR-062(T-183·T-184)는 JW 확인 통과로 passes true. 대기분: 매칭 점수 전체 재채점(JW, 활성 조합 19 × 유선 31, 매칭 평가 화면 일괄 다시 채점 force). 12/5 14시 기준 5개 조합 완료(155행)
 - 보류: 매칭 맵 1:1 비교
 - 미커밋 변경: 없음
 
@@ -37,5 +37,5 @@
 ## 다음 첫 액션
 
 1. JW가 draft 노트 작업을 마치고 헤르메스 연동 재개를 말하면, 헤르메스가 upsert_artist_note로 reviewed 노트를 적재하도록 안내한다(인자: p_token, p_slug, p_content, p_match_names[], p_status='reviewed', p_note_path, p_note_updated). 첫 적재에서 토큰 검증과 reviewed 거절 경로를 확인한다
-2. 매칭 재채점 결과 분포를 받는다(점수색 270/255/235/210 재조정 여부)
+2. 재채점이 19개 조합까지 끝나면 headfi_match_cache 분포를 다시 본다. 5개 조합 기준: 평균 246.9, 범위 203~279, 조합 평균 239.8~256.6, 구간 비율 골드(270+) 9%·260대 15%·245대 35%·225대 29%·225 미만 12%. 점수색은 코드 기준 270/260/245/225(matchMapScoreUi.tsx)이고 재조정 필요 없어 보임. 조회는 읽기 전용 SQL(drive+synergy+genre)
 3. 그 뒤 다음 작업은 JW에게 묻는다(보류: 매칭 맵 1:1 비교)
