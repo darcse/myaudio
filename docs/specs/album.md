@@ -81,7 +81,7 @@
 
 - 아티스트 상세의 이름 앞 하트 토글로 Favorite를 체크·해제한다(`artists.is_favorite`, 작곡가 뷰 제외). Favorite 아티스트의 앨범(`album.artist` 정확 일치)은 취향 점수 +3을 받는다. 아티스트 목록 사이드바 상단 하트 버튼으로 Favorite만 볼 수 있다.
 
-- reviewed 노트만 `artist_notes`에 올라가고 헤르메스가 `upsert_artist_note` RPC로 넣는다. 노트가 있는 아티스트의 소개 영역에 노트 버튼이 뜨고, 모달에서는 메모·연결된 앨범을 숨긴다. 매칭은 `match_keys`(이름·한글명·별칭 소문자 trim)와 아티스트명 비교이며 작곡가 뷰는 제외한다. 노트 없는 아티스트는 기존 AI 소개만 보인다.
+- reviewed 노트만 `artist_notes`에 올라가고 헤르메스가 `upsert_artist_note` RPC로 넣는다. 노트가 있는 아티스트의 소개 영역에 노트 버튼이 뜨고(로그인 사용자만, `artist_notes`는 authenticated select), 모달에서는 메모·연결된 앨범을 숨긴다. 매칭은 `match_keys`(이름·한글명·별칭 소문자 trim)와 아티스트명 비교이며 작곡가 뷰는 제외한다. 노트 없는 아티스트는 기존 AI 소개만 보인다.
 
 ## 랜덤 앨범 추천
 

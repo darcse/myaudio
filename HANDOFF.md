@@ -7,7 +7,7 @@
 
 ## 현재 상태
 
-- 직전 완료: T-185 ALBUM-064 아티스트 노트 버튼·모달. 커밋·푸시 완료, JW 브라우저 확인 대기(passes false). 확인 대상은 cephalo 아티스트 상세의 '노트' 버튼과 노트 모달(steps는 feature_list/ALBUM.json ALBUM-064)
+- 직전 완료: T-185 ALBUM-064 아티스트 노트 버튼·모달. 커밋·푸시 완료, JW 브라우저 확인 통과로 ALBUM-064 passes true
 - artist_notes 테이블·RPC 적용 완료(docs/sql/261205_T-185.sql). cephalo 1행은 헤르메스 토큰이 없어 service role 스크립트로 직접 적재했다. 다른 아티스트는 아직 없다
 - 이전 작업 대기분: GEAR-062(T-183·T-184) JW 브라우저 확인 결과, 매칭 점수 전체 재채점(JW, 활성 조합 19 × 유선 31, 매칭 평가 화면 일괄 다시 채점 force) 결과 분포 확인
 - 보류: 매칭 맵 1:1 비교
@@ -28,15 +28,14 @@
 - 세션 시작 시 HARNESS.md·CONVENTIONS.md 먼저, 작업 대상의 docs/specs 파일도 읽는다
 - 신규 기능 TASK는 review·reason·origin 필수. 워커 지시 전 TASK.json 쓰기 성공을 먼저 확인
 - Supabase MCP는 delete가 들어간 SQL을 Orca에서 자동 거절 → JW가 SQL Editor에서 실행. 프로젝트 id는 My Library(egxhkexlowgnexwstmru)
-- artist_notes RLS는 authenticated select만이라 비로그인에서는 노트 버튼이 안 뜬다. 비로그인에도 보이게 하려면 anon select 정책 SQL이 필요(JW 결정 대기)
-- 헤르메스의 upsert_artist_note 호출은 아직 실제로 시험되지 않았다(토큰·reviewed 거절 경로). 첫 적재 때 확인한다
+- artist_notes는 로그인 사용자에게만 보인다(authenticated select만, anon 정책 추가 안 함, D-015)
+- 헤르메스의 upsert_artist_note 연동은 JW의 draft 노트 작업이 끝난 뒤 재개한다(D-016). 호출은 아직 실제로 시험되지 않았다(토큰·reviewed 거절 경로)
 - Codex는 2026-12-05에 사용량 한도에 걸렸다(14:35 KST 해제). 검수는 antigravity로 대체했고 T-185 result에 기록했다
 - 노트 파서는 출처가 '[n] 제목 | 매체 | URL' 형식이라고 가정한다(노트 16개 73줄 모두 해당). 헤드파이 노트 Sources 형식은 별개(src/lib/headfiNotes.ts)
 - tsx는 npx가 아니라 ./node_modules/.bin/tsx --env-file=.env.local 로 실행(rtk 훅이 npx tsx를 npm 스크립트로 오인)
 
 ## 다음 첫 액션
 
-1. JW 브라우저 확인 결과를 받는다. cephalo 아티스트 상세에서 노트 버튼·모달(## 표기 없음, 출처 링크, 모달만 닫힘)이 통과하면 ALBUM-064 passes true로 바꾸고 파일을 다시 읽어 확인한 뒤 커밋·푸시
-2. 로그인 없이 보는 경우가 있는지 JW에게 확인하고, 필요하면 artist_notes anon select 정책 SQL을 docs/sql에 저장하고 실행
-3. 헤르메스가 upsert_artist_note로 다른 reviewed 노트를 적재하도록 안내한다(인자: p_token, p_slug, p_content, p_match_names[], p_status='reviewed', p_note_path, p_note_updated)
-4. 매칭 재채점 결과 분포와 GEAR-062 확인 결과를 받은 뒤 다음 작업은 JW에게 묻는다
+1. JW가 draft 노트 작업을 마치고 헤르메스 연동 재개를 말하면, 헤르메스가 upsert_artist_note로 reviewed 노트를 적재하도록 안내한다(인자: p_token, p_slug, p_content, p_match_names[], p_status='reviewed', p_note_path, p_note_updated). 첫 적재에서 토큰 검증과 reviewed 거절 경로를 확인한다
+2. 매칭 재채점 결과 분포(점수색 270/255/235/210 재조정 여부)와 GEAR-062 확인 결과를 받는다. 통과 시 GEAR-062 passes true
+3. 그 뒤 다음 작업은 JW에게 묻는다(보류: 매칭 맵 1:1 비교)
