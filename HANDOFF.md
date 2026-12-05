@@ -7,8 +7,8 @@
 
 ## 현재 상태
 
-- 직전 완료: T-185 ALBUM-064 아티스트 노트 버튼·모달(passes true). T-186 ALBUM-065 후보 조회 RPC list_artist_candidates 적용(docs/sql/261205_T-186.sql), ALBUM-065 passes false(헤르메스 실호출 확인 대기)
-- artist_notes: cephalo, blankenberge 2행. blankenberge는 헤르메스가 기존 studio_access 토큰으로 upsert_artist_note를 호출해 적재했고 DB 대조 일치. 화면(노트 버튼·모달) 확인은 JW 대기
+- 직전 완료: T-185 ALBUM-064 아티스트 노트 버튼·모달(passes true). T-186 ALBUM-065 후보 조회 RPC list_artist_candidates(docs/sql/261205_T-186.sql) — 봇(으나·엄지·신비)의 후보 제시, reviewed 적재, 수정 재적재, draft 미적재까지 확인되어 passes true
+- artist_notes 8행: blankenberge, cephalo, cocteau-twins, deafheaven, for-tracy-hyde, my-bloody-valentine, nirvana, seiko-oomori. 전부 vault 파일과 길이·md5 일치(12/5). vault의 reviewed 중 마이오디오 DB에 아티스트가 없는 8건(Bauhaus·Black Sabbath·Blur·Pavement·R.E.M·Ramones·Slint·The Beatles)은 적재 대상 아님
 - GEAR-062(T-183·T-184)는 JW 확인 통과로 passes true. 대기분: 매칭 점수 전체 재채점(JW, 활성 조합 19 × 유선 31, 매칭 평가 화면 일괄 다시 채점 force). 12/5 14시 기준 5개 조합 완료(155행)
 - 보류: 매칭 맵 1:1 비교
 - 미커밋 변경: 없음
@@ -30,13 +30,15 @@
 - 신규 기능 TASK는 review·reason·origin 필수. 워커 지시 전 TASK.json 쓰기 성공을 먼저 확인
 - Supabase MCP는 delete가 들어간 SQL을 Orca에서 자동 거절 → JW가 SQL Editor에서 실행. 프로젝트 id는 My Library(egxhkexlowgnexwstmru)
 - artist_notes는 로그인 사용자에게만 보인다(authenticated select만, anon 정책 추가 안 함, D-015)
-- D-016(전체 보류)은 D-017로 대체됐다. 토큰 검증은 통과했고 reviewed 외 status 거절 경로는 아직 실호출로 시험하지 않았다. list_artist_candidates의 정상 토큰 호출도 헤르메스 첫 호출에서 확인한다
+- D-016(전체 보류)은 D-017로 대체됐다. 토큰·list_artist_candidates 정상 호출은 확인됐고, RPC의 reviewed 외 status 거절 경로만 실호출로 시험하지 않았다(스크립트가 draft를 먼저 SKIP)
+- 헤르메스 적재는 ~/.hermes의 artist_upsert.py(본체·euna·umji·sinbi 4곳 동일)로만 한다. 노트 name_en·name_ko·aliases가 DB artist·name_alt와 일치해야 매칭되고, 노트 frontmatter가 블록 YAML이면 파싱이 깨져 NO DB MATCH가 난다(Seiko Oomori에서 발생, 원인 불명, 인라인 목록으로 되돌림)
+- 봇 SOUL.md의 의견 요청 규칙에 '아티스트 노트 후보' 예외 문장이 있어야 후보 흐름이 켜진다(12/5 반영)
 - Codex는 2026-12-05에 사용량 한도에 걸렸다(14:35 KST 해제). 검수는 antigravity로 대체했고 T-185 result에 기록했다
 - 노트 파서는 출처가 '[n] 제목 | 매체 | URL' 형식이라고 가정한다(노트 16개 73줄 모두 해당). 헤드파이 노트 Sources 형식은 별개(src/lib/headfiNotes.ts)
 - tsx는 npx가 아니라 ./node_modules/.bin/tsx --env-file=.env.local 로 실행(rtk 훅이 npx tsx를 npm 스크립트로 오인)
 
 ## 다음 첫 액션
 
-1. JW가 Blankenberge 노트 버튼·모달을 확인하면 알려 준다. 이어 헤르메스에 list_artist_candidates 호출 안내를 주고(has_note=false 후보 제시→JW 승인→노트 작성→reviewed→upsert), 확인되면 ALBUM-065 passes true. 필요하면 p_status='draft' 거절 경로를 시험한다
+1. JW가 새 아티스트 노트를 요청하면(봇에게 "아티스트 노트 후보 줘") 후보 표→JW 선택→draft→reviewed→artist_upsert.py 적재 순으로 가고, 적재 뒤 artist_notes를 vault와 길이·md5로 대조한다. 블록 YAML 문제가 또 나오면 artist_upsert.py가 블록 목록도 읽게 고치는 것을 제안한다
 2. 재채점이 19개 조합까지 끝나면 headfi_match_cache 분포를 다시 본다. 5개 조합 기준: 평균 246.9, 범위 203~279, 조합 평균 239.8~256.6, 구간 비율 골드(270+) 9%·260대 15%·245대 35%·225대 29%·225 미만 12%. 점수색은 코드 기준 270/260/245/225(matchMapScoreUi.tsx)이고 재조정 필요 없어 보임. 조회는 읽기 전용 SQL(drive+synergy+genre)
 3. 그 뒤 다음 작업은 JW에게 묻는다(보류: 매칭 맵 1:1 비교)

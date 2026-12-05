@@ -1044,6 +1044,6 @@
           "목록에서 노트가 없는 아티스트 하나를 JW가 승인하면 헤르메스가 옵시디안에 노트를 쓰고 reviewed가 된 뒤 upsert_artist_note로 적재해 아티스트 소개에 노트 버튼이 뜬다",
           "이미 적재된 노트를 옵시디안에서 고쳐 reviewed 상태이면 헤르메스가 같은 slug로 갱신하고 draft 상태이면 건드리지 않는다"
         ],
-        "passes": false
+        "passes": true
       }
     ]
