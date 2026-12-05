@@ -2,7 +2,7 @@
 
 import { Activity, Music2, RefreshCw, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
-import { hasCachedHeadfiReview, parseHeadfiReviewSources } from '@/lib/headfiReviewSources';
+import { hasCachedHeadfiReview, parseHeadfiReviewSources, parseReviewOrigin, type ReviewOrigin } from '@/lib/headfiReviewSources';
 import { createClient } from '@/lib/supabase/client';
 import { HeadfiFrSection } from './HeadfiFrSection';
 import { splitProseParagraphs } from '@/lib/utils';
@@ -29,12 +29,6 @@ import {
   traitTagSummary,
 } from '../listeningEvaluation';
 import type { Headfi } from '../types';
-
-type ReviewOrigin = 'note' | 'search';
-
-function parseReviewOrigin(value: unknown): ReviewOrigin | null {
-  return value === 'note' || value === 'search' ? value : null;
-}
 
 type HeadfiRadarSectionProps = {
   viewingItem: Headfi;

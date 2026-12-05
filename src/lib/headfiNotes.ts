@@ -93,7 +93,7 @@ export function extractUnconfirmedItems(content: string): string | null {
   );
 }
 
-function stripTrailingUrlPunctuation(url: string): string {
+export function stripTrailingUrlPunctuation(url: string): string {
   return url.replace(/[.,;:)\]]+$/g, '');
 }
 

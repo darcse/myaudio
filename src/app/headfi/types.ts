@@ -1,3 +1,5 @@
+import type { ReviewOrigin } from '@/lib/headfiReviewSources';
+
 /** FR 그래프 Gemini Vision 해석 (JSON으로 직렬화해 DB 저장) */
 export type HeadfiFrInterpretation = {
   bass: string;
@@ -69,7 +71,7 @@ export interface Headfi {
   ai_review_summary?: string | null;
   ai_review_sources?: { title: string; url: string }[] | null;
   ai_review_fetched_at?: string | null;
-  ai_review_origin?: 'note' | 'search' | null;
+  ai_review_origin?: ReviewOrigin | null;
   ai_recommended_album_ids?: number[] | null;
   ai_recommended_album_reason?: string | null;
   ai_recommended_genres?: string[] | null;

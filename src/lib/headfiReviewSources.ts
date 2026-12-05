@@ -1,3 +1,9 @@
+export type ReviewOrigin = 'note' | 'search';
+
+export function parseReviewOrigin(value: unknown): ReviewOrigin | null {
+  return value === 'note' || value === 'search' ? value : null;
+}
+
 export type HeadfiReviewSource = {
   title: string;
   url: string;

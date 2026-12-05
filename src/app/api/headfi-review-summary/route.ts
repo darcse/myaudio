@@ -8,17 +8,14 @@ import {
 import {
   hasCachedHeadfiReview,
   parseHeadfiReviewSources,
+  parseReviewOrigin,
   truncateReviewSummary,
+  type HeadfiReviewSource,
+  type ReviewOrigin,
 } from '@/lib/headfiReviewSources';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 
 const WIRED = new Set(['헤드폰', '이어폰']);
-
-type ReviewOrigin = 'note' | 'search';
-
-function parseStoredOrigin(value: unknown): ReviewOrigin | null {
-  return value === 'note' || value === 'search' ? value : null;
-}
 
 export async function POST(req: NextRequest) {
   try {
@@ -62,7 +59,7 @@ export async function POST(req: NextRequest) {
         summary: typeof row.ai_review_summary === 'string' ? row.ai_review_summary : '',
         sources: parseHeadfiReviewSources(row.ai_review_sources),
         fetched_at: row.ai_review_fetched_at,
-        origin: parseStoredOrigin(row.ai_review_origin),
+        origin: parseReviewOrigin(row.ai_review_origin),
         note_synced_at,
         cached: true,
       });
@@ -74,9 +71,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '브랜드·모델명이 필요합니다.' }, { status: 400 });
     }
 
-    let summary = '';
-    let sources: { title: string; url: string }[] = [];
-    let origin: ReviewOrigin = 'search';
+    let summary: string;
+    let sources: HeadfiReviewSource[];
+    let origin: ReviewOrigin;
 
     if (note) {
       const excerpt = buildReviewNoteExcerpt(note.content);

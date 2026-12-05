@@ -1,12 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 import {
   cleanArtistNoteMarkdown,
   parseArtistNote,
-  type ParsedArtistNote,
 } from '@/lib/artistNotes';
 
 type ArtistNoteModalProps = {
@@ -16,17 +15,13 @@ type ArtistNoteModalProps = {
 
 export function ArtistNoteModal({ content, onClose }: ArtistNoteModalProps) {
   const [mounted, setMounted] = useState(false);
-  const [parsed, setParsed] = useState<ParsedArtistNote | null>(null);
+  const parsed = useMemo(() => parseArtistNote(content), [content]);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  useEffect(() => {
-    setParsed(parseArtistNote(content));
-  }, [content]);
-
-  if (!mounted || !parsed || typeof document === 'undefined') return null;
+  if (!mounted || typeof document === 'undefined') return null;
 
   const displayName =
     parsed.nameEn && parsed.nameKo

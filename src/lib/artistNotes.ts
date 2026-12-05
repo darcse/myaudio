@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { splitMarkdownSections, stripYamlFrontmatter } from '@/lib/headfiNotes';
+import { splitMarkdownSections, stripTrailingUrlPunctuation, stripYamlFrontmatter } from '@/lib/headfiNotes';
 
 export type ArtistNoteRow = {
   slug: string;
@@ -99,7 +99,7 @@ function extractArtistNoteSources(content: string): ArtistNoteSource[] {
     if (!line || !/^\[\d+\]\s+/.test(line)) continue;
     const urlMatch = line.match(/https?:\/\/[^\s<>"|]+/);
     if (!urlMatch || urlMatch.index == null) continue;
-    const url = urlMatch[0].replace(/[.,;:)\]]+$/g, '');
+    const url = stripTrailingUrlPunctuation(urlMatch[0]);
     if (seen.has(url)) continue;
     seen.add(url);
 
