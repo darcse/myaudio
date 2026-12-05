@@ -14,4 +14,5 @@ D-012	2026-12-04	매칭 맵 마스터 페어링 20점 가산점 폐지, M 배지
 D-013	2026-12-05	T-185 antigravity 지적 "출처 파싱이 URL 앞부분만 제목으로 써서 URL이 앞에 오는 줄은 제목이 빈다" 반박 — 노트 16개 출처 73줄 중 URL 선행 줄 0건이고 제목이 비면 URL을 링크 문구로 쓰는 대체가 이미 있다	antigravity 검수 T-185	거절	src/lib/artistNotes.ts
 D-014	2026-12-05	T-185 antigravity 지적 "isAuthenticated 전환 시 노트 재조회 누락" 반박 — supabase-js는 요청 전에 세션 초기화를 기다려 인증 헤더를 붙이고, 로그인은 별도 화면이라 상세가 열린 채 인증 상태가 바뀌지 않는다	antigravity 검수 T-185	거절	src/app/artists/_components/ArtistDetailPanel.tsx
 D-015	2026-12-05	아티스트 노트(artist_notes)는 로그인 사용자에게만 보인다. 비로그인용 anon select 정책은 추가하지 않는다	JW 결정	확정	artist_notes, ALBUM-064
-D-016	2026-12-05	헤르메스의 upsert_artist_note 연동은 현재 draft 노트 작업이 끝난 뒤 재개한다. 그전까지 artist_notes는 cephalo 1행만 둔다	JW 결정	보류	artist_notes, upsert_artist_note
+D-016	2026-12-05	헤르메스의 upsert_artist_note 연동은 현재 draft 노트 작업이 끝난 뒤 재개한다. 그전까지 artist_notes는 cephalo 1행만 둔다	JW 결정	보류	artist_notes, upsert_artist_note (D-017로 대체)
+D-017	2026-12-05	헤르메스 적재는 노트 단위로 한다. 옵시디안에서 reviewed로 확정한 노트만 upsert_artist_note로 올리고 draft는 올리지 않는다. D-016의 전체 보류 조건을 대체한다. 첫 적재(검증용)는 Blankenberge	JW 결정	확정	artist_notes, upsert_artist_note, D-016
