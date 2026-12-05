@@ -155,7 +155,7 @@ export function HeadfiRadarSection({
   ]);
 
   useEffect(() => {
-    if (mode === 'genres') return;
+    if (!(mode === 'radar' && listenPane === 'review')) return;
     const isWired =
       viewingItem.category === '헤드폰' || viewingItem.category === '이어폰';
     if (!isWired || isAuthenticated !== true) return;
@@ -177,7 +177,7 @@ export function HeadfiRadarSection({
     return () => {
       cancelled = true;
     };
-  }, [viewingItem.id, viewingItem.category, isAuthenticated, mode]);
+  }, [viewingItem.id, viewingItem.category, isAuthenticated, mode, listenPane]);
 
   const isWiredListeningDevice =
     viewingItem.category === '헤드폰' || viewingItem.category === '이어폰';

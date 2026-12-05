@@ -32,13 +32,16 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = await createClient();
-    const { data: row, error: fetchError } = await supabase
-      .from('headfi')
-      .select(
-        'id, brand, model, category, type1, impedance, db1, ai_review_summary, ai_review_sources, ai_review_fetched_at, ai_review_origin',
-      )
-      .eq('id', headfiId)
-      .single();
+    const [{ data: row, error: fetchError }, note] = await Promise.all([
+      supabase
+        .from('headfi')
+        .select(
+          'id, brand, model, category, type1, impedance, db1, ai_review_summary, ai_review_sources, ai_review_fetched_at, ai_review_origin',
+        )
+        .eq('id', headfiId)
+        .single(),
+      fetchHeadfiNote(supabase, headfiId),
+    ]);
 
     if (fetchError || !row) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -48,7 +51,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '유선 헤드폰·이어폰만 지원합니다.' }, { status: 400 });
     }
 
-    const note = await fetchHeadfiNote(supabase, headfiId);
     const note_synced_at = note?.synced_at ?? null;
 
     if (!force && hasCachedHeadfiReview(row)) {

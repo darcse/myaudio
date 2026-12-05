@@ -26,11 +26,14 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = await createClient();
-    const { data: row, error: fetchError } = await supabase
-      .from('headfi')
-      .select(HEADFI_SOUND_ANALYSIS_SELECT)
-      .eq('id', headfiId)
-      .single();
+    const [{ data: row, error: fetchError }, note] = await Promise.all([
+      supabase
+        .from('headfi')
+        .select(HEADFI_SOUND_ANALYSIS_SELECT)
+        .eq('id', headfiId)
+        .single(),
+      fetchHeadfiNote(supabase, headfiId),
+    ]);
 
     if (fetchError || !row) {
       return NextResponse.json({ error: 'Headfi not found' }, { status: 404 });
@@ -40,7 +43,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '헤드폰·이어폰만 분석할 수 있습니다.' }, { status: 400 });
     }
 
-    const note = await fetchHeadfiNote(supabase, headfiId);
     const scores = buildHeadfiSoundAnalysisInput(row, note?.content ?? null);
 
     if (!headfiHasSoundScores(scores)) {

@@ -2,6 +2,7 @@ import { analyzeHeadfiSound } from '../src/lib/anthropicHeadfi';
 import {
   buildHeadfiSoundAnalysisInput,
   HEADFI_SOUND_ANALYSIS_SELECT,
+  type HeadfiSoundAnalysisInput,
   type HeadfiSoundAnalysisRow,
 } from '../src/lib/headfiSoundAnalysisInput';
 import { headfiHasSoundScores } from '../src/lib/headfiSoundScores';
@@ -13,6 +14,11 @@ import {
   parseBatchArgs,
   runSequential,
 } from './lib/headfiBatch';
+
+type SoundAnalysisTarget = {
+  gear: HeadfiSoundAnalysisRow;
+  scores: HeadfiSoundAnalysisInput;
+};
 
 function shortError(message: string): string {
   return message.replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -38,7 +44,7 @@ async function main() {
 
   const noteById = await fetchNoteContentById(supabase, gearIds);
 
-  const targets: HeadfiSoundAnalysisRow[] = [];
+  const targets: SoundAnalysisTarget[] = [];
   let skippedNoScores = 0;
   for (const gear of gearRows) {
     const scores = buildHeadfiSoundAnalysisInput(gear, noteById.get(gear.id ?? -1) ?? null);
@@ -46,11 +52,11 @@ async function main() {
       skippedNoScores += 1;
       continue;
     }
-    targets.push(gear);
+    targets.push({ gear, scores });
   }
 
   if (dryRun) {
-    for (const gear of targets) {
+    for (const { gear } of targets) {
       console.log(`${gear.id} ${formatGearLabel(gear)} dry-run`);
     }
     console.log(`excluded no-scores: ${skippedNoScores}`);
@@ -63,9 +69,7 @@ async function main() {
     return;
   }
 
-  await runSequential(targets, async (gear) => {
-    const noteContent = typeof gear.id === 'number' ? (noteById.get(gear.id) ?? null) : null;
-    const scores = buildHeadfiSoundAnalysisInput(gear, noteContent);
+  await runSequential(targets, async ({ gear, scores }) => {
     const generated = await analyzeHeadfiSound(scores);
 
     if (!generated.ok) {
