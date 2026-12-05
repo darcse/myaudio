@@ -1,0 +1,36 @@
+{
+  "id": "T-185",
+  "feature_id": "ALBUM-064",
+  "reason": "new",
+  "origin": "JW 요청 — 옵시디안 아티스트 노트를 아티스트 소개에 연동(노트 버튼 → 모달), cephalo 1건 먼저 적용",
+  "review": "codex",
+  "goal": "아티스트 상세의 소개 영역에 reviewed 노트가 있는 아티스트에게만 '노트' 버튼을 띄우고, 누르면 노트 모달이 열려 요약·본문 섹션·출처를 보여준다. 기존 AI 소개와 노트 없는 아티스트의 화면은 바뀌지 않는다.",
+  "context": "[읽을 문서] docs/specs/album.md(아티스트 메뉴 규칙), docs/sql/261205_T-185.sql, feature_list/ALBUM.json의 ALBUM-064, src/lib/headfiNotes.ts(참고), src/app/artists/_components/ArtistBioSection.tsx, ArtistDetailPanel.tsx, ArtistDetailModal.tsx\n\n[이미 끝난 것 — 플래너 실행] public.artist_notes 테이블(slug PK, match_keys text[] 소문자·trim, content 원문 마크다운(frontmatter 포함), note_path, note_updated date, synced_at)과 RPC upsert_artist_note·list_artist_notes가 만들어져 있다. RLS는 authenticated select만. cephalo 1행(slug 'cephalo', match_keys ['cephalo','세팔로','セファロ'])이 들어 있다. DB 변경·SQL 실행은 하지 않는다.\n\n[노트 형식 — cephalo 기준] content는 '---' frontmatter(name_en, name_ko, summary(따옴표 문자열), genres, origin_place, active_from 등) + 본문. 본문은 '# 이름' → '> 요약 [1][8]' 인용문 → '## 개요'·'## 활동 연혁'·'## 멤버'·'## 장르'·'## 디스코그래피'(내부 '###' 소제목)·'## 연결된 앨범'(![[연결 노트.base#앨범]] 임베드)·'## 메모'·'## 출처' 순. 출처 줄은 '[n] 제목 | 매체 | URL' 또는 끝에 '| snippet'이 붙은 형식. 본문 안에 위키링크 [[Shoegaze]]·[[a|b]], 멤버 줄의 <span style=...>(현재)</span>, 인용번호 [1][8], 굵게·기울임이 있다.\n\n[구현]\n1. src/lib/artistNotes.ts(신규): ① 이름 키 정규화 normalizeArtistNoteKey(name) = trim + toLowerCase(SQL의 lower(btrim())과 같아야 한다). ② fetchArtistNote(supabase, artistName): artist_notes에서 match_keys가 [키]와 겹치는 행 1개(.overlaps)를 select해 {slug, content}를 반환, 없으면 null, 조회 error는 null로 삼키되 console.error. ③ parseArtistNote(content): frontmatter에서 name_en·name_ko·summary를 읽고(단순 줄 파서, 따옴표 제거), 본문을 headfiNotes.ts의 stripYamlFrontmatter·splitMarkdownSections로 나눠 {nameEn, nameKo, summary, sections: {title, body}[], sources: {title, url}[]}를 반환한다. 표시 제외 절은 '메모'·'연결된 앨범'·'출처'(출처는 sources로만). 첫 H1과 요약 인용문은 sections에 넣지 않는다(summary는 frontmatter 값 사용). ④ 본문 정리 cleanArtistNoteMarkdown(body): [[a|b]]→b, [[a]]→a, <span ...>x</span>→x, 인용번호 [n]([1][8] 연속 포함) 제거, 남는 연속 공백 정리. ⑤ 출처 파싱은 이 파일 안에서 따로 쓴다: '## 출처' 절의 '[n] ' 줄에서 첫 http(s) URL을 url로, 나머지에서 URL·'| snippet'·남는 '|'를 정리한 것을 title로(title 비면 url). headfiNotes.ts의 extractSourcesFromNote와 headfi 관련 코드·스크립트는 수정하지 않는다.\n2. src/app/artists/_components/ArtistNoteModal.tsx(신규, named export): createPortal로 document.body에 렌더. 오버레이는 기존 아티스트 모달(z-50) 위에 보이게 z-[60], 기존 modal-overlay-apple·modal-panel-apple 클래스 재사용, max-w-2xl·max-h-[min(48rem,calc(100dvh-2rem))] 내부 스크롤. 오버레이 클릭·닫기 버튼은 이 모달만 닫고 이벤트가 아래 모달로 전파되지 않게(stopPropagation) 한다. 상단에 이름(nameEn, nameKo 있으면 함께)과 '직접 정리한 노트' 표시, 그 아래 summary, 이어서 sections를 '## 제목' 소제목 + react-markdown(이미 설치됨, 새 의존성 금지)으로 cleanArtistNoteMarkdown 결과를 렌더(목록·굵게·기울임·'###' 소제목이 보이게 기존 앱 스타일 토큰 var(--border) 등 사용, 별도 마크다운 플러그인 금지), 맨 아래 출처를 번호 목록 링크(target=_blank, rel=noopener noreferrer)로. Esc 키 처리는 기존 아티스트 모달에 없으므로 추가하지 않는다. window.confirm·alert 금지.\n3. ArtistBioSection.tsx: props에 hasNote?: boolean, onOpenNote?: () => void 추가. hasNote일 때만 머리줄(소개 제목 옆, 새로고침 버튼 왼쪽 그룹)에 작은 '노트' 버튼을 보여준다. 로그인 여부와 무관. 기존 소개 본문·새로고침은 그대로.\n4. ArtistDetailPanel.tsx: role이 'artist'(작곡가 뷰 제외)이고 artist가 있을 때 artist.name으로 fetchArtistNote를 호출(createClient from '@/lib/supabase/client', 아티스트가 바뀌면 다시, 언마운트·전환 시 오래된 응답 무시)하고 결과를 상태로 보관, 있으면 ArtistBioSection에 hasNote·onOpenNote를 넘기고 noteOpen 상태일 때 ArtistNoteModal을 렌더한다. 노트 content는 열 때만 parse해도 된다. 아티스트가 바뀌면 noteOpen은 닫는다.\n5. docs/specs/album.md '아티스트 메뉴 규칙'에 규칙 추가(2~3줄): reviewed 노트만 artist_notes에 올라가고 헤르메스가 upsert_artist_note RPC로 넣는다 / 노트가 있는 아티스트의 소개 영역에 노트 버튼이 뜨고 모달에 메모·연결된 앨범은 숨긴다 / 매칭은 match_keys(이름·한글명·별칭 소문자 trim)와 아티스트명 비교, 작곡가 뷰는 제외 / 노트 없는 아티스트는 기존 AI 소개.",
+  "scope": {
+    "in": [
+      "src/lib/artistNotes.ts(신규)",
+      "src/app/artists/_components/ArtistNoteModal.tsx(신규)",
+      "src/app/artists/_components/ArtistBioSection.tsx",
+      "src/app/artists/_components/ArtistDetailPanel.tsx",
+      "docs/specs/album.md",
+      "TASK.json의 status·result"
+    ],
+    "out": [
+      "SQL·DB 변경·artist_notes 데이터 수정 금지(스키마 변경이 필요해 보이면 result에 보고)",
+      "src/lib/headfiNotes.ts와 headfi 관련 코드·scripts 수정 금지",
+      "기존 AI 소개 생성·api/artist-bio·ArtistDetailModal의 소개 로직 변경 금지",
+      "새 npm 의존성 추가 금지",
+      "feature_list·CONVENTIONS.md·HANDOFF.md·docs/sql 수정 금지",
+      "npm run dev·npm run build 금지, 서버 종료 금지, git add·commit·push 금지, 주석 추가 금지"
+    ]
+  },
+  "done": [
+    "reviewed 노트가 있는 아티스트(cephalo)에만 소개 머리줄에 노트 버튼이 보이고, 노트 모달에 요약·개요·활동 연혁·멤버·장르·디스코그래피·출처 링크가 보이며 메모·연결된 앨범·위키링크 대괄호·span·[n] 인용번호는 보이지 않는다(코드 기준 확인, 화면 확인은 JW)",
+    "노트 모달을 닫아도 아티스트 상세 모달은 남는다",
+    "노트 없는 아티스트·작곡가 뷰·비로그인 상태는 화면과 동작이 이전과 같다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "result에 변경 요약, 바뀐 파일, 검증 결과, git diff --stat 요약"
+  ],
+  "status": "done",
+  "result": "변경 요약: artist_notes 조회·파싱 유틸과 노트 모달을 추가하고, 아티스트(작곡가 제외) 상세 소개 머리줄에 노트 버튼을 연결했다. 모달은 z-[60] 포털로 아티스트 모달 위에 뜨며 닫아도 상세는 유지. 메모·연결된 앨범은 숨기고 위키링크/span/[n]은 정리해 렌더한다.\n\n바뀐 파일:\n- src/lib/artistNotes.ts (신규)\n- src/app/artists/_components/ArtistNoteModal.tsx (신규)\n- src/app/artists/_components/ArtistBioSection.tsx\n- src/app/artists/_components/ArtistDetailPanel.tsx\n- docs/specs/album.md\n- TASK.json (status·result)\n\n검증: npx tsc --noEmit 통과 / npm run lint 통과(기존 headfi match-map img 경고 3건만, 이번 변경과 무관)\n\ngit diff --stat(범위 파일): TASK.json·album.md·ArtistBioSection·ArtistDetailPanel 4 files +92/-34, 신규 artistNotes.ts 163줄·ArtistNoteModal.tsx 110줄\n\n건너뛴 항목: SQL·DB·headfiNotes·ArtistDetailModal 소개 로직·feature_list·passes·커밋/푸시 없음(지시대로).\n\n보고: artist_notes RLS가 authenticated select만이라 비로그인에서는 조회가 막혀 노트 버튼이 안 뜬다(이전과 동일 화면). 비로그인에도 노트를 보이려면 anon select 정책이 필요해 보이며 스키마 변경은 하지 않았다. 화면 확인은 JW.\n\n검수: 지적 4 / 반영 2 / 반박 2 (antigravity, codex 한도 초과로 대체)\n- 반영: cleanArtistNoteMarkdown이 줄 앞 들여쓰기를 줄여 중첩 목록이 평탄화됨(artistNotes.ts)\n- 반영: [n] 인용 제거가 [n](url) 마크다운 링크를 훼손(artistNotes.ts)\n- 반박: 출처 URL 선행 줄(실제 0/73), isAuthenticated 재조회(D-013·D-014)\n플래너 수정: ArtistNoteModal 섹션 제목에 '## '가 그대로 표시되던 버그와 쓰이지 않는 style 제거."
+}

@@ -58,7 +58,7 @@ mylibrary / mybooks와 동일한 Supabase 인스턴스를 공유한다.
 |--------|------|
 | `album` | 음악 앨범 컬렉션 (`all_time_tier`, `genre1`, `genre2`, `mood_name`, `mood_manually_set`, `artist_type`, 작곡가 4종 `composer` / `composer_country` / `composer_era` / `composer_wiki_url`, 재생 연결 `youtube_playlist_id` / `youtube_tracks` / `apple_music_url` 포함) |
 | `artists` | 아티스트 프로필 (`artist_name` UNIQUE, Favorite 여부 `is_favorite`(boolean, 기본 false), 보조이름 `name_alt`, 바이오, 프로필 이미지, 외부 링크). 아티스트 목록 자체는 `album.artist` 문자열로 묶고, 프로필 행은 상세 진입 시 생성 |
-| `artist_notes` | 옵시디안 아티스트 노트(reviewed만) 원문. `slug` PK, `match_keys`(이름·한글명·별칭 소문자 trim)로 아티스트명과 매칭, authenticated select만. 헤르메스가 `upsert_artist_note` RPC로 적재 |
+| `artist_notes` | 옵시디안 아티스트 노트(reviewed만) 원문. `slug` PK, `match_keys`(이름·한글명·별칭 소문자 trim)로 아티스트명과 매칭, authenticated select만. 헤르메스가 `upsert_artist_note` RPC로 적재. 후보 조회는 `list_artist_candidates`(album.artist 기준 목록 + has_note), 적재 현황은 `list_artist_notes` |
 | `headfi` | 헤드파이 기기 컬렉션 (보유 상태 `status2`, 청음 평가, AI 분석, 외부 리뷰 요약, 포지션 좌표 포함) |
 | `headfi_accessories` | 독립 액세서리 (id uuid, 카테고리·이름·가격·구매일, `status`: `owned` / `released` / `transferred`) |
 | `headfi_accessory_links` | 기기 ↔ 액세서리 연결 (N:M). `headfi_id` int FK, `accessory_id` uuid FK, 둘 다 ON DELETE CASCADE, UNIQUE(headfi_id, accessory_id), user_id 기반 RLS |

@@ -1033,5 +1033,17 @@
           "세팔로·セファロ 같은 별칭으로 등록된 아티스트명도 노트 버튼이 보인다"
         ],
         "passes": true
+      },
+      {
+        "id": "ALBUM-065",
+        "category": "album",
+        "title": "헤르메스 아티스트 노트 후보 조회 RPC",
+        "description": "헤르메스가 studio_access 토큰으로 list_artist_candidates RPC를 호출해 마이오디오 album.artist 기준 아티스트 목록(정확한 표기, artist_type, 앨범 수, name_alt, is_favorite, artist_notes 적재 여부 has_note)을 읽고, JW 승인을 받은 아티스트의 옵시디안 노트를 reviewed가 되면 upsert_artist_note로 적재하고 이미 올라간 노트는 reviewed일 때만 갱신한다(draft는 올리지 않고 삭제는 DB에 반영하지 않는다). SQL: docs/sql/261205_T-186.sql",
+        "steps": [
+          "헤르메스가 list_artist_candidates를 호출하면 forbidden 없이 아티스트 목록이 정렬(즐겨찾기→앨범 수→이름)되어 오고 Blankenberge·cephalo는 has_note가 true다",
+          "목록에서 노트가 없는 아티스트 하나를 JW가 승인하면 헤르메스가 옵시디안에 노트를 쓰고 reviewed가 된 뒤 upsert_artist_note로 적재해 아티스트 소개에 노트 버튼이 뜬다",
+          "이미 적재된 노트를 옵시디안에서 고쳐 reviewed 상태이면 헤르메스가 같은 slug로 갱신하고 draft 상태이면 건드리지 않는다"
+        ],
+        "passes": false
       }
     ]
