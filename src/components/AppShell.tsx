@@ -45,6 +45,15 @@ function AlbumPlayerLazyMounts() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
   const hideFooterOnDesktop = pathname === '/artists' || pathname === '/classic/artists';
 
   return (
@@ -60,7 +69,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <GlobalLyricsPlayer />
         <AlbumPlayerLazyMounts />
         <BackToTop />
-        <Toaster position="top-center" richColors closeButton />
+        <Toaster
+          position={isMobile ? 'bottom-center' : 'top-center'}
+          duration={2000}
+          richColors
+          closeButton
+        />
       </AlbumPlayerProvider>
     </LyricsPlayerProvider>
   );
