@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>포지션맵 개편 프로토타입</title>
+<style>
+:root{--bg:#faf7f2;--fg:#1c1917;--mu:#6f6760;--bd:rgba(70,45,35,.14);--card:#fffdf9;--badge:rgba(122,46,58,.09);--ac:#7a2e3a;--acfg:#fff}
+:root[data-theme=dark]{--bg:#0f0d0c;--fg:#f5f0ea;--mu:#a39a92;--bd:rgba(255,240,230,.13);--card:#1c1917;--badge:rgba(217,139,150,.16);--ac:#d98b96;--acfg:#240c11}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Pretendard,-apple-system,system-ui,sans-serif;display:grid;grid-template-columns:300px 1fr;height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--badge);border:1px solid var(--bd);border-radius:999px;padding:4px 11px;font-size:12px}
+button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+aside{overflow:auto;border-right:1px solid var(--bd);padding:16px;background:var(--card)}
+aside h1{font-size:16px;margin:0 0 4px}
+aside h2{font-size:12px;color:var(--mu);margin:16px 0 6px}
+.opts{display:flex;flex-wrap:wrap;gap:5px}
+.hint{font-size:12px;color:var(--mu);margin:6px 0 0}
+#out{width:100%;height:130px;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px;font-size:12px}
+main{overflow:auto;padding:16px}
+#frame{margin:0 auto;container-type:inline-size;border:1px dashed var(--bd);border-radius:14px}
+.app{padding:16px;display:flex;flex-direction:column;gap:12px}
+.title{font-size:18px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px}
+.split{display:grid;gap:12px;grid-template-columns:1fr}
+@container (min-width:820px){.split.side{grid-template-columns:minmax(0,1fr) 270px}}
+.plot{position:relative;width:100%;aspect-ratio:7/5}
+@container (max-width:560px){.plot{aspect-ratio:3/4}}
+.q{position:absolute;width:50%;height:50%;padding:8px;font-size:11px;font-weight:700;color:var(--mu);pointer-events:none}
+.q small{display:block;font-weight:400}
+.ax{position:absolute;font-size:11px;color:var(--mu);white-space:nowrap;pointer-events:none}
+.pt{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:14px;height:14px;padding:0;border-radius:50%;border:2px solid var(--card);color:#fff;font-size:10px;font-weight:700}
+.pt.sel{outline:3px solid var(--fg);z-index:3}
+.pt.dim{opacity:.18}
+.pt.n{width:24px;height:24px}
+.lbl{position:absolute;font-size:10px;white-space:nowrap;transform:translate(10px,-50%);pointer-events:none;text-shadow:0 0 3px var(--card),0 0 3px var(--card)}
+.lbl.l{transform:translate(calc(-100% - 10px),-50%)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;flex:none}
+.list{max-height:430px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.item{display:flex;align-items:center;width:100%;text-align:left;border-radius:8px;background:none;border-color:transparent;padding:5px 8px}
+.item.on{background:var(--badge);color:var(--fg);border-color:var(--ac)}
+.search{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;margin-bottom:8px}
+.grid9{display:grid;grid-template-columns:34px repeat(3,minmax(0,1fr));gap:6px}
+.cell{border:1px solid var(--bd);border-radius:10px;padding:6px;min-height:92px;background:var(--badge)}
+.axh{font-size:11px;color:var(--mu);display:flex;align-items:center;justify-content:center;text-align:center}
+.chip{display:flex;align-items:center;width:100%;background:var(--card);border-radius:8px;margin-bottom:3px;font-size:11px;padding:2px 6px;text-align:left}
+.chip span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.on{border-color:var(--fg);background:var(--card);color:var(--fg);outline:2px solid var(--fg)}
+.bar{display:grid;grid-template-columns:minmax(90px,190px) 1fr 1fr;gap:10px;align-items:center;padding:3px 6px;border-radius:8px;cursor:pointer;font-size:12px}
+.bar.on{background:var(--badge)}
+.bar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{position:relative;height:12px;background:var(--badge);border-radius:6px}
+.track:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--mu)}
+.track i{position:absolute;top:2px;bottom:2px;background:var(--ac);border-radius:4px}
+.detail h3{margin:0;font-size:15px}
+.kv{display:grid;grid-template-columns:80px 1fr;gap:2px 8px;font-size:12px;margin-top:8px}
+.sheet{position:sticky;bottom:8px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.near{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+details summary{cursor:pointer;font-size:13px;font-weight:600}
+@media (max-width:760px){body{display:block;height:auto}aside{border-right:0;border-bottom:1px solid var(--bd)}}
+</style>
+</head>
+<body>
+<aside id="panel"></aside>
+<main><div id="frame"><div class="app" id="app"></div></div></main>
+<script>
+const RAW=`141|7Hz|Crinacle X 7Hz Zero 2|E|C|방|0,1,7,7,8,8|0,-0.11
+156|7Hz|Crinacle X 7Hz Zero 3|E|C|보|1,0,7,8,8,8
+128|7Hz|Timeless II|E|C|보|0,0,9,9,8,8|0,0.07
+114|AFUL|Performer 5+2|E|C|보|0,1,8,8,8,9|0.25,-0.11
+36|Apple|USB-C EarPods|E|O|방|
+15|AUDEZE|LCD-2 Classic|H|O|보|1,-2,7,8,7,8|-0.75,-0.07
+23|AUDEZE|MM-100|H|O|방|
+28|Audio Technica|ATH-R70x|H|O|방|
+154|Audio-Technica|ATH-ADX5000|H|O|보|0,1,10,10,10,10|0.25,0
+37|AZLA|AZL-TRINITY|E|C|방|
+38|AZLA|AZL-TRINITY-UC|E|C|양|
+16|beyerdynamic|DT1770 PRO MK II|H|C|방|
+10|beyerdynamic|DT770 Pro X LE|H|C|방|
+111|Beyerdynamic|T1 3rd Gen.|H|O|보|1,-1,7,8,9,9
+149|Cozoy|D2|E|C|방|1,0,8,8,8,8
+14|Denon|AH-D7200|H|C|보|0,-1,7,7,7,8
+108|Dunu|ITO|E|C|방|0,0,7,7,8,7
+112|Dunu|Titan X|E|C|방|0,-1,6,7,7,8
+109|FiiO|FT1|H|C|방|
+31|FiiO Jadeaudio|JT7|H|O|방|
+102|Final|DX3000 CL|H|C|보|1,0,9,9,9,9
+22|Focal|STELLIA|H|C|보|-1,2,10,9,10,8
+17|FOSTEX|TH900 MK2 Pearl White|H|C|보|-1,1,8,8,8,8
+19|Grado|SR125x|H|O|방|
+105|Harmonic Empire|Xiao Qiao|E|S|방|-1,1,7,7,8,8
+130|Harmonic Empire|Xiao Qiao Rock Edition|E|S|방|0,-1,8,9,8,8
+27|HIFIMAN|ARYA Stealth|H|O|방|
+25|HIFIMAN|Edition XS|H|O|방|
+30|HIFIMAN|HE1000 Stealth|H|O|보|-1,1,10,10,10,9
+5|HIFIMAN|HE400 SE|H|O|방|
+103|HIFIMAN|SUNDARA Closed-back|H|C|보|-1,1,7,8,8,8
+7|KOSS|Porta Pro|H|O|방|
+118|LETECIEL|Promise|E|C|보|1,1,8,8,8,9
+11|MEZE|105 AER|H|O|방|
+26|MEZE|105 SILVA|H|O|방|0,1,7,8,8,8
+126|MEZE|109 PRO|H|O|보|1,1,8,9,9,10
+113|MEZE|99 CLASSICS V2|H|C|양|
+127|MEZE|ALBA|E|C|양|0,1,8,8,8,8
+140|NICEHCK|NX8Ti|E|C|보|1,0,8,8,8,8
+24|PHILLIPS|SHP9500CY The Freddie|H|O|방|
+151|PHILLIPS|SHP9500CY THE FREDDIE|H|O|양|
+33|PHILLIPS|TAE7009|E|C|양|
+134|Sennheiser|HD480 PRO|H|C|보|0,0,9,10,10,8
+21|Sennheiser|HD490 PRO|H|O|보|0,0,9,9,9,7
+9|Sennheiser|HD505 Cooper Edition|H|O|방|
+32|Sennheiser|HD550|H|O|방|0,0,7,8,8,7
+20|Sennheiser|HD560S|H|O|보|1,0,7,8,8,8
+1|Sennheiser|HD569|H|C|양|
+8|Sennheiser|HD600|H|O|보|1,-1,9,8,8,9
+13|Sennheiser|HD600 (구형)|H|O|보|1,-1,8,8,8,9
+3|Sennheiser|HD620S|H|C|보|-1,0,7,8,9,7
+29|Sennheiser|HD650|H|O|보|1,-1,8,8,8,10
+4|Sennheiser|HD660S2|H|O|보|0,-1,8,8,9,9
+129|Sennheiser|HD700|H|O|보|1,0,9,9,8,8
+12|Sennheiser|HD800S|H|O|보|-1,1,10,10,10,10
+35|Sennheiser|IE200|E|C|방|1,-1,8,8,8,9
+119|Sennheiser|IE600|E|C|보|0,1,9,9,9,9
+150|Sennheiser|IE900|E|C|보|0,1,10,10,10,10
+157|Simgot|EA500 LM|E|C|보|-1,2,8,7,8,9
+34|SIMGOT|EW200|E|C|방|
+117|SIVGA|M300|E|O|보|2,1,6,6,7,9
+18|SONY|MDR-MV1|H|O|보|0,1,7,8,8,8
+2|SONY|MDR-XB550|H|C|양|1,-1,6,6,6,6
+137|TANGZU|Wan'er S.G 2|E|C|방|-1,0,5,7,6,4
+39|TRN|Caravel|E|C|방|
+6|ULTRASONE|Signature Pure White LE|H|C|보|0,0,7,7,8,8`;
+const clamp=v=>Math.max(-1,Math.min(1,Math.round(v*100)/100));
+const ALL=RAW.split('\n').map(l=>{const [id,brand,model,c,t,s,v,p]=l.split('|');
+const d={id:+id,brand,model,name:brand+' '+model,cat:c==='H'?'헤드폰':'이어폰',type:t==='O'?'오픈형':t==='S'?'세미 오픈':c==='H'?'밀폐형':'커널형',status:{'보':'보유중','방':'방출','양':'양도'}[s],saved:!!p,x:null,y:null};
+if(v){const [w,b,r,se,im,mu]=v.split(',').map(Number);d.x=clamp(-w/2*.5+b/2*.5);d.y=clamp(((r+se+im)/3-mu)/9);d.v={w,b,r,se,im,mu};}
+return d;});
+const color=d=>d.cat==='헤드폰'?(d.type==='오픈형'?'#3AA7E8':d.type==='밀폐형'?'#3451B2':'#888'):(d.type==='커널형'?'#EF4444':d.type==='오픈형'?'#F97316':'#888');
+const OPTS={
+w:['화면 폭',{pc:'PC',tab:'태블릿',mo:'모바일'}],
+theme:['테마',{light:'라이트',dark:'다크'}],
+view:['① 보기 방식',{quad:'사분면 산점도',grid:'9칸 보드',bar:'축별 막대 목록'}],
+zoom:['② 좌표 배율 (산점도)',{fit:'데이터에 맞춰 확대',full:'전체 범위 -100~100'}],
+overlap:['③ 겹친 기기 (산점도)',{spread:'펼쳐서 모두 표시',count:'숫자 묶음'}],
+label:['④ 이름 표시 (산점도)',{sel:'선택·근처만',all:'항상',none:'숨김'}],
+side:['⑤ 보조 영역',{list:'옆에 기기 목록',none:'없음(맵만 넓게)'}],
+detail:['⑥ 기기 상세',{panel:'옆 패널',sheet:'아래 고정 카드'}],
+filter:['⑦ 필터',{one:'한 줄 칩',fold:'접이식'}],
+def:['⑧ 첫 화면 보유 상태',{own:'보유중',all:'전체'}],
+data:['⑨ 좌표 없는 기기',{formula:'평점 있으면 공식 자동 계산',saved:'저장된 좌표만(현재)'}]};
+const PRESETS={'A 한눈에':{view:'quad',zoom:'fit',overlap:'spread',label:'all',side:'none',detail:'sheet',filter:'one',def:'own',data:'formula'},
+'B 탐색형':{view:'quad',zoom:'fit',overlap:'count',label:'sel',side:'list',detail:'panel',filter:'one',def:'own',data:'formula'},
+'C 모바일 우선':{view:'grid',side:'none',detail:'sheet',filter:'fold',def:'own',data:'formula'}};
+const S=Object.assign({w:'pc',theme:'light'},PRESETS['B 탐색형']);
+location.hash.slice(1).split('&').forEach(kv=>{const [k,v]=kv.split('=');if(OPTS[k]&&OPTS[k][1][v])S[k]=v;});
+const F={status:S.def==='own'?'보유중':'전체',cat:'전체',q:'',sel:null,open:false};
+const $=id=>document.getElementById(id);
+const el=(tag,attrs={},...kids)=>{const n=document.createElement(tag);for(const k in attrs){if(k.startsWith('on'))n[k]=attrs[k];else n.setAttribute(k,attrs[k]);}n.append(...kids.filter(x=>x!=null));return n;};
+const btn=(text,on,fn,cls='')=>el('button',{type:'button',class:cls+(on?' on':''),onclick:fn},text);
+const dot=d=>el('span',{class:'dot',style:'background:'+color(d)});
+const has=d=>S.data==='saved'?d.saved:d.x!=null;
+const filtered=()=>ALL.filter(d=>(F.status==='전체'||d.status===F.status)&&(F.cat==='전체'||d.cat===F.cat));
+const pick=id=>{F.sel=F.sel===id?null:id;render();};
+const pct=v=>Math.round(v*100);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const nearest=(d,items)=>items.filter(o=>o.id!==d.id).sort((a,b)=>dist(d,a)-dist(d,b)).slice(0,4);
+const words=d=>(d.x<-.1?'따뜻함':d.x>.1?'차가움':'온도 중립')+' · '+(d.y<-.07?'음악적':d.y>.07?'분석적':'균형');
+
+function panel(){
+const p=$('panel');p.replaceChildren(el('h1',{},'포지션맵 개편안'),el('p',{class:'hint'},'눌러 보고 고른 뒤 맨 아래 결과를 복사해 주세요.'));
+p.append(el('h2',{},'조합 프리셋'),el('div',{class:'opts'},...Object.entries(PRESETS).map(([n,v])=>btn(n,Object.keys(v).every(k=>S[k]===v[k]),()=>{Object.assign(S,v);F.status=S.def==='own'?'보유중':'전체';render();}))));
+for(const [k,[title,o]] of Object.entries(OPTS)){
+p.append(el('h2',{},title),el('div',{class:'opts'},...Object.entries(o).map(([v,t])=>btn(t,S[k]===v,()=>{S[k]=v;if(k==='def')F.status=v==='own'?'보유중':'전체';render();}))));}
+const text=Object.entries(OPTS).filter(([k])=>k!=='w'&&k!=='theme').filter(([k])=>S.view==='quad'||!['zoom','overlap','label'].includes(k)).map(([k,[t,o]])=>t+': '+o[S[k]]).join('\n');
+const out=el('textarea',{id:'out',readonly:''});out.value=text;
+const copy=btn('결과 복사',false,()=>{out.select();if(navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>document.execCommand('copy'));else document.execCommand('copy');copy.textContent='복사됨';});
+p.append(el('h2',{},'선택 결과'),out,copy);}
+
+function filterBar(){
+const seg=(key,list)=>el('div',{class:'opts'},...list.map(v=>btn(v,F[key]===v,()=>{F[key]=v;render();})));
+const row=el('div',{class:'row'},seg('status',['보유중','방출','양도','전체']),seg('cat',['전체','헤드폰','이어폰']));
+if(S.filter==='one')return row;
+const d=el('details',{},el('summary',{},'필터 · '+F.status+' / '+F.cat),row);d.open=F.open;d.ontoggle=()=>F.open=d.open;return d;}
+
+function legend(){return el('div',{class:'row',style:'font-size:11px;margin-top:8px'},...[['오픈형 헤드폰','#3AA7E8'],['밀폐형 헤드폰','#3451B2'],['커널형 이어폰','#EF4444'],['오픈형 이어폰','#F97316'],['세미 오픈','#888']].map(([t,c])=>el('span',{},el('span',{class:'dot',style:'background:'+c}),t)));}
+
+function quad(items){
+let rx=1,ry=1;
+if(S.zoom==='fit'&&items.length){rx=Math.max(.25,...items.map(d=>Math.abs(d.x)))*1.15;ry=Math.max(.12,...items.map(d=>Math.abs(d.y)))*1.2;}
+const plot=el('div',{class:'plot'});
+[['따뜻 · 분석적',0,0,'left'],['차가움 · 분석적',50,0,'right'],['따뜻 · 음악적',0,50,'left'],['차가움 · 음악적',50,50,'right']].forEach(([t,l,tp,al],i)=>plot.append(el('div',{class:'q',style:`left:${l}%;top:${tp}%;text-align:${al};border-radius:10px;background:${i%3===0?'var(--badge)':'transparent'};border:1px solid var(--bd);display:flex;flex-direction:column;justify-content:${tp?'flex-end':'flex-start'}`},t)));
+const groups=new Map();items.forEach(d=>{const k=d.x+','+d.y;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(d);});
+const sel=items.find(d=>d.id===F.sel);const near=sel?new Set([sel.id,...nearest(sel,items).map(d=>d.id)]):null;
+const pos=d=>[50+d.x/rx*43,50-d.y/ry*43];
+const labels=[];
+const add=(d,x,y,dx,dy)=>{
+const at=`left:calc(${x}% + ${dx}px);top:calc(${y}% + ${dy}px)`;
+plot.append(el('button',{type:'button',class:'pt'+(F.sel===d.id?' sel':near&&!near.has(d.id)?' dim':''),style:at+';background:'+color(d),title:d.name,'aria-label':d.name,onclick:()=>pick(d.id)}));
+if(S.label==='all'||(S.label==='sel'&&near&&near.has(d.id)))labels.push({d,x,y,dx,dy});};
+for(const g of groups.values()){
+const [x,y]=pos(g[0]);
+if(g.length===1)add(g[0],x,y,0,0);
+else if(S.overlap==='spread')g.forEach((d,i)=>add(d,x,y,(i%2)*14-7,(i-(g.length-1)/2)*13));
+else{const on=g.some(d=>d.id===F.sel);const cs=new Set(g.map(color));
+plot.append(el('button',{type:'button',class:'pt n'+(on?' sel':''),style:`left:${x}%;top:${y}%;background:${cs.size===1?[...cs][0]:'#78716c'}`,title:g.map(d=>d.name).join('\n'),onclick:()=>{const i=g.findIndex(d=>d.id===F.sel);F.sel=g[(i+1)%g.length].id;render();}},String(g.length)));
+const s=g.find(d=>d.id===F.sel);if(s&&S.label!=='none')labels.push({d:s,x,y,dx:5,dy:0});
+else if(S.label==='all')labels.push({d:g[0],x,y,dx:5,dy:0,extra:' 외 '+(g.length-1)});}}
+labels.forEach(({d,x,y,dx,dy,extra})=>plot.append(el('span',{class:'lbl'+(x>62?' l':''),style:`left:calc(${x}% + ${dx}px);top:calc(${y}% + ${dy}px)`},d.model+(extra||''))));
+plot.append(el('span',{class:'ax',style:'left:50%;top:2px;transform:translateX(-50%)'},'▲ 분석적'),el('span',{class:'ax',style:'left:50%;bottom:2px;transform:translateX(-50%)'},'▼ 음악적'),el('span',{class:'ax',style:'left:4px;top:50%;transform:translateY(-50%)'},'◀ 따뜻함'),el('span',{class:'ax',style:'right:4px;top:50%;transform:translateY(-50%)'},'차가움 ▶'));
+return el('div',{class:'card'},plot,legend(),el('p',{class:'hint'},S.zoom==='fit'?`확대 표시 중: 가로 ±${pct(rx)}, 세로 ±${pct(ry)} (가운데가 0)`:'가로·세로 -100~100'));}
+
+function grid(items){
+const col=d=>d.x<-.1?0:d.x>.1?2:1,row=d=>d.y>.07?0:d.y<-.07?2:1;
+const g=el('div',{class:'grid9'},el('div'),...['따뜻함','중립','차가움'].map(t=>el('div',{class:'axh'},t)));
+['분석적','균형','음악적'].forEach((t,r)=>{g.append(el('div',{class:'axh'},t));
+for(let c=0;c<3;c++){const list=items.filter(d=>col(d)===c&&row(d)===r);
+g.append(el('div',{class:'cell'},el('div',{class:'hint',style:'margin:0 0 4px'},list.length+'개'),...list.map(d=>el('button',{type:'button',class:'chip'+(F.sel===d.id?' on':''),title:d.name,onclick:()=>pick(d.id)},dot(d),el('span',{},d.model)))));}});
+return el('div',{class:'card'},g,legend());}
+
+function bars(items){
+const key=F.sort||'x';
+const rx=Math.max(.25,...items.map(d=>Math.abs(d.x))),ry=Math.max(.12,...items.map(d=>Math.abs(d.y)));
+const track=(v,max)=>{const w=Math.abs(v)/max*50;return el('span',{class:'track'},el('i',{style:`left:${v<0?50-w:50}%;width:${Math.max(w,1)}%`}));};
+const head=el('div',{class:'bar',style:'cursor:default'},el('span',{},'정렬'),btn('따뜻함 ↔ 차가움',key==='x',()=>{F.sort='x';render();}),btn('음악적 ↔ 분석적',key==='y',()=>{F.sort='y';render();}));
+return el('div',{class:'card'},head,...[...items].sort((a,b)=>a[key]-b[key]).map(d=>el('div',{class:'bar'+(F.sel===d.id?' on':''),onclick:()=>pick(d.id)},el('span',{},dot(d),d.model),track(d.x,rx),track(d.y,ry))));}
+
+function side(items,missing){
+const box=el('div',{class:'list'});
+const fill=()=>{box.replaceChildren(...[...items,...missing].filter(d=>d.name.toLowerCase().includes(F.q.toLowerCase())).map(d=>{const b=btn('',F.sel===d.id,()=>pick(d.id),'item');b.append(dot(d),el('span',{},d.name+(has(d)?'':' · 좌표 없음')));return b;}));};
+const s=el('input',{class:'search',placeholder:'기기 검색',value:F.q});s.oninput=()=>{F.q=s.value;fill();};fill();
+return el('div',{class:'card'},s,box);}
+
+function detail(items){
+const d=ALL.find(o=>o.id===F.sel);
+if(!d)return S.detail==='panel'?el('div',{class:'card hint',style:'margin:0'},'기기를 누르면 성향과 비슷한 기기가 여기에 나옵니다.'):null;
+const c=el('div',{class:'card detail'+(S.detail==='sheet'?' sheet':'')},el('div',{class:'row',style:'justify-content:space-between'},el('h3',{},dot(d),d.name),btn('닫기',false,()=>pick(d.id))),el('div',{class:'hint'},d.cat+' · '+d.type+' · '+d.status));
+if(!has(d)){c.append(el('p',{},d.v&&S.data==='saved'?'평점은 있지만 저장된 좌표가 없습니다.':'평점이 부족해 좌표를 계산할 수 없습니다.'));return c;}
+const kv=el('div',{class:'kv'},el('span',{},'위치'),el('b',{},words(d)),el('span',{},'가로 / 세로'),el('span',{},pct(d.x)+' / '+pct(d.y)));
+if(d.v)kv.append(el('span',{},'해상·분리·정위'),el('span',{},`${d.v.r} · ${d.v.se} · ${d.v.im}`),el('span',{},'음악성'),el('span',{},String(d.v.mu)));
+c.append(kv,el('div',{class:'hint'},'가장 가까운 기기'),el('div',{class:'near'},...nearest(d,items).map(o=>btn(o.model,false,()=>pick(o.id)))),el('div',{class:'near'},btn('기기 상세 열기 (자리표시)',false,()=>{}),btn('재분석 (자리표시)',false,()=>{})));
+return c;}
+
+function render(){
+document.documentElement.dataset.theme=S.theme;
+history.replaceState(null,'','#'+Object.entries(S).map(([k,v])=>k+'='+v).join('&'));
+$('frame').style.maxWidth={pc:'1120px',tab:'800px',mo:'390px'}[S.w];
+const all=filtered(),items=all.filter(has),missing=all.filter(d=>!has(d));
+if(F.sel!=null&&!all.some(d=>d.id===F.sel))F.sel=null;
+const keep=$('app').querySelector('.list'),top=keep?keep.scrollTop:0;
+const main=el('div',{style:'display:flex;flex-direction:column;gap:12px;min-width:0'},({quad,grid,bar:bars})[S.view](items));
+const aside=el('div',{style:'display:flex;flex-direction:column;gap:12px;min-width:0'});
+const dt=detail(items);
+if(dt)(S.detail==='panel'?aside:main).append(dt);
+if(S.side==='list')aside.append(side(items,missing));
+const split=el('div',{class:'split'+(aside.children.length?' side':'')},main,aside.children.length?aside:null);
+const miss=missing.length?el('details',{class:'card'},el('summary',{},'좌표 없는 기기 '+missing.length+'개'),el('div',{class:'near'},...missing.map(d=>btn(d.name+(d.v?' · 계산 가능':' · 평점 부족'),F.sel===d.id,()=>pick(d.id))))):null;
+$('app').replaceChildren(el('div',{class:'title'},'포지션맵'),filterBar(),el('div',{class:'hint',style:'margin:0'},`맵에 ${items.length}개 표시 · 좌표 없음 ${missing.length}개`),split,miss||'');
+const l=$('app').querySelector('.list');if(l)l.scrollTop=top;
+panel();}
+render();
+</script>
+</body>
+</html>
