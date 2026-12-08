@@ -1,0 +1,34 @@
+{
+  "id": "T-190",
+  "feature_id": "GEAR-063",
+  "reason": "spec-change",
+  "origin": "JW 요청 — 포지션맵을 더 편하고 한눈에 들어오게 개편. 2026-12-08 선택형 프로토타입(v1~v3)으로 확정",
+  "review": "codex",
+  "goal": "포지션 맵 화면(/headfi/map)을 확정 프로토타입 docs/prototype/position-map/index-v3.html대로 개편한다.",
+  "context": "읽을 문서: CONVENTIONS.md, docs/specs/headfi.md(포지션 맵), docs/specs/ui.md. 화면 원본: docs/prototype/position-map/index-v3.html. 배치·구성·동작은 이 파일을 따르되 색·버튼·모달 스타일은 앱의 기존 토큰·클래스·lucide 아이콘을 쓴다. 프로토타입의 왼쪽 선택 패널, 하드코딩 데이터, 화면 폭·테마 토글은 구현 대상이 아니다.\n현재 코드: src/app/headfi/map/_components/*, src/app/headfi/map/_hooks/usePositionMapTab.ts, src/lib/headfiPosition.ts.\n\n[좌표]\n- 화면 표시 좌표는 computeWiredPositionCoords(item) 결과를 우선하고, null이면(6개 값 중 NULL 있음) 저장된 position_x/y를 쓴다. 둘 다 없으면 '좌표 없는 기기'다. 표시용 계산이며 DB에 일괄 저장하지 않는다. NULL을 0으로 바꾸지 않는다.\n- 설명 문구는 position_label이 있으면 보여 주고, 없으면 fallbackWiredPositionLabel을 쓴다.\n- docs/specs/headfi.md의 포지션 맵 설명에 이 표시 규칙을 반영한다.\n\n[필터 줄]\n- 보유 상태: 전체 · 보유중(기본) · 방출. '방출'은 status2가 방출 또는 양도인 기기다. '전체'는 모든 기기다.\n- 세로 구분선 뒤 카테고리: 전체 · 헤드폰(기본) · 이어폰.\n- 카테고리 필터 바로 오른쪽에 '기기 검색' 버튼. 누르면 팝오버(검색 입력 + 현재 필터 안의 기기 목록, 좌표 없는 기기는 '좌표 없음' 표시). 고르면 선택되고 닫힌다. 바깥 클릭·Esc로 닫힌다. 선택 중이면 버튼에 모델명을 보인다.\n- 기존 '기기 선택' 체크박스 팝오버는 제거한다.\n- 필터 아래줄: '맵에 n개 표시 · 좌표 없음 n개' 문구 뒤에 보기 전환(사분면(기본) · 9칸 · 막대). 모바일(<640px)에는 전환이 없고 9칸 보드만 보인다. 태블릿은 PC와 같다.\n- 선택·필터 변경으로 선택 기기가 목록에서 빠지면 선택을 해제한다.\n- 로그인 사용자의 '전체 새로고침'(인라인 확인 UI)은 동작을 그대로 두고 제목·설명 영역 오른쪽에 남긴다.\n\n[사분면]\n- 데이터에 맞춰 확대: 표시 기기의 |x|,|y| 최댓값 기준(프로토타입 quad()의 하한·여유값 참조). 현재 확대 범위를 문구로 보인다. COORD_SPREAD 방식은 대체한다.\n- 좌표가 같은 기기는 숫자 묶음 없이 펼쳐 모두 표시. 기존 클러스터링은 제거한다.\n- 모델명 라벨 항상 표시. 사분면 네 칸 제목과 축 라벨 표시. 점 색 범례는 맵 아래.\n- 기기 선택 시 그 기기와 가까운 4개 외에는 흐리게 한다.\n\n[9칸] 가로 x<-0.1 따뜻함 / x>0.1 차가움 / 그 사이 중립, 세로 y>0.07 분석적 / y<-0.07 음악적 / 그 사이 균형. 칸마다 개수와 모델명 칩.\n[막대] 정렬 2종(따뜻함↔차가움 기본, 음악적↔분석적), 행마다 두 축 막대.\n\n[기기 상세 카드]\n- PC·태블릿: 맵 옆 패널(좁으면 맵 아래). 선택이 없으면 안내 문구. 닫기 버튼 없음. 점·칩을 다시 누르면 선택 해제.\n- 모바일: 같은 카드를 모달로 띄운다. 닫기 버튼 없이 바깥 터치·Esc로 닫고, 열려 있는 동안 body 스크롤을 잠근다(useLockBodyScroll).\n- 제목은 색 점 + 모델명만(브랜드 제외). 모델명을 누르면 HeadfiDetailModal을 연다. 연결 방식은 src/app/headfi/match/_components/HeadfiMatchContent.tsx의 사용 방식을 참고한다. 모바일에서는 기기 모달이 카드 모달 위에 보여야 한다.\n- 모델명 줄 오른쪽 끝에 재분석 아이콘 버튼(로그인 시, 기존 analyzeOne(id, true), 진행 중 스피너). 좌표 없음 상태에서도 보인다.\n- 좌표 삭제 버튼은 화면에서 제거한다. API의 clearPosition 처리는 그대로 둔다.\n- 내용: 카테고리·타입·보유 상태(실제 값), 위치 설명, 가로/세로 값, 해상도·분리도·정위감, 음악성(NULL은 '-'), '가장 가까운 기기' 4개 칩(현재 필터 안, 헤드폰 파랑·이어폰 주황, 범례 없음).\n\n[좌표 없는 기기] 맵 아래 접이식 '좌표 없는 기기 n개'. 칩에 계산 가능 여부 대신 '평점 부족'을 보이고(계산 가능하면 이미 맵에 있음), 누르면 선택되어 상세 카드에서 재분석할 수 있다.\n\n반박 가능: 라벨이 심하게 겹칠 것으로 보이면 result에 대안을 적는다(임의 구현하지 않는다).",
+  "scope": {
+    "in": [
+      "src/app/headfi/map/**",
+      "src/lib/headfiPosition.ts (표시 좌표 헬퍼 추가만)",
+      "docs/specs/headfi.md (포지션 맵 설명)"
+    ],
+    "out": [
+      "DB 스키마·SQL·데이터 일괄 갱신",
+      "src/app/api/headfi-position 변경",
+      "computeWiredPositionCoords 공식 변경",
+      "매칭 맵·DAC/AMP 좌표",
+      "HeadfiDetailModal 내부 변경",
+      "docs/prototype 수정",
+      "dev 서버 조작, npm run build, git add/commit/push, 브라우저 조작"
+    ]
+  },
+  "done": [
+    "context의 항목이 프로토타입 v3와 같게 동작한다",
+    "미사용이 된 코드(기기 선택 팝오버, 클러스터링, 좌표 삭제 UI, 툴팁·팝오버 등)가 남지 않는다",
+    "window.confirm/alert/prompt 미사용, any·주석 추가 없음",
+    "npx tsc --noEmit, npm run lint 통과(새 경고 없음)",
+    "npm run build:check 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약: /headfi/map을 프로토타입 v3 기준으로 개편. resolveDisplayPositionCoords 헬퍼 추가(공식 좌표 우선, 없으면 저장 좌표). 필터(전체·보유중 기본·방출=방출|양도 / 카테고리 기본 헤드폰)·기기 검색 팝오버·보기 전환(사분면·9칸·막대, 모바일은 9칸만)·선택 시 근처 4개 외 흐림·상세 카드(PC 옆 패널/모바일 모달)·좌표 없는 기기 접이식 목록. 클러스터링·기기 선택 체크 팝오버·좌표 삭제 UI·툴팁 제거. docs/specs/headfi.md 표시 규칙 반영.\n\n건너뛴 항목: 없음(scope.out 변경 없음). clearPosition API는 유지, 클라이언트 UI·호출만 제거.\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 match-map img 경고 3건만, 신규 경고 없음). npm run build:check 통과.\n\ngit diff --stat: TASK.json, docs/specs/headfi.md, map 컴포넌트·훅·utils·types, headfiPosition.ts 등 약 11 tracked + 신규 5파일(Quad/Grid/Bar/Detail/Missing). 삭제 3(ScatterPlot/PopoverRow/UnanalyzedList).\n\n프로토타입과 다르게 한 부분: 왼쪽 선택 패널·테마/폭 토글·하드코딩 데이터 미구현(지시대로). 점 색은 앱 기존 팔레트 유지. 기기 상세는 HeadfiDetailModal 실제 연결. 사이드 패널은 @container 대신 min-[820px] 뷰포트 분기.\n\n라벨 겹침 의견: 보유중 헤드폰이 중립 근처에 몰리면 모델명 라벨이 겹칠 가능성이 큼. 대안은 (1) 선택·근처 4개만 라벨 (2) 간단 충돌 회피 오프셋 (3) 줌 인 시에만 전체 라벨. 임의 구현하지 않음 — JW 화면 확인 후 결정 권장.\n검토 수정 반영(5): Esc는 viewingHeadfi 우선 닫기(기기 모달→검색→모바일 카드). onHeadfiPatch가 viewingHeadfi와 items 모두 갱신. 검색 팝오버는 640px 미만 필터 줄 full-bleed(inset-x-0), 이상에서는 right-0로 뷰포트 넘침 방지. 모바일 카드 모달은 createPortal(document.body)+z-50(헤더 덮음, HeadfiDetailModal이 DOM 상 뒤에 열려 위). Quad max-sm aspect·Bar Math.max 중복·Missing 동일 background 삼항식 정리. 재검증 tsc·lint·build:check 통과.\n검수: 지적 5 / 반영 3 / 반박 2\n- Esc로 기기 상세 모달이 닫히지 않음 (usePositionMapTab.ts)\n- 상세 모달 patch가 맵 items에 반영되지 않음 (usePositionMapTab.ts, PositionMapTab.tsx)\n- 좁은 화면에서 검색 팝오버 넘침 (PositionMapFilterBar.tsx)\n플래너 추가 지적 반영: 모바일 카드 모달이 상단 메뉴 아래에 깔림 (PositionMapTab.tsx), 잔여 코드 3곳"
+}

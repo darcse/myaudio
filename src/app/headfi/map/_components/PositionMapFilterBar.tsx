@@ -1,7 +1,7 @@
 'use client';
 
 import type { MouseEvent, RefObject } from 'react';
-import { Search } from 'lucide-react';
+import { Loader2, RefreshCw, Search } from 'lucide-react';
 import type { Headfi } from '@/app/headfi/types';
 import type { CategoryFilter, MapViewMode, StatusFilter } from './positionMapTypes';
 import {
@@ -32,6 +32,10 @@ type PositionMapFilterBarProps = {
   onSearchToggle: (event: MouseEvent) => void;
   onSearchQueryChange: (value: string) => void;
   onSelectDevice: (id: number) => void;
+  isAuthenticated: boolean | null;
+  regenerating: boolean;
+  regenerateDisabled: boolean;
+  onRegenerateAll: () => void;
 };
 
 export function PositionMapFilterBar({
@@ -53,6 +57,10 @@ export function PositionMapFilterBar({
   onSearchToggle,
   onSearchQueryChange,
   onSelectDevice,
+  isAuthenticated,
+  regenerating,
+  regenerateDisabled,
+  onRegenerateAll,
 }: PositionMapFilterBarProps) {
   const query = searchQuery.trim().toLowerCase();
   const found = searchItems.filter((item) =>
@@ -203,6 +211,23 @@ export function PositionMapFilterBar({
               </button>
             ))}
           </div>
+        ) : null}
+        {isAuthenticated ? (
+          <button
+            type="button"
+            disabled={regenerateDisabled}
+            onClick={onRegenerateAll}
+            className="btn-apple btn-apple-secondary ml-auto flex h-[38px] min-w-[7.5rem] items-center justify-center gap-1.5 px-3 text-sm disabled:opacity-50"
+          >
+            {regenerating ? (
+              <Loader2 className="size-4 animate-spin" strokeWidth={1.75} />
+            ) : (
+              <>
+                <RefreshCw className="size-4" strokeWidth={1.75} />
+                전체 새로고침
+              </>
+            )}
+          </button>
         ) : null}
       </div>
     </div>

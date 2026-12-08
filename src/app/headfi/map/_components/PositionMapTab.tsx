@@ -1,6 +1,5 @@
 'use client';
 
-import { Loader2, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
@@ -64,6 +63,7 @@ export function PositionMapTab({ library, isAuthenticated, onRefresh }: Position
 
   const mobileDetailOpen = isMobile && selectedItem != null;
   useLockBodyScroll(mobileDetailOpen);
+  useLockBodyScroll(searchOpen);
 
   const missingIds = new Set(missing.map((item) => item.id));
 
@@ -103,29 +103,6 @@ export function PositionMapTab({ library, isAuthenticated, onRefresh }: Position
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm opacity-70">
-          유선 헤드폰·이어폰 음색 성향을 2D 맵으로 시각화합니다.
-        </p>
-        {isAuthenticated ? (
-          <button
-            type="button"
-            disabled={regenerating || filteredPlottedCount === 0}
-            onClick={requestRegenerateAll}
-            className="btn-apple btn-apple-secondary flex h-[38px] min-w-[7.5rem] items-center justify-center gap-1.5 px-3 text-sm disabled:opacity-50"
-          >
-            {regenerating ? (
-              <Loader2 className="size-4 animate-spin" strokeWidth={1.75} />
-            ) : (
-              <>
-                <RefreshCw className="size-4" strokeWidth={1.75} />
-                전체 새로고침
-              </>
-            )}
-          </button>
-        ) : null}
-      </div>
-
       {regenerateConfirmOpen ? (
         <div
           className="rounded-lg border p-3"
@@ -174,6 +151,10 @@ export function PositionMapTab({ library, isAuthenticated, onRefresh }: Position
         onSearchToggle={handleSearchToggle}
         onSearchQueryChange={setSearchQuery}
         onSelectDevice={selectDevice}
+        isAuthenticated={isAuthenticated}
+        regenerating={regenerating}
+        regenerateDisabled={regenerating || filteredPlottedCount === 0}
+        onRegenerateAll={requestRegenerateAll}
       />
 
       <div className="grid grid-cols-1 gap-3 min-[820px]:grid-cols-[minmax(0,1fr)_270px]">
