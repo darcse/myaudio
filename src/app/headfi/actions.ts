@@ -4,8 +4,6 @@ import { hasHeadfiMatchAffectingChange } from '@/lib/headfiMatchCacheInvalidatio
 import { toSupabaseErrorMessage } from '@/lib/supabase-error';
 import type {
   HeadfiAccessoryFormData,
-  HeadfiAccessoryLink,
-  HeadfiAccessoryLinkedGear,
   HeadfiComboFormData,
   HeadfiComboLinksFormData,
   HeadfiDeviceSettingFormData,
@@ -391,48 +389,6 @@ function mapHeadfiAccessoryData(data: HeadfiAccessoryFormData) {
     purchase_date: data.purchase_date.trim() || null,
     status,
   };
-}
-
-export async function listHeadfiAccessoryLinks(): Promise<HeadfiAccessoryLink[]> {
-  const user = await getCurrentUser();
-  if (!user) return [];
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('headfi_accessory_links')
-    .select('id,headfi_id,accessory_id')
-    .eq('user_id', user.id);
-  if (error) throw new Error(toSupabaseErrorMessage(error));
-  return (data ?? []) as HeadfiAccessoryLink[];
-}
-
-export async function listHeadfiAccessoryLinkedGear(): Promise<HeadfiAccessoryLinkedGear[]> {
-  const links = await listHeadfiAccessoryLinks();
-  if (links.length === 0) return [];
-  const headfiIds = [...new Set(links.map((link) => link.headfi_id))];
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('headfi')
-    .select('id,brand,model,status2')
-    .in('id', headfiIds);
-  if (error) throw new Error(toSupabaseErrorMessage(error));
-  const gearById = new Map(
-    ((data ?? []) as { id: number; brand: string | null; model: string | null; status2: string | null }[]).map(
-      (row) => [row.id, row],
-    ),
-  );
-  return links.flatMap((link) => {
-    const gear = gearById.get(link.headfi_id);
-    if (!gear) return [];
-    return [
-      {
-        accessory_id: link.accessory_id,
-        headfi_id: gear.id,
-        brand: gear.brand ?? '',
-        model: gear.model ?? '',
-        status2: gear.status2,
-      },
-    ];
-  });
 }
 
 export async function syncHeadfiAccessoryLinks(headfiId: number, accessoryIds: string[]): Promise<void> {

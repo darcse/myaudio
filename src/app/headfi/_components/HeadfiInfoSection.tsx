@@ -5,13 +5,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Headphones, SlidersHorizontal } from 'lucide-react';
 import { isDacAmpOnlyCategory } from '@/lib/headfiMatchScore';
-import { createClient } from '@/lib/supabase/client';
-import { listHeadfiAccessoryLinks } from '../actions';
 import { displayLinkedAccessoriesForGear } from '../accessoryLinksCache';
+import { fetchLinkedAccessoriesForGear } from '../fetchAccessoryLinks';
 import {
   HEADFI_STATUS2_RELEASED,
   formatHeadfiStatus2Display,
-  headfiAccessoryOutOfCollectionLabel,
   latestHeadfiGearSalePrice,
 } from '../headfiStatus';
 import { formatKrw } from '../spendingStats';
@@ -56,30 +54,9 @@ function HeadfiLinkedAccessories({
     setLoading(true);
     void (async () => {
       try {
-        const links = await listHeadfiAccessoryLinks();
-        const accessoryIds = links.filter((link) => link.headfi_id === headfiId).map((link) => link.accessory_id);
-        if (accessoryIds.length === 0) {
-          if (!cancelled) {
-            setRows([]);
-            setLoading(false);
-          }
-          return;
-        }
-        const client = createClient();
-        const { data } = await client.from('headfi_accessories').select('*').in('id', accessoryIds);
-        const byId = new Map(((data as HeadfiAccessory[]) || []).map((item) => [item.id, item]));
+        const nextRows = await fetchLinkedAccessoriesForGear(headfiId);
         if (cancelled) return;
-        setRows(
-          accessoryIds
-            .map((id) => byId.get(id))
-            .filter((item): item is HeadfiAccessory => Boolean(item))
-            .map((item) => ({
-              id: item.id,
-              name: item.name,
-              price: item.price,
-              statusLabel: headfiAccessoryOutOfCollectionLabel(item.status),
-            })),
-        );
+        setRows(nextRows);
         setLoading(false);
       } catch {
         if (!cancelled) {

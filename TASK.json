@@ -1,25 +1,34 @@
 {
-  "id": "T-191",
-  "feature_id": "GEAR-063",
-  "reason": "spec-change",
-  "origin": "JW 화면 확인 피드백(2026-12-08)",
-  "review": "none",
-  "goal": "포지션 맵 제목 아래 설명문구를 없애 필터를 올리고, 검색 팝오버가 열린 동안 화면 스크롤을 잠근다.",
-  "context": "플래너 직접 수정(소규모). '전체 새로고침' 버튼은 설명문구 줄이 없어지므로 표시 개수·보기 전환 줄 오른쪽 끝으로 옮긴다.",
+  "id": "T-192",
+  "feature_id": "BUG-017",
+  "reason": "bug",
+  "origin": "JW 피드백(2026-12-08) — 감상 기록·취향 점수·액세서리 표시가 느림",
+  "review": "codex",
+  "goal": "기기 모달의 연결 액세서리와 앨범 모달의 감상 기록·취향 점수가 더 빨리 표시되게 한다.",
+  "context": "읽을 문서: CONVENTIONS.md, docs/specs/headfi.md(액세서리).\n플래너 실측(2026-12-08, dev): 액세서리의 서버 액션 조회 0.1~4.6초, 브라우저에서 Supabase 직접 조회 0.03~0.1초 수준. 감상 기록은 기록 조회 뒤 headfi 이름 조회까지 끝나야 setListenHistory와 onHistoryLoaded가 실행된다.\n\n[액세서리]\n- 읽기를 서버 액션(listHeadfiAccessoryLinks, listHeadfiAccessoryLinkedGear)에서 브라우저 Supabase 클라이언트 조회로 바꾼다. 대상: HeadfiInfoSection의 캐시 없는 경로, HeadfiLibraryContent의 선조회, HeadfiForm 등 같은 읽기를 쓰는 곳.\n- FK가 있다: headfi_accessory_links.accessory_id→headfi_accessories, headfi_id→headfi. 임베드 조회로 왕복 1회로 줄인다. 캐시 없는 모달은 해당 headfi_id의 연결만 조회한다.\n- RLS는 두 테이블 모두 auth.uid() = user_id 본인 조회 정책이 있어 클라이언트 조회 결과가 서버 액션과 같다. 비로그인은 빈 결과다.\n- 표시 순서와 방출·양도 라벨 등 기존 표시 결과는 유지한다. 저장(syncHeadfiAccessoryLinks) 서버 액션은 유지한다. 저장 직후 캐시 갱신 흐름이 깨지지 않아야 한다.\n- 더 이상 쓰지 않게 된 읽기 서버 액션은 삭제한다. 서버 쪽에서 아직 필요한 곳이 있으면 남기고 result에 적는다.\n\n[감상 기록]\n- AlbumListenHistorySection의 loadListenHistory: 기록 조회가 끝나면 바로 목록을 보이고 onHistoryLoaded가 불리게 하며, 기기 이름은 뒤이어 채운다. dac_amp_id·headphone_id에는 FK가 없으니 임베드 조회로 바꾸지 말고 DB도 바꾸지 않는다.\n- 이름 조회가 늦게 도착해 다른 앨범의 목록이나 더 새로운 목록을 덮어쓰지 않게 한다(저장·삭제 후 재조회, 앨범 전환).\n- 이름이 채워지기 전에 기기 없음처럼 잘못 보이는 표시가 없어야 한다.\n- 취향 점수 계산식과 useAlbumTasteScore는 바꾸지 않는다.",
   "scope": {
     "in": [
-      "src/app/headfi/map/_components/PositionMapTab.tsx",
-      "src/app/headfi/map/_components/PositionMapFilterBar.tsx"
+      "src/app/headfi/actions.ts",
+      "src/app/headfi/_components/**",
+      "src/app/headfi/accessoryLinksCache.ts 및 필요한 src/app/headfi 하위 조회 헬퍼",
+      "src/app/albums/_components/AlbumListenHistorySection.tsx",
+      "docs/specs/headfi.md (조회 방식이 적혀 있으면)"
     ],
     "out": [
-      "그 외"
+      "DB 스키마·SQL·RLS",
+      "취향 점수 계산",
+      "모달의 다른 조회 중복 제거",
+      "화면 디자인 변경",
+      "dev 서버 조작, npm run build, git add/commit/push, 브라우저 조작"
     ]
   },
   "done": [
-    "설명문구 제거",
-    "검색 팝오버 열림 동안 useLockBodyScroll 적용",
-    "npx tsc --noEmit, npm run lint 통과"
+    "context의 두 항목이 동작한다",
+    "미사용 코드가 남지 않는다",
+    "any·주석 추가 없음",
+    "npx tsc --noEmit, npm run lint 통과(새 경고 없음)",
+    "npm run build:check 통과"
   ],
   "status": "done",
-  "result": "설명문구 줄 제거, 전체 새로고침 버튼은 PositionMapFilterBar 둘째 줄 오른쪽으로 이동, useLockBodyScroll(searchOpen) 추가.\n검증: npx tsc --noEmit 통과, npm run lint 통과(기존 img 경고 3건). build:check는 구조 변경이 없어 생략.\ngit diff --stat(코드): 2 files, +31 -25"
+  "result": "변경 요약:\n- 액세서리 읽기를 서버 액션에서 브라우저 Supabase 임베드 조회로 이전. 신규: src/app/headfi/fetchAccessoryLinks.ts (fetchLinkedAccessoriesForGear, fetchAccessoryLinkedGear).\n- HeadfiInfoSection 캐시 없는 경로: 해당 headfi_id만 임베드 1회 조회. HeadfiLibraryContent·HeadfiForm: 클라이언트 선조회/폼 조회로 교체.\n- listHeadfiAccessoryLinks·listHeadfiAccessoryLinkedGear 삭제. syncHeadfiAccessoryLinks는 유지(서버 저장용).\n- AlbumListenHistorySection: 기록 조회 직후 목록 표시·onHistoryLoaded, 기기 이름은 후속 조회. loadGen으로 앨범 전환·재조회 레이스 방지. 이름 미도착 시 …/기기 불러오는 중 표시.\n\n건너뜀:\n- docs/specs/headfi.md: 조회 방식(서버 액션 vs 클라이언트) 서술이 없어 수정하지 않음.\n- accessoryLinksCache.ts: 표시·캐시 헬퍼만 있어 변경 불필요.\n\n검증:\n- npx tsc --noEmit 통과\n- npm run lint 통과(기존 img 경고 3건, 신규 경고 없음)\n- npm run build:check 통과\n\ngit diff --stat(구현 파일):\n AlbumListenHistorySection.tsx | 57\n HeadfiForm.tsx | 5\n HeadfiInfoSection.tsx | 29\n HeadfiLibraryContent.tsx | 4\n actions.ts | 44-\n fetchAccessoryLinks.ts | 신규(+83 lines)\n 대략 5 files +53/-86, untracked +83\n\n검수 결함 수정:\n1) historyReadyPendingRef: 어느 loadListenHistory가 이기든 기록 적용 시 로딩 해제·onHistoryLoaded 호출(저장·삭제 재조회가 초기 조회를 덮어도 영구 대기 없음).\n2) enrichListenHistoryWeather: albumId 변경 시 loadListenHistory 호출 전에 무시(세대 올리기 전). load 적용 시에도 albumIdRef 재확인.\n3) 행의 기기 이름(undefined) 미도착 시 수정 버튼 비활성. 조회 실패로 null이 되면 기존처럼 수정 가능.\n4) types.ts HeadfiAccessoryLink 삭제.\n\n검증(재실행): npx tsc --noEmit 통과, npm run lint 통과(기존 img 경고 3), npm run build:check 통과.\ngit diff --stat(이번 수정): AlbumListenHistorySection.tsx +types.ts | 2 files, +70/-25 (누적 diff 기준)\n검수: 지적 4 / 반영 4 / 반박 0\n- 초기 조회 중 저장하면 로딩·취향 점수가 끝나지 않음 (AlbumListenHistorySection.tsx)\n- 늦은 날씨 보강 재조회가 다른 앨범 목록을 덮어씀 (AlbumListenHistorySection.tsx)\n- 기기 이름 도착 전 수정 시 기존 기기가 미선택처럼 보임 (AlbumListenHistorySection.tsx)\n- 미사용 타입 HeadfiAccessoryLink (headfi/types.ts)\n플래너 추가 지적 반영: 앨범을 바꾸면 날씨가 DB에 저장되지 않던 가드 제거(재조회 가드만 유지)."
 }

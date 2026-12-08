@@ -7,8 +7,9 @@ import { SavingLabel } from '@/components/AsyncMutationUi';
 import { HEADFI_CATEGORY_OPTIONS } from '@/lib/headfiMatchScore';
 import { createClient } from '@/lib/supabase/client';
 import { getClientErrorMessage } from '@/lib/supabase-error';
-import { listHeadfiAccessoryLinkedGear, syncHeadfiAccessoryLinks } from '../actions';
+import { syncHeadfiAccessoryLinks } from '../actions';
 import { accessoryIdsLinkedToGear } from '../accessoryLinksCache';
+import { fetchAccessoryLinkedGear } from '../fetchAccessoryLinks';
 import type { HeadfiAccessory, HeadfiAccessoryLinkedGear } from '../types';
 import { HeadfiFormAccessoryLinks } from './HeadfiFormAccessoryLinks';
 import { HeadfiFormDacAmpSection } from './HeadfiFormDacAmpSection';
@@ -122,7 +123,7 @@ export function HeadfiForm({
       .then(({ data }) => {
         if (!cancelled) setAccessories((data as HeadfiAccessory[]) || []);
       });
-    void listHeadfiAccessoryLinkedGear()
+    void fetchAccessoryLinkedGear()
       .then((rows) => {
         if (cancelled) return;
         setLinkedGear(rows);

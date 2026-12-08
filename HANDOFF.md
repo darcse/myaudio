@@ -7,10 +7,11 @@
 
 ## 현재 상태
 
-- T-190·T-191 / GEAR-063 포지션 맵 개편: JW 화면 확인 완료, passes 변경·푸시 완료
-- 12/5 기준 대기분: 매칭 점수 전체 재채점(JW, 활성 조합 19 × 유선 31). 이후 진행은 headfi_match_cache를 조회해 확인한다
-- 보류: 매칭 맵 1:1 비교, ArtistDetailPanel 지연 조회
-- feature_list에 passes: false 1건(ALBUM.json, ALBUM-055로 보임). 확인 필요
+- T-192 / BUG-017(액세서리·감상 기록·취향 점수 표시 속도): 구현·codex 검수·커밋·푸시 완료. JW 화면 확인 전(passes false)
+- T-190·T-191 / GEAR-063 포지션 맵 개편: 확인 완료
+- 매칭 점수 전체 재채점은 끝났다(JW 확인)
+- 보류: 매칭 맵 1:1 비교
+- feature_list의 다른 passes: false 1건은 ALBUM.json
 - 미커밋 변경: 없음(.claude/는 커밋 대상 아님)
 
 ## 핵심 결정 (최근)
@@ -33,4 +34,5 @@
 
 ## 다음 첫 액션
 
-1. JW에게 다음 작업을 묻는다.
+1. JW에게 BUG-017 steps 확인을 요청한다. 확인되면 passes 변경.
+2. 여전히 느리면 앨범 모달의 중복 조회(headfi 목록·조합)를 줄이는 작업을 검토한다.

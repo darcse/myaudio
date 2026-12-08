@@ -9,7 +9,6 @@ import {
   deleteHeadfiAccessoryFromDB,
   deleteHeadfiFromDB,
   deleteHeadfiSaleFromDB,
-  listHeadfiAccessoryLinkedGear,
   saveHeadfiAccessoryToDB,
   saveHeadfiSaleToDB,
   updateHeadfiAccessoryInDB,
@@ -17,6 +16,7 @@ import {
   uploadHeadfiDeviceImage,
 } from '../actions';
 import { applyGearAccessoryLinks } from '../accessoryLinksCache';
+import { fetchAccessoryLinkedGear as loadAccessoryLinkedGear } from '../fetchAccessoryLinks';
 import { HEADFI_SALE_CATEGORY_OPTIONS, isDacAmpDapCategory } from '@/lib/headfiMatchScore';
 import { computeWiredPositionCoords, isPositionMapCategory } from '@/lib/headfiPosition';
 import { createClient } from '@/lib/supabase/client';
@@ -120,7 +120,7 @@ export function HeadfiLibraryContent() {
 
   const fetchAccessoryLinkedGear = useCallback(async () => {
     try {
-      setAccessoryLinkedGear(await listHeadfiAccessoryLinkedGear());
+      setAccessoryLinkedGear(await loadAccessoryLinkedGear());
       return true;
     } catch {
       return false;

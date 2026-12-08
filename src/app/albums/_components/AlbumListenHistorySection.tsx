@@ -97,6 +97,12 @@ export function AlbumListenHistorySection({
   const [editingId, setEditingId] = useState<number | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
   const editFormRef = useRef<HTMLLIElement>(null);
+  const listenHistoryLoadGenRef = useRef(0);
+  const albumIdRef = useRef(albumId);
+  const historyReadyPendingRef = useRef(false);
+  const onHistoryLoadedRef = useRef(onHistoryLoaded);
+  albumIdRef.current = albumId;
+  onHistoryLoadedRef.current = onHistoryLoaded;
   const {
     selectedMedia,
     setSelectedMedia,
@@ -129,19 +135,30 @@ export function AlbumListenHistorySection({
     setEditingId(null);
   }, [resetGearFields]);
 
+  const notifyHistoryReadyIfPending = useCallback(() => {
+    if (!historyReadyPendingRef.current) return;
+    historyReadyPendingRef.current = false;
+    setListenLoading(false);
+    onHistoryLoadedRef.current?.();
+  }, []);
+
   const loadListenHistory = useCallback(async () => {
+    const albumIdAtStart = albumId;
+    const loadGen = ++listenHistoryLoadGenRef.current;
     const supabase = createClient();
     const { data, error } = await supabase
       .from('album_listen_history')
       .select(
         'id, listened_at, created_at, captured_at, weather_condition, temperature, impression, media, source_id, dac_amp_id, dac_amp2_id, headphone_id, combo_id',
       )
-      .eq('album_id', albumId)
+      .eq('album_id', albumIdAtStart)
       .order('listened_at', { ascending: false })
       .order('created_at', { ascending: false });
+    if (loadGen !== listenHistoryLoadGenRef.current || albumIdAtStart !== albumIdRef.current) return;
     if (error) {
       toast.error(error.message || '감상 기록을 불러오지 못했습니다.');
       setListenHistory([]);
+      notifyHistoryReadyIfPending();
       return;
     }
     const rows = sortListenHistoryRows(
@@ -153,6 +170,9 @@ export function AlbumListenHistorySection({
         media: row.media ?? null,
       })),
     );
+    setListenHistory(rows);
+    notifyHistoryReadyIfPending();
+
     const gearIds = new Set<number>();
     for (const row of rows) {
       if (row.source_id != null) gearIds.add(row.source_id);
@@ -160,16 +180,23 @@ export function AlbumListenHistorySection({
       if (row.dac_amp2_id != null) gearIds.add(row.dac_amp2_id);
       if (row.headphone_id != null) gearIds.add(row.headphone_id);
     }
-    if (gearIds.size === 0) {
-      setListenHistory(rows);
-      return;
-    }
+    if (gearIds.size === 0) return;
+
     const { data: gearRows, error: gearError } = await supabase
       .from('headfi')
       .select('id, brand, model, category')
       .in('id', [...gearIds]);
+    if (loadGen !== listenHistoryLoadGenRef.current || albumIdAtStart !== albumIdRef.current) return;
     if (gearError) {
-      setListenHistory(rows);
+      setListenHistory(
+        rows.map((row) => ({
+          ...row,
+          source: null,
+          dac_amp: null,
+          dac_amp2: null,
+          headphone: null,
+        })),
+      );
       return;
     }
     const gearMap = new Map<number, GearSummary>(
@@ -192,24 +219,23 @@ export function AlbumListenHistorySection({
         headphone: row.headphone_id != null ? gearMap.get(row.headphone_id) ?? null : null,
       })),
     );
-  }, [albumId]);
+  }, [albumId, notifyHistoryReadyIfPending]);
 
   useEffect(() => {
     if (isAuthenticated !== true) {
+      historyReadyPendingRef.current = false;
       setListenHistory([]);
+      setListenLoading(false);
       return;
     }
-    let cancelled = false;
+    historyReadyPendingRef.current = true;
     setListenLoading(true);
-    void loadListenHistory().finally(() => {
-      if (cancelled) return;
-      setListenLoading(false);
-      onHistoryLoaded?.();
-    });
+    void loadListenHistory();
     return () => {
-      cancelled = true;
+      historyReadyPendingRef.current = false;
+      listenHistoryLoadGenRef.current += 1;
     };
-  }, [isAuthenticated, albumId, loadListenHistory, onHistoryLoaded]);
+  }, [isAuthenticated, albumId, loadListenHistory]);
 
   useEffect(() => {
     onHistoryCountChange?.(listenHistory.length);
@@ -227,6 +253,7 @@ export function AlbumListenHistorySection({
   }, [albumId, resetFormFields]);
 
   const enrichListenHistoryWeather = useCallback(async (rowId: number, contextPromise: Promise<ListenWeatherContext>) => {
+    const albumIdAtStart = albumId;
     listenContextLog('weather enrich start', { rowId });
     const { weather_condition, temperature, geoFailureCode } = await contextPromise;
     if (weather_condition == null && temperature == null) {
@@ -246,8 +273,9 @@ export function AlbumListenHistorySection({
       return;
     }
     listenContextLog('weather enrich saved', { rowId, weather_condition, temperature });
+    if (albumIdAtStart !== albumIdRef.current) return;
     await loadListenHistory();
-  }, [loadListenHistory]);
+  }, [albumId, loadListenHistory]);
 
   const saveListenHistory = async () => {
     if (isAuthenticated !== true) return;
@@ -394,12 +422,25 @@ export function AlbumListenHistorySection({
     return null;
   }
 
+  const rowGearNamesPending = (row: ListenHistoryRow) =>
+    (row.headphone_id != null && row.headphone === undefined) ||
+    (row.source_id != null && row.source === undefined) ||
+    (row.dac_amp_id != null && row.dac_amp === undefined) ||
+    (row.dac_amp2_id != null && row.dac_amp2 === undefined);
+
   const renderGearLine = (row: ListenHistoryRow) => {
+    const gearNamesPending =
+      (row.source_id != null && row.source === undefined) ||
+      (row.dac_amp_id != null && row.dac_amp === undefined) ||
+      (row.dac_amp2_id != null && row.dac_amp2 === undefined);
     const parts: { gear: GearSummary; name: string }[] = [];
     if (row.source) parts.push({ gear: row.source, name: formatListenHistoryOptionLabel(row.source) });
     if (row.dac_amp) parts.push({ gear: row.dac_amp, name: formatListenHistoryOptionLabel(row.dac_amp) });
     if (row.dac_amp2) parts.push({ gear: row.dac_amp2, name: formatListenHistoryOptionLabel(row.dac_amp2) });
-    if (parts.length === 0) return null;
+    if (parts.length === 0) {
+      if (!gearNamesPending) return null;
+      return <p className="mt-2 text-xs opacity-60">기기 불러오는 중…</p>;
+    }
 
     if (onHeadfiClick) {
       return (
@@ -641,6 +682,7 @@ export function AlbumListenHistorySection({
             });
             const dateLabel = new Date(row.listened_at + 'T12:00:00').toLocaleDateString('ko-KR');
             const receiver = row.headphone;
+            const receiverPending = row.headphone_id != null && row.headphone === undefined;
             return (
               <li
                 key={row.id}
@@ -657,7 +699,7 @@ export function AlbumListenHistorySection({
                   {row.impression?.trim() ? (
                     <p className="mt-1 whitespace-pre-wrap text-sm opacity-85">{row.impression}</p>
                   ) : null}
-                  {mediaLabel || receiver ? (
+                  {mediaLabel || receiver || receiverPending ? (
                     <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
                       {mediaLabel ? (
                         <span
@@ -685,6 +727,14 @@ export function AlbumListenHistorySection({
                             {formatListenHistoryOptionLabel(receiver)}
                           </span>
                         )
+                      ) : receiverPending ? (
+                        <span
+                          className="max-w-full truncate rounded-full px-1.5 py-0.5 text-[10px] font-semibold tracking-tight opacity-60"
+                          style={{ background: 'var(--foreground)', color: 'var(--background)' }}
+                          aria-label="Receiver 불러오는 중"
+                        >
+                          …
+                        </span>
                       ) : null}
                     </div>
                   ) : null}
@@ -694,7 +744,7 @@ export function AlbumListenHistorySection({
                   <button
                     type="button"
                     onClick={() => startEditListenHistory(row)}
-                    disabled={listenSaving}
+                    disabled={listenSaving || rowGearNamesPending(row)}
                     className="btn-apple shrink-0 px-2 py-1.5 text-xs disabled:pointer-events-none disabled:opacity-50"
                     aria-label="감상 기록 수정"
                   >

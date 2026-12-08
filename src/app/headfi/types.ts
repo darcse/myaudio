@@ -110,12 +110,6 @@ export interface HeadfiAccessory {
   created_at?: string | null;
 }
 
-export interface HeadfiAccessoryLink {
-  id: string;
-  headfi_id: number;
-  accessory_id: string;
-}
-
 export interface HeadfiAccessoryLinkedGear {
   accessory_id: string;
   headfi_id: number;

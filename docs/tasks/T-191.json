@@ -1,0 +1,25 @@
+{
+  "id": "T-191",
+  "feature_id": "GEAR-063",
+  "reason": "spec-change",
+  "origin": "JW 화면 확인 피드백(2026-12-08)",
+  "review": "none",
+  "goal": "포지션 맵 제목 아래 설명문구를 없애 필터를 올리고, 검색 팝오버가 열린 동안 화면 스크롤을 잠근다.",
+  "context": "플래너 직접 수정(소규모). '전체 새로고침' 버튼은 설명문구 줄이 없어지므로 표시 개수·보기 전환 줄 오른쪽 끝으로 옮긴다.",
+  "scope": {
+    "in": [
+      "src/app/headfi/map/_components/PositionMapTab.tsx",
+      "src/app/headfi/map/_components/PositionMapFilterBar.tsx"
+    ],
+    "out": [
+      "그 외"
+    ]
+  },
+  "done": [
+    "설명문구 제거",
+    "검색 팝오버 열림 동안 useLockBodyScroll 적용",
+    "npx tsc --noEmit, npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "설명문구 줄 제거, 전체 새로고침 버튼은 PositionMapFilterBar 둘째 줄 오른쪽으로 이동, useLockBodyScroll(searchOpen) 추가.\n검증: npx tsc --noEmit 통과, npm run lint 통과(기존 img 경고 3건). build:check는 구조 변경이 없어 생략.\ngit diff --stat(코드): 2 files, +31 -25"
+}
