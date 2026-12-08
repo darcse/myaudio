@@ -1,0 +1,33 @@
+{
+  "id": "T-189",
+  "reason": "rework",
+  "origin": "JW 요청 — simplify 검수(43d53b1) 후속 ③: 효율 항목 반영(동작 변경 없음). 캐시 신선도 정책은 JW가 '지금 동작 유지'로 결정",
+  "review": "none",
+  "goal": "simplify 검수에서 나온 효율 지적 중 동작이 바뀌지 않는 것만 고친다: (1) 서로 독립인 Supabase 조회를 병렬로 실행, (2) 리뷰 탭이 열려 있지 않은 기기 전환 때 불필요한 headfi_notes 조회 제거, (3) 배치 스크립트의 기기당 입력 중복 계산 제거. 화면 표시·API 응답·DB 쓰기 결과는 이전과 같아야 한다.",
+  "context": "정책 결정(JW): 노트가 리뷰 요약보다 새로우면 지금처럼 '노트가 갱신됨 · 리뷰 갱신 필요' 배지만 보이고 재생성은 수동이다. 서버 캐시 적중 로직·stale 판정·note_synced_at 응답 필드는 바꾸지 않는다.\n\n해야 할 일:\n1) src/app/api/headfi-review-summary/route.ts: 현재 headfi 행 조회 뒤에 fetchHeadfiNote를 순차로 부른다. 두 조회는 headfiId만 있으면 되는 독립 쿼리이므로 Promise.all로 묶는다. 에러 처리·응답 코드(404, 400 카테고리 검사, 캐시 적중 응답, note 유무 분기)는 그대로 둔다. 행 조회가 실패(404)이거나 카테고리가 맞지 않을 때 노트 조회 결과는 쓰지 않고 버린다. fetchHeadfiNote가 throw하면 기존처럼 바깥 try/catch로 같은 응답이 나가야 한다(두 Promise 중 하나가 reject해도 처리되지 않은 rejection이 남지 않게 한다).\n2) src/app/api/headfi-sound-analysis/route.ts: 같은 방식으로 headfi 행 조회와 fetchHeadfiNote를 Promise.all로 묶는다. 404·카테고리 400·점수 없음 400의 순서와 응답은 그대로다.\n3) src/app/headfi/_components/HeadfiRadarSection.tsx: 기기를 바꿀 때마다 실행되는 headfi_notes.synced_at 클라이언트 조회 effect를 '리뷰 탭이 실제로 보일 때(showReviewPane와 같은 조건, 즉 mode === 'radar' && listenPane === 'review')'만 실행하도록 조건을 추가한다. 탭이 바뀌어 리뷰 탭이 열리면 조회하고, 기기가 바뀌면 이전 값은 지금처럼 초기화된다. noteNeedsReviewRefresh 배지의 표시 조건·문구, applyReviewPayload의 note_synced_at 처리는 바꾸지 않는다. effect 의존성 배열을 정확히 맞춘다.\n4) scripts/headfi-sound-analysis-batch.ts: 대상 필터 루프에서 buildHeadfiSoundAnalysisInput(gear, note)를 계산하고, 실행 루프에서 같은 입력을 다시 계산한다. 필터 단계 결과를 대상 목록과 함께 보관해 실행 루프에서 재사용한다. 로그·제외 개수·dry-run 출력·종료 코드는 그대로다. 스크립트 실행은 하지 않는다.\n\n하지 않는 것(후속 보류): ArtistDetailPanel 노트 본문 지연 조회와 hasNote prop 정리(UI 상태 추가가 필요해 이득 대비 변경이 큼), headfiNotes 섹션 분할 결과 재사용(미미), fetchHeadfiNote의 synced_at 처리·content 조회 최적화.",
+  "scope": {
+    "in": [
+      "src/app/api/headfi-review-summary/route.ts",
+      "src/app/api/headfi-sound-analysis/route.ts",
+      "src/app/headfi/_components/HeadfiRadarSection.tsx (노트 synced_at 조회 effect 조건만)",
+      "scripts/headfi-sound-analysis-batch.ts"
+    ],
+    "out": [
+      "캐시 적중 조건·stale 판정·note_synced_at 응답 필드 변경",
+      "fetchHeadfiNote, hasCachedHeadfiReview 등 src/lib 변경",
+      "ArtistDetailPanel·ArtistNoteModal·artistNotes 변경",
+      "UI 문구·스타일 변경",
+      "DB 스키마·SQL·데이터 변경",
+      "스크립트 실행, dev 서버 조작, npm run build, git add/commit/push"
+    ]
+  },
+  "done": [
+    "두 API 라우트에서 headfi 행 조회와 노트 조회가 Promise.all로 병렬 실행되고 기존 응답 코드·본문이 그대로다",
+    "HeadfiRadarSection의 synced_at 조회가 리뷰 탭이 보일 때만 실행되고 의존성 배열이 맞다",
+    "headfi-sound-analysis-batch.ts가 기기당 buildHeadfiSoundAnalysisInput을 한 번만 호출한다",
+    "npx tsc --noEmit, npm run lint 통과(기존 no-img-element 경고 3건 제외 새 경고 없음)",
+    "scope.out 파일 변경 없음"
+  ],
+  "status": "done",
+  "result": "변경 요약: (1) headfi-review-summary·headfi-sound-analysis 라우트에서 headfi 행 조회와 fetchHeadfiNote를 Promise.all로 병렬화. (2) HeadfiRadarSection synced_at 조회 effect를 mode==='radar' && listenPane==='review'일 때만 실행하고 deps에 listenPane 추가. (3) headfi-sound-analysis-batch.ts 필터 단계에서 scores를 보관해 실행 루프에서 재사용.\n\n건너뛴 항목: 없음(scope.in 전부 반영). ArtistDetailPanel 지연 조회 등은 context 후속 보류대로 미착수.\n\nPromise.all 후 에러·404·400이 이전과 같은 이유: 병렬 await 직후 기존과 동일 순서로 (a) fetchError||!row → 404, (b) 카테고리 검사 → 400, (c) 이후 캐시/점수/생성 분기. 404·카테고리 400 시 note 값은 참조되지 않고 버려짐. Supabase .single()은 reject가 아니라 {data,error}를 resolve하므로 Promise.all은 note만 reject할 수 있고, 그 경우 바깥 try/catch가 기존과 같이 500 Internal error. Promise.all이 한쪽 reject 시 다른 쪽은 이미 settled되어 unhandled rejection 없음.\n\neffect 조건 변경: 기기 전환 시 viewingItem.id effect가 noteSyncedAt=null로 초기화(기존 유지). synced_at 조회는 리뷰 탭이 실제로 보일 때만 시작 → 다른 탭에서 기기만 바꾸면 조회 생략. listenPane이 'review'로 바뀌면 deps로 effect 재실행되어 조회. noteNeedsReviewRefresh·applyReviewPayload 미변경.\n\n검증: npx tsc --noEmit 통과. npm run lint 0 errors / 기존 no-img-element 경고 3건만(신규 없음).\ngit diff --stat(코드): scripts/headfi-sound-analysis-batch.ts | 16, headfi-review-summary/route.ts | 18, headfi-sound-analysis/route.ts | 14, HeadfiRadarSection.tsx | 4 → 4 files, 30 insertions(+), 22 deletions(-). scope.out·src/lib 변경 없음. 커밋·푸시 안 함(지시).\n\n발견된 버그·개선(미수정): 리뷰 탭을 연 뒤 기기를 바꾸면 새 기기 id로 조회하지만, 리뷰 탭을 한 번도 안 연 채 다른 탭만 쓰다 나가면 noteSyncedAt은 null 유지(의도된 효율). Promise.all로 404 경로에서도 headfi_notes 조회가 한 번 발생해 이전보다 불필요 쿼리가 늘 수 있음(지연만 줄고 트래픽은 실패 경로에서 소폭 증가) — 동작 동일 우선이라 유지; 실패 조기 반환이 잦다면 note 조회를 성공·카테고리 통과 후로 되돌리는 편이 나을 수 있음(반박·제안)."
+}
