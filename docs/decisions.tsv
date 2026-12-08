@@ -20,3 +20,4 @@ D-018	2026-12-05	헤르메스 아티스트 노트 운용: 후보는 list_artist_
 D-019	2026-12-06	노트 Sources 통합 파서가 헤드파이 출처 줄에서도 URL 정규식에서 '|'를 제외하고 제목의 '|'를 공백으로 바꾼다. headfi_notes에 '|' 포함 URL·줄이 0건이라 별도 분기 없이 둔다. 발생하면 옵션으로 분리한다	codex 검수 T-187	보류	src/lib/markdownNotes.ts extractNoteSources
 D-020	2026-12-08	포지션 맵 전체 새로고침은 저장 좌표가 있는 기기만 다시 만든다. 공식 계산으로만 표시되는 기기는 대상이 아니다. T-190은 동작 유지·API 변경 금지	codex 검수 T-190	보류	src/app/api/headfi-position, GEAR-063
 D-021	2026-12-08	좌표 없는 기기의 상세 카드에는 개별 평점을 표시하지 않고 평점 부족 문구만 둔다. 확정 프로토타입 v3와 같다	codex 검수 T-190	거절	PositionMapDetailCard.tsx, GEAR-063
+D-022	2026-12-08	포지션 맵 모델명 라벨은 항상 표시를 유지한다. 겹침 대안(선택·근처만 라벨, 충돌 회피, 줌)은 JW 화면 확인에서 불필요로 판단	JW 화면 확인 T-190	확정	PositionMapQuadView.tsx, GEAR-063
