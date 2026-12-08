@@ -163,22 +163,33 @@ function sortGearListenRankItems(items: GearListenRankItem[], limit: number): Ge
     .slice(0, limit);
 }
 
-function buildListenRankingsFromSlots(
+export function buildDacAmpListenRankings(
   gearById: Map<number, GearSummary>,
   historyRows: GearListenHistoryRow[],
-  pickIds: (row: GearListenHistoryRow) => Array<number | null | undefined>,
-  matchCategory: (category: string) => boolean,
-  limit: number,
+  limit = GEAR_LISTEN_RANKING_LIMIT,
 ): GearListenRankItem[] {
   const counts = new Map<number, number>();
 
   for (const row of historyRows) {
-    for (const headfiId of pickIds(row)) {
+    for (const headfiId of [row.dac_amp_id, row.dac_amp2_id]) {
       if (headfiId == null) continue;
       const gear = gearById.get(headfiId);
-      if (!gear || !matchCategory(gear.category)) continue;
+      if (!gear || !isDacAmpOnlyCategory(gear.category)) continue;
       counts.set(headfiId, (counts.get(headfiId) ?? 0) + 1);
     }
+
+    const uniqueSlotIds = [
+      ...new Set(
+        [row.source_id, row.dac_amp_id, row.dac_amp2_id].filter(
+          (id): id is number => id != null,
+        ),
+      ),
+    ];
+    if (uniqueSlotIds.length !== 1) continue;
+    const soloId = uniqueSlotIds[0]!;
+    const soloGear = gearById.get(soloId);
+    if (!soloGear || soloGear.category !== 'DAP') continue;
+    counts.set(soloId, (counts.get(soloId) ?? 0) + 1);
   }
 
   const items: GearListenRankItem[] = [];
@@ -196,20 +207,6 @@ function buildListenRankingsFromSlots(
   }
 
   return sortGearListenRankItems(items, limit);
-}
-
-export function buildDacAmpListenRankings(
-  gearById: Map<number, GearSummary>,
-  historyRows: GearListenHistoryRow[],
-  limit = GEAR_LISTEN_RANKING_LIMIT,
-): GearListenRankItem[] {
-  return buildListenRankingsFromSlots(
-    gearById,
-    historyRows,
-    (row) => [row.dac_amp_id, row.dac_amp2_id],
-    isDacAmpOnlyCategory,
-    limit,
-  );
 }
 
 function comboIdToRankKey(comboId: string): number {
