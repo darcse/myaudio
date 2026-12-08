@@ -99,6 +99,32 @@ export function computeWiredPositionCoords(
   };
 }
 
+export function resolveDisplayPositionCoords(
+  item: Pick<
+    Headfi,
+    | 'trait_warmth'
+    | 'trait_brightness'
+    | 'resolution'
+    | 'separation'
+    | 'imaging'
+    | 'musicality'
+    | 'position_x'
+    | 'position_y'
+  >,
+): WiredPositionCoords | null {
+  const computed = computeWiredPositionCoords(item);
+  if (computed) return computed;
+  if (!hasPositionCoordinates(item)) return null;
+  const x = Number(item.position_x);
+  const y = Number(item.position_y);
+  return {
+    x,
+    y,
+    xDisplay: Math.round(x * WIRED_POSITION_DISPLAY_SCALE),
+    yDisplay: Math.round(y * WIRED_POSITION_DISPLAY_SCALE),
+  };
+}
+
 export function fallbackWiredPositionLabel(x: number, y: number): string {
   const temp = x < -0.25 ? '따뜻한' : x > 0.25 ? '차가운' : '온도 중립의';
   const axis = y < -0.25 ? '음악적인' : y > 0.25 ? '분석적인' : '균형 잡힌';

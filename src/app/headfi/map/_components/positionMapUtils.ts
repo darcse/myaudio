@@ -1,48 +1,28 @@
 import type { Headfi } from '@/app/headfi/types';
-import { isPositionMapCategory } from '@/lib/headfiPosition';
+import {
+  fallbackWiredPositionLabel,
+  isPositionMapCategory,
+  resolveDisplayPositionCoords,
+} from '@/lib/headfiPosition';
 import type {
   CategoryFilter,
-  MapMarker,
-  PlottedPoint,
+  PlottedDevice,
+  SpreadPoint,
   StatusFilter,
 } from './positionMapTypes';
-
-export const PLOT_W = 560;
-export const PLOT_H = 400;
-export const PLOT_PAD = 28;
-export const VIEW_PAD_TOP = 18;
-export const VIEW_PAD_SIDE = 42;
-export const VIEW_PAD_BOTTOM = 8;
-export const VIEW_W = PLOT_W + VIEW_PAD_SIDE * 2;
-export const VIEW_H = PLOT_H + VIEW_PAD_TOP + VIEW_PAD_BOTTOM;
-export const COORD_SPREAD = 1.2;
-export const TOOLTIP_HIDE_DELAY_MS = 120;
-export const AXIS_LABEL_CLASS =
-  'pointer-events-none absolute text-[11px] leading-none opacity-70 whitespace-nowrap';
-
-export const CLUSTER_THRESHOLD = 30;
-const MIXED_CLUSTER_COLOR = '#888888';
 
 export const POSITION_DOT_LEGEND = [
   { label: '오픈형 헤드폰', color: '#57C1FF' },
   { label: '밀폐형 헤드폰', color: '#1E3A8A' },
   { label: '커널형 이어폰', color: '#EF4444' },
   { label: '오픈형 이어폰', color: '#F97316' },
-  { label: '기타/미분류', color: '#888888' },
+  { label: '세미 오픈/기타', color: '#888888' },
 ] as const;
 
-export const STATUS_FILTER_OPTIONS: StatusFilter[] = ['전체', '보유중', '방출', '양도'];
+export const STATUS_FILTER_OPTIONS: StatusFilter[] = ['전체', '보유중', '방출'];
 export const CATEGORY_FILTER_OPTIONS: CategoryFilter[] = ['전체', '헤드폰', '이어폰'];
 
-export function toPlotX(value: number): number {
-  const scaled = Math.max(-1, Math.min(1, value * COORD_SPREAD));
-  return PLOT_PAD + ((scaled + 1) / 2) * (PLOT_W - 2 * PLOT_PAD);
-}
-
-export function toPlotY(value: number): number {
-  const scaled = Math.max(-1, Math.min(1, value * COORD_SPREAD));
-  return PLOT_PAD + ((1 - scaled) / 2) * (PLOT_H - 2 * PLOT_PAD);
-}
+export const MOBILE_MAX_WIDTH_MQ = '(max-width: 639px)';
 
 export function getPositionDotColor(item: Headfi): string {
   if (item.category === '헤드폰' && item.type1 === '오픈형') return '#57C1FF';
@@ -52,115 +32,12 @@ export function getPositionDotColor(item: Headfi): string {
   return '#888888';
 }
 
-export function clusterPlottedPoints(points: PlottedPoint[]): MapMarker[] {
-  const count = points.length;
-  if (count === 0) return [];
-
-  const parent = points.map((_, index) => index);
-
-  const find = (index: number): number => {
-    let current = index;
-    while (parent[current] !== current) {
-      parent[current] = parent[parent[current]];
-      current = parent[current];
-    }
-    return current;
-  };
-
-  const union = (a: number, b: number) => {
-    const rootA = find(a);
-    const rootB = find(b);
-    if (rootA !== rootB) parent[rootB] = rootA;
-  };
-
-  for (let i = 0; i < count; i++) {
-    for (let j = i + 1; j < count; j++) {
-      if (Math.hypot(points[i].x - points[j].x, points[i].y - points[j].y) <= CLUSTER_THRESHOLD) {
-        union(i, j);
-      }
-    }
-  }
-
-  const groups = new Map<number, PlottedPoint[]>();
-  for (let i = 0; i < count; i++) {
-    const root = find(i);
-    const group = groups.get(root) ?? [];
-    group.push(points[i]);
-    groups.set(root, group);
-  }
-
-  const markers: MapMarker[] = [];
-  let clusterIndex = 0;
-  for (const group of groups.values()) {
-    const x = group.reduce((sum, point) => sum + point.x, 0) / group.length;
-    const y = group.reduce((sum, point) => sum + point.y, 0) / group.length;
-    if (group.length === 1) {
-      const item = group[0].item;
-      markers.push({
-        kind: 'single',
-        id: `single-${item.id}`,
-        x,
-        y,
-        item,
-        color: getPositionDotColor(item),
-      });
-      continue;
-    }
-    const colors = new Set(group.map((point) => getPositionDotColor(point.item)));
-    markers.push({
-      kind: 'cluster',
-      id: `cluster-${clusterIndex}`,
-      x,
-      y,
-      items: group.map((point) => point.item),
-      color: colors.size === 1 ? [...colors][0] : MIXED_CLUSTER_COLOR,
-      count: group.length,
-    });
-    clusterIndex += 1;
-  }
-  return markers;
-}
-
 export function deviceDisplayName(item: Headfi): string {
   return `${item.brand ?? ''} ${item.model ?? ''}`.trim() || '—';
 }
 
-export function popoverRowHeight(item: Headfi): number {
-  return item.position_label ? 52 : 36;
-}
-
-export function clampPopoverPosition(
-  wrap: HTMLDivElement,
-  clientX: number,
-  clientY: number,
-  width: number,
-  height: number,
-): { left: number; top: number } {
-  const rect = wrap.getBoundingClientRect();
-  const left = Math.min(Math.max(clientX - rect.left, 8), rect.width - width - 8);
-  const top = Math.min(Math.max(clientY - rect.top + 8, 8), rect.height - height - 8);
-  return { left, top };
-}
-
-export function clampTooltipPosition(
-  wrap: HTMLDivElement,
-  clientX: number,
-  clientY: number,
-  tooltipWidth: number,
-  tooltipHeight: number,
-): { left: number; top: number; placement: 'above' | 'below' } {
-  const rect = wrap.getBoundingClientRect();
-  const relativeX = clientX - rect.left;
-  const relativeY = clientY - rect.top;
-  const left = Math.min(Math.max(relativeX, tooltipWidth / 2 + 8), rect.width - tooltipWidth / 2 - 8);
-  let placement: 'above' | 'below' = 'above';
-  let top = relativeY - 10;
-  if (top - tooltipHeight < 8) {
-    placement = 'below';
-    top = relativeY + 16;
-  }
-  top = Math.min(Math.max(top, 8), rect.height - 8);
-  return { left, top, placement };
+export function deviceModelName(item: Headfi): string {
+  return item.model?.trim() || '—';
 }
 
 export function filterToggleStyle(active: boolean): React.CSSProperties {
@@ -178,9 +55,113 @@ export function matchesMapFilters(
   categoryFilter: CategoryFilter,
 ): boolean {
   if (!isPositionMapCategory(item.category)) return false;
-  if (statusFilter !== '전체' && item.status2 !== statusFilter) return false;
+  if (statusFilter === '방출') {
+    if (item.status2 !== '방출' && item.status2 !== '양도') return false;
+  } else if (statusFilter !== '전체' && item.status2 !== statusFilter) {
+    return false;
+  }
   if (categoryFilter !== '전체' && item.category !== categoryFilter) return false;
   return true;
+}
+
+export function toPlottedDevice(item: Headfi): PlottedDevice | null {
+  const coords = resolveDisplayPositionCoords(item);
+  if (!coords) return null;
+  return { item, coords };
+}
+
+export function resolvePositionLabel(item: Headfi, x: number, y: number): string {
+  const label = item.position_label?.trim();
+  if (label) return label;
+  return fallbackWiredPositionLabel(x, y);
+}
+
+export function computeFitRange(plotted: PlottedDevice[]): { rx: number; ry: number } {
+  if (plotted.length === 0) return { rx: 1, ry: 1 };
+  const rx = Math.max(0.25, ...plotted.map((row) => Math.abs(row.coords.x))) * 1.15;
+  const ry = Math.max(0.12, ...plotted.map((row) => Math.abs(row.coords.y))) * 1.2;
+  return { rx, ry };
+}
+
+export function coordToPlotPercent(
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+): { leftPct: number; topPct: number } {
+  return {
+    leftPct: 50 + (x / rx) * 43,
+    topPct: 50 - (y / ry) * 43,
+  };
+}
+
+export function buildSpreadPoints(plotted: PlottedDevice[], rx: number, ry: number): SpreadPoint[] {
+  const groups = new Map<string, PlottedDevice[]>();
+  for (const row of plotted) {
+    const key = `${row.coords.x},${row.coords.y}`;
+    const group = groups.get(key) ?? [];
+    group.push(row);
+    groups.set(key, group);
+  }
+
+  const points: SpreadPoint[] = [];
+  for (const group of groups.values()) {
+    const { leftPct, topPct } = coordToPlotPercent(group[0].coords.x, group[0].coords.y, rx, ry);
+    if (group.length === 1) {
+      points.push({
+        item: group[0].item,
+        coords: group[0].coords,
+        leftPct,
+        topPct,
+        offsetX: 0,
+        offsetY: 0,
+      });
+      continue;
+    }
+    group.forEach((row, index) => {
+      points.push({
+        item: row.item,
+        coords: row.coords,
+        leftPct,
+        topPct,
+        offsetX: (index % 2) * 14 - 7,
+        offsetY: (index - (group.length - 1) / 2) * 13,
+      });
+    });
+  }
+  return points;
+}
+
+export function distanceBetween(a: PlottedDevice, b: PlottedDevice): number {
+  return Math.hypot(a.coords.x - b.coords.x, a.coords.y - b.coords.y);
+}
+
+export function nearestPlotted(
+  target: PlottedDevice,
+  plotted: PlottedDevice[],
+  limit = 4,
+): PlottedDevice[] {
+  return plotted
+    .filter((row) => row.item.id !== target.item.id)
+    .sort((a, b) => distanceBetween(target, a) - distanceBetween(target, b))
+    .slice(0, limit);
+}
+
+export function gridColumnIndex(x: number): 0 | 1 | 2 {
+  if (x < -0.1) return 0;
+  if (x > 0.1) return 2;
+  return 1;
+}
+
+export function gridRowIndex(y: number): 0 | 1 | 2 {
+  if (y > 0.07) return 0;
+  if (y < -0.07) return 2;
+  return 1;
+}
+
+export function formatScoreValue(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(Number(value))) return '-';
+  return String(value);
 }
 
 export function patchItemPosition(

@@ -1,11 +1,19 @@
 'use client';
 
 import { Loader2, RefreshCw } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { createPortal } from 'react-dom';
+import { toast } from 'sonner';
+import { HeadfiDetailModal } from '@/app/headfi/_components/HeadfiDetailModal';
 import type { Headfi } from '@/app/headfi/types';
+import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { usePositionMapTab } from '../_hooks/usePositionMapTab';
+import { PositionMapBarView } from './PositionMapBarView';
+import { PositionMapDetailCard } from './PositionMapDetailCard';
 import { PositionMapFilterBar } from './PositionMapFilterBar';
-import { PositionMapScatterPlot } from './PositionMapScatterPlot';
-import { PositionMapUnanalyzedList } from './PositionMapUnanalyzedList';
+import { PositionMapGridView } from './PositionMapGridView';
+import { PositionMapMissingList } from './PositionMapMissingList';
+import { PositionMapQuadView } from './PositionMapQuadView';
 
 type PositionMapTabProps = {
   library: Headfi[];
@@ -14,49 +22,90 @@ type PositionMapTabProps = {
 };
 
 export function PositionMapTab({ library, isAuthenticated, onRefresh }: PositionMapTabProps) {
+  const router = useRouter();
   const {
-    mapWrapRef,
-    devicePickerRef,
+    searchWrapRef,
     statusFilter,
     categoryFilter,
-    devicePickerOpen,
-    devicePickerLabel,
+    viewMode,
+    barSortKey,
+    selectedId,
+    selectedItem,
+    selectedPlotted,
+    nearestIds,
+    searchOpen,
+    searchQuery,
+    viewingHeadfi,
+    isMobile,
     filteredItems,
-    visibleItems,
-    pickerItems,
-    selectedDeviceIds,
     plotted,
-    unanalyzed,
+    missing,
     filteredPlottedCount,
-    mapMarkers,
     regenerating,
     regenerateConfirmOpen,
     loadingIds,
-    activePopover,
-    hoverTooltip,
     setStatusFilter,
     setCategoryFilter,
+    setViewMode,
+    setBarSortKey,
+    setSearchQuery,
     setRegenerateConfirmOpen,
-    handleDevicePickerToggle,
-    toggleDeviceSelection,
-    selectAllDevices,
-    clearAllDevices,
+    setViewingHeadfi,
+    handleSearchToggle,
+    toggleSelect,
+    selectDevice,
+    clearSelection,
     requestRegenerateAll,
     confirmRegenerateAll,
     analyzeOne,
-    clearPosition,
-    openMarkerPopover,
-    showMarkerTooltip,
-    scheduleTooltipHide,
-    cancelTooltipHide,
+    openDeviceDetail,
+    applyHeadfiPatch,
   } = usePositionMapTab({ library, isAuthenticated, onRefresh });
 
+  const mobileDetailOpen = isMobile && selectedItem != null;
+  useLockBodyScroll(mobileDetailOpen);
+
+  const missingIds = new Set(missing.map((item) => item.id));
+
+  const view =
+    viewMode === 'grid' ? (
+      <PositionMapGridView plotted={plotted} selectedId={selectedId} onSelect={toggleSelect} />
+    ) : viewMode === 'bar' ? (
+      <PositionMapBarView
+        plotted={plotted}
+        selectedId={selectedId}
+        sortKey={barSortKey}
+        onSortKeyChange={setBarSortKey}
+        onSelect={toggleSelect}
+      />
+    ) : (
+      <PositionMapQuadView
+        plotted={plotted}
+        selectedId={selectedId}
+        nearestIds={nearestIds}
+        regenerating={regenerating}
+        onSelect={toggleSelect}
+      />
+    );
+
+  const detail = (
+    <PositionMapDetailCard
+      selectedItem={selectedItem}
+      selectedPlotted={selectedPlotted}
+      plotted={plotted}
+      isAuthenticated={isAuthenticated}
+      loading={selectedItem != null && loadingIds.has(selectedItem.id)}
+      onOpenDeviceDetail={openDeviceDetail}
+      onAnalyze={(id) => void analyzeOne(id, true)}
+      onSelectNearest={toggleSelect}
+    />
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm opacity-70">
-          유선 헤드폰·이어폰 음색 성향을 2D 맵으로 시각화합니다. ({plotted.length}건 표시
-          {unanalyzed.length > 0 ? ` · 미분석 ${unanalyzed.length}건` : ''})
+          유선 헤드폰·이어폰 음색 성향을 2D 맵으로 시각화합니다.
         </p>
         {isAuthenticated ? (
           <button
@@ -106,52 +155,68 @@ export function PositionMapTab({ library, isAuthenticated, onRefresh }: Position
         </div>
       ) : null}
 
-      <div
-        ref={mapWrapRef}
-        className="relative overflow-x-auto rounded-xl p-4"
-        style={{ background: 'var(--card-bg)', border: '1px solid var(--border)' }}
-      >
-        <PositionMapFilterBar
-          statusFilter={statusFilter}
-          categoryFilter={categoryFilter}
-          devicePickerOpen={devicePickerOpen}
-          devicePickerLabel={devicePickerLabel}
-          devicePickerRef={devicePickerRef}
-          filteredItemsCount={filteredItems.length}
-          visibleItemsCount={visibleItems.length}
-          pickerItems={pickerItems}
-          selectedDeviceIds={selectedDeviceIds}
-          onStatusFilterChange={setStatusFilter}
-          onCategoryFilterChange={setCategoryFilter}
-          onDevicePickerToggle={handleDevicePickerToggle}
-          onSelectAllDevices={selectAllDevices}
-          onClearAllDevices={clearAllDevices}
-          onToggleDeviceSelection={toggleDeviceSelection}
-        />
-        <PositionMapScatterPlot
-          mapMarkers={mapMarkers}
-          selectedDeviceCount={selectedDeviceIds.size}
-          plottedCount={plotted.length}
-          regenerating={regenerating}
-          loadingIds={loadingIds}
-          activePopover={activePopover}
-          hoverTooltip={hoverTooltip}
-          isAuthenticated={isAuthenticated}
-          onOpenMarkerPopover={openMarkerPopover}
-          onShowMarkerTooltip={showMarkerTooltip}
-          onScheduleTooltipHide={scheduleTooltipHide}
-          onCancelTooltipHide={cancelTooltipHide}
-          onAnalyzeOne={(id, force) => void analyzeOne(id, force)}
-          onClearPosition={(id) => void clearPosition(id)}
-        />
+      <PositionMapFilterBar
+        statusFilter={statusFilter}
+        categoryFilter={categoryFilter}
+        viewMode={viewMode}
+        isMobile={isMobile}
+        plottedCount={plotted.length}
+        missingCount={missing.length}
+        searchOpen={searchOpen}
+        searchQuery={searchQuery}
+        searchWrapRef={searchWrapRef}
+        selectedItem={selectedItem}
+        searchItems={filteredItems}
+        missingIds={missingIds}
+        onStatusFilterChange={setStatusFilter}
+        onCategoryFilterChange={setCategoryFilter}
+        onViewModeChange={setViewMode}
+        onSearchToggle={handleSearchToggle}
+        onSearchQueryChange={setSearchQuery}
+        onSelectDevice={selectDevice}
+      />
+
+      <div className="grid grid-cols-1 gap-3 min-[820px]:grid-cols-[minmax(0,1fr)_270px]">
+        <div className="min-w-0">{view}</div>
+        {!isMobile ? <div className="min-w-0">{detail}</div> : null}
       </div>
 
-      <PositionMapUnanalyzedList
-        items={unanalyzed}
-        isAuthenticated={isAuthenticated}
-        loadingIds={loadingIds}
-        onAnalyze={(id) => void analyzeOne(id)}
-      />
+      <PositionMapMissingList items={missing} selectedId={selectedId} onSelect={toggleSelect} />
+
+      {mobileDetailOpen && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) clearSelection();
+              }}
+              role="presentation"
+            >
+              <div className="max-h-[82vh] w-full max-w-[358px] overflow-auto" role="dialog">
+                {detail}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+
+      {viewingHeadfi ? (
+        <HeadfiDetailModal
+          viewingItem={viewingHeadfi}
+          matchedMatchingDevice={null}
+          matchedHeadphones={[]}
+          onClose={() => setViewingHeadfi(null)}
+          onEdit={() => {
+            const id = viewingHeadfi.id;
+            setViewingHeadfi(null);
+            router.push(`/headfi?view=${id}`);
+          }}
+          onDelete={() => toast.info('삭제는 헤드파이 화면에서 진행해 주세요.')}
+          onHeadfiPatch={applyHeadfiPatch}
+          onAlbumClick={() => toast.info('앨범은 앨범 화면에서 확인해 주세요.')}
+          isAuthenticated={isAuthenticated}
+        />
+      ) : null}
     </div>
   );
 }

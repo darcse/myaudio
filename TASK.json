@@ -29,6 +29,6 @@
     "npx tsc --noEmit, npm run lint 통과(새 경고 없음)",
     "npm run build:check 통과"
   ],
-  "status": "todo",
-  "result": ""
+  "status": "done",
+  "result": "변경 요약: /headfi/map을 프로토타입 v3 기준으로 개편. resolveDisplayPositionCoords 헬퍼 추가(공식 좌표 우선, 없으면 저장 좌표). 필터(전체·보유중 기본·방출=방출|양도 / 카테고리 기본 헤드폰)·기기 검색 팝오버·보기 전환(사분면·9칸·막대, 모바일은 9칸만)·선택 시 근처 4개 외 흐림·상세 카드(PC 옆 패널/모바일 모달)·좌표 없는 기기 접이식 목록. 클러스터링·기기 선택 체크 팝오버·좌표 삭제 UI·툴팁 제거. docs/specs/headfi.md 표시 규칙 반영.\n\n건너뛴 항목: 없음(scope.out 변경 없음). clearPosition API는 유지, 클라이언트 UI·호출만 제거.\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 match-map img 경고 3건만, 신규 경고 없음). npm run build:check 통과.\n\ngit diff --stat: TASK.json, docs/specs/headfi.md, map 컴포넌트·훅·utils·types, headfiPosition.ts 등 약 11 tracked + 신규 5파일(Quad/Grid/Bar/Detail/Missing). 삭제 3(ScatterPlot/PopoverRow/UnanalyzedList).\n\n프로토타입과 다르게 한 부분: 왼쪽 선택 패널·테마/폭 토글·하드코딩 데이터 미구현(지시대로). 점 색은 앱 기존 팔레트 유지. 기기 상세는 HeadfiDetailModal 실제 연결. 사이드 패널은 @container 대신 min-[820px] 뷰포트 분기.\n\n라벨 겹침 의견: 보유중 헤드폰이 중립 근처에 몰리면 모델명 라벨이 겹칠 가능성이 큼. 대안은 (1) 선택·근처 4개만 라벨 (2) 간단 충돌 회피 오프셋 (3) 줌 인 시에만 전체 라벨. 임의 구현하지 않음 — JW 화면 확인 후 결정 권장.\n검토 수정 반영(5): Esc는 viewingHeadfi 우선 닫기(기기 모달→검색→모바일 카드). onHeadfiPatch가 viewingHeadfi와 items 모두 갱신. 검색 팝오버는 640px 미만 필터 줄 full-bleed(inset-x-0), 이상에서는 right-0로 뷰포트 넘침 방지. 모바일 카드 모달은 createPortal(document.body)+z-50(헤더 덮음, HeadfiDetailModal이 DOM 상 뒤에 열려 위). Quad max-sm aspect·Bar Math.max 중복·Missing 동일 background 삼항식 정리. 재검증 tsc·lint·build:check 통과.\n검수: 지적 5 / 반영 3 / 반박 2\n- Esc로 기기 상세 모달이 닫히지 않음 (usePositionMapTab.ts)\n- 상세 모달 patch가 맵 items에 반영되지 않음 (usePositionMapTab.ts, PositionMapTab.tsx)\n- 좁은 화면에서 검색 팝오버 넘침 (PositionMapFilterBar.tsx)\n플래너 추가 지적 반영: 모바일 카드 모달이 상단 메뉴 아래에 깔림 (PositionMapTab.tsx), 잔여 코드 3곳"
 }

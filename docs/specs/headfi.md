@@ -84,7 +84,7 @@
 - 청음 AI 분석, 추천 앨범: 성능 13(품질 평가) + 성향 4(소리의 성격, 우열 아님)를 구분해 전달.
 - 매칭 점수: 후보 헤드폰 한 줄 요약의 저/중/고 밴드와 성향 4개, Musicality를 synergy 힌트로 사용.
 - 기분 추천: `trait_warmth`, `trait_brightness`, `soundstage`.
-- 포지션 맵: 유선 HP/IEM 좌표는 공식으로 계산한다 (`src/lib/headfiPosition.ts`). X는 `trait_warmth`와 `trait_brightness`, Y는 `resolution`·`separation`·`imaging` 평균 대비 `musicality`. 필요한 6개 값 중 하나라도 NULL이면 계산하지 않고 기존 좌표를 유지한다. AI(Gemini)는 라벨 문구만 생성한다. DAC/AMP 좌표는 출력 스펙 기반 AI 추정을 유지한다.
+- 포지션 맵: 유선 HP/IEM 화면 표시 좌표는 `computeWiredPositionCoords` 결과를 우선하고, null이면(6개 값 중 NULL 있음) 저장된 `position_x`/`position_y`를 쓴다. 둘 다 없으면 좌표 없는 기기다. 표시용 계산이며 DB에 일괄 저장하지 않는다. NULL을 0으로 바꾸지 않는다. 위치 설명은 `position_label`이 있으면 쓰고, 없으면 `fallbackWiredPositionLabel`을 쓴다. X는 `trait_warmth`와 `trait_brightness`, Y는 `resolution`·`separation`·`imaging` 평균 대비 `musicality`. AI(Gemini)는 라벨 문구만 생성한다. DAC/AMP 좌표는 출력 스펙 기반 AI 추정을 유지한다.
 - 평점 저장 시 해당 기기의 `headfi_match_cache`는 삭제된다. `ai_sound_analysis`, `position_*`, 앨범 추천 결과는 자동으로 갱신되지 않으며 각 새로고침 시 재생성된다.
 - 방출 기기의 AI 분석은 필요 없는 경우 `ai_sound_analysis`를 비울 수 있다(일회성 SQL). 방출 전환 시 자동으로 지우지는 않는다.
 

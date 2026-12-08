@@ -5,23 +5,18 @@ import { toast } from 'sonner';
 import type { Headfi } from '@/app/headfi/types';
 import { hasPositionCoordinates } from '@/lib/headfiPosition';
 import type {
-  ActivePopover,
+  BarSortKey,
   CategoryFilter,
-  HoverTooltip,
-  MapMarker,
+  MapViewMode,
+  PlottedDevice,
   StatusFilter,
 } from '../_components/positionMapTypes';
 import {
-  TOOLTIP_HIDE_DELAY_MS,
-  clampPopoverPosition,
-  clampTooltipPosition,
-  clusterPlottedPoints,
-  deviceDisplayName,
+  MOBILE_MAX_WIDTH_MQ,
   matchesMapFilters,
+  nearestPlotted,
   patchItemPosition,
-  popoverRowHeight,
-  toPlotX,
-  toPlotY,
+  toPlottedDevice,
 } from '../_components/positionMapUtils';
 
 type UsePositionMapTabParams = {
@@ -35,113 +30,103 @@ export function usePositionMapTab({ library, isAuthenticated, onRefresh }: UsePo
   const [regenerating, setRegenerating] = useState(false);
   const [regenerateConfirmOpen, setRegenerateConfirmOpen] = useState(false);
   const [loadingIds, setLoadingIds] = useState<Set<number>>(() => new Set());
-  const [activePopover, setActivePopover] = useState<ActivePopover | null>(null);
-  const [hoverTooltip, setHoverTooltip] = useState<HoverTooltip | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('전체');
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('전체');
-  const [deviceSelection, setDeviceSelection] = useState<Set<number> | 'all'>('all');
-  const [devicePickerOpen, setDevicePickerOpen] = useState(false);
-  const devicePickerRef = useRef<HTMLDivElement>(null);
-  const mapWrapRef = useRef<HTMLDivElement>(null);
-  const tooltipHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const cancelTooltipHide = () => {
-    if (tooltipHideTimerRef.current) {
-      clearTimeout(tooltipHideTimerRef.current);
-      tooltipHideTimerRef.current = null;
-    }
-  };
-
-  const scheduleTooltipHide = () => {
-    cancelTooltipHide();
-    tooltipHideTimerRef.current = setTimeout(() => {
-      setHoverTooltip(null);
-      tooltipHideTimerRef.current = null;
-    }, TOOLTIP_HIDE_DELAY_MS);
-  };
-
-  useEffect(() => {
-    return () => {
-      cancelTooltipHide();
-    };
-  }, []);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('보유중');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('헤드폰');
+  const [viewMode, setViewMode] = useState<MapViewMode>('quad');
+  const [barSortKey, setBarSortKey] = useState<BarSortKey>('x');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [viewingHeadfi, setViewingHeadfi] = useState<Headfi | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setItems(library);
   }, [library]);
+
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_MAX_WIDTH_MQ);
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   const filteredItems = useMemo(
     () => items.filter((item) => matchesMapFilters(item, statusFilter, categoryFilter)),
     [items, statusFilter, categoryFilter],
   );
 
-  const selectedDeviceIds = useMemo(() => {
-    if (deviceSelection === 'all') return new Set(filteredItems.map((item) => item.id));
-    return deviceSelection;
-  }, [deviceSelection, filteredItems]);
+  const { plotted, missing } = useMemo(() => {
+    const plottedRows: PlottedDevice[] = [];
+    const missingRows: Headfi[] = [];
+    for (const item of filteredItems) {
+      const row = toPlottedDevice(item);
+      if (row) plottedRows.push(row);
+      else missingRows.push(item);
+    }
+    return { plotted: plottedRows, missing: missingRows };
+  }, [filteredItems]);
 
-  const visibleItems = useMemo(
-    () => filteredItems.filter((item) => selectedDeviceIds.has(item.id)),
-    [filteredItems, selectedDeviceIds],
+  const selectedPlotted = useMemo(
+    () => (selectedId == null ? null : plotted.find((row) => row.item.id === selectedId) ?? null),
+    [plotted, selectedId],
   );
 
-  const pickerItems = useMemo(
-    () =>
-      [...filteredItems].sort((a, b) =>
-        deviceDisplayName(a).localeCompare(deviceDisplayName(b), 'ko'),
-      ),
-    [filteredItems],
-  );
+  const selectedItem = useMemo(() => {
+    if (selectedId == null) return null;
+    return filteredItems.find((item) => item.id === selectedId) ?? null;
+  }, [filteredItems, selectedId]);
 
-  const { plotted, unanalyzed } = useMemo(() => {
-    const plottedItems = visibleItems.filter((item) => hasPositionCoordinates(item));
-    const pendingItems = visibleItems.filter((item) => !hasPositionCoordinates(item));
-    return { plotted: plottedItems, unanalyzed: pendingItems };
-  }, [visibleItems]);
+  const nearestIds = useMemo(() => {
+    if (!selectedPlotted) return null;
+    return new Set([
+      selectedPlotted.item.id,
+      ...nearestPlotted(selectedPlotted, plotted).map((row) => row.item.id),
+    ]);
+  }, [plotted, selectedPlotted]);
 
   const filteredPlottedCount = useMemo(
     () => filteredItems.filter((item) => hasPositionCoordinates(item)).length,
     [filteredItems],
   );
 
-  const mapMarkers = useMemo(() => {
-    const points = plotted.map((item) => ({
-      item,
-      x: toPlotX(Number(item.position_x)),
-      y: toPlotY(Number(item.position_y)),
-    }));
-    return clusterPlottedPoints(points);
-  }, [plotted]);
+  useEffect(() => {
+    if (selectedId == null) return;
+    if (!filteredItems.some((item) => item.id === selectedId)) {
+      setSelectedId(null);
+    }
+  }, [filteredItems, selectedId]);
 
   useEffect(() => {
-    if (!activePopover) return;
-    const stillVisible = activePopover.items.every((item) =>
-      visibleItems.some((row) => row.id === item.id),
-    );
-    if (!stillVisible) setActivePopover(null);
-  }, [activePopover, visibleItems]);
+    if (!searchOpen) return;
+    const onDocClick = (event: MouseEvent) => {
+      if (searchWrapRef.current?.contains(event.target as Node)) return;
+      setSearchOpen(false);
+    };
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
+  }, [searchOpen]);
 
-  const toggleDeviceSelection = (id: number) => {
-    setDeviceSelection((prev) => {
-      const current =
-        prev === 'all' ? new Set(filteredItems.map((item) => item.id)) : new Set(prev);
-      if (current.has(id)) current.delete(id);
-      else current.add(id);
-      if (current.size === filteredItems.length) return 'all';
-      return current;
-    });
-  };
-
-  const selectAllDevices = () => setDeviceSelection('all');
-
-  const clearAllDevices = () => setDeviceSelection(new Set());
-
-  const devicePickerLabel = useMemo(() => {
-    const selectedCount = visibleItems.length;
-    const totalCount = filteredItems.length;
-    if (selectedCount === totalCount) return '기기 선택';
-    return `기기 선택 (${selectedCount}/${totalCount})`;
-  }, [visibleItems.length, filteredItems.length]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (viewingHeadfi) {
+        setViewingHeadfi(null);
+        return;
+      }
+      if (searchOpen) {
+        setSearchOpen(false);
+        return;
+      }
+      if (isMobile && selectedId != null) {
+        setSelectedId(null);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isMobile, searchOpen, selectedId, viewingHeadfi]);
 
   const setLoading = (id: number, on: boolean) => {
     setLoadingIds((prev) => {
@@ -154,15 +139,11 @@ export function usePositionMapTab({ library, isAuthenticated, onRefresh }: UsePo
 
   const applyPositionResult = (id: number, result: { x: number; y: number; label: string }) => {
     setItems((prev) => patchItemPosition(prev, id, result));
-    setActivePopover((prev) => {
-      if (!prev) return prev;
-      const nextItems = prev.items.map((item) =>
-        item.id === id
-          ? { ...item, position_x: result.x, position_y: result.y, position_label: result.label }
-          : item,
-      );
-      return { ...prev, items: nextItems };
-    });
+    setViewingHeadfi((prev) =>
+      prev && prev.id === id
+        ? { ...prev, position_x: result.x, position_y: result.y, position_label: result.label }
+        : prev,
+    );
   };
 
   const analyzeOne = async (id: number, force = false) => {
@@ -191,34 +172,6 @@ export function usePositionMapTab({ library, isAuthenticated, onRefresh }: UsePo
       if (force) toast.success('좌표를 갱신했습니다.');
     } catch {
       toast.error('포지션 분석에 실패했습니다.');
-    } finally {
-      setLoading(id, false);
-    }
-  };
-
-  const clearPosition = async (id: number) => {
-    if (!isAuthenticated) {
-      toast.error('로그인이 필요합니다.');
-      return;
-    }
-    setLoading(id, true);
-    try {
-      const res = await fetch('/api/headfi-position', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ headfiId: id, clearPosition: true }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        toast.error(data.error || '좌표 삭제에 실패했습니다.');
-        return;
-      }
-      setItems((prev) => patchItemPosition(prev, id, null));
-      setActivePopover(null);
-      setHoverTooltip(null);
-      toast.success('미분석 기기로 이동했습니다.');
-    } catch {
-      toast.error('좌표 삭제에 실패했습니다.');
     } finally {
       setLoading(id, false);
     }
@@ -271,98 +224,75 @@ export function usePositionMapTab({ library, isAuthenticated, onRefresh }: UsePo
     }
   };
 
-  const openMarkerPopover = (marker: MapMarker, event: React.MouseEvent) => {
-    event.preventDefault();
+  const toggleSelect = (id: number) => {
+    setSelectedId((prev) => (prev === id ? null : id));
+    setSearchOpen(false);
+  };
+
+  const selectDevice = (id: number) => {
+    setSelectedId(id);
+    setSearchOpen(false);
+  };
+
+  const clearSelection = () => setSelectedId(null);
+
+  const handleSearchToggle = (event: React.MouseEvent) => {
     event.stopPropagation();
-    const wrap = mapWrapRef.current;
-    if (!wrap) return;
-    setHoverTooltip(null);
-    cancelTooltipHide();
-    const popoverItems = marker.kind === 'single' ? [marker.item] : marker.items;
-    const popoverHeight = Math.min(
-      280,
-      12 + popoverItems.reduce((sum, item) => sum + popoverRowHeight(item), 0),
-    );
-    const { left, top } = clampPopoverPosition(wrap, event.clientX, event.clientY, 224, popoverHeight);
-    setActivePopover({
-      left,
-      top,
-      items: popoverItems,
+    setSearchOpen((open) => {
+      if (!open) setSearchQuery('');
+      return !open;
     });
   };
 
-  const showMarkerTooltip = (marker: MapMarker, event: React.MouseEvent) => {
-    const wrap = mapWrapRef.current;
-    if (!wrap || activePopover) return;
-    cancelTooltipHide();
-    if (marker.kind === 'single') {
-      const { left, top, placement } = clampTooltipPosition(wrap, event.clientX, event.clientY, 180, 44);
-      setHoverTooltip({ kind: 'single', left, top, placement, item: marker.item });
-      return;
-    }
-    const height = Math.min(140, 24 + marker.items.length * 18);
-    const { left, top, placement } = clampTooltipPosition(wrap, event.clientX, event.clientY, 200, height);
-    setHoverTooltip({ kind: 'cluster', left, top, placement, items: marker.items });
+  const openDeviceDetail = (item: Headfi) => {
+    setViewingHeadfi(item);
   };
 
-  const handleDevicePickerToggle = (event: React.MouseEvent) => {
-    event.stopPropagation();
-    setDevicePickerOpen((open) => !open);
+  const applyHeadfiPatch = (patch: Partial<Headfi>) => {
+    const id = viewingHeadfi?.id;
+    if (id == null) return;
+    setViewingHeadfi((prev) => (prev && prev.id === id ? { ...prev, ...patch } : prev));
+    setItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
   };
 
-  useEffect(() => {
-    if (!activePopover) return;
-    const onDocClick = () => {
-      setActivePopover(null);
-    };
-    document.addEventListener('click', onDocClick);
-    return () => document.removeEventListener('click', onDocClick);
-  }, [activePopover]);
-
-  useEffect(() => {
-    if (!devicePickerOpen) return;
-    const onDocClick = (event: MouseEvent) => {
-      if (devicePickerRef.current?.contains(event.target as Node)) return;
-      setDevicePickerOpen(false);
-    };
-    document.addEventListener('click', onDocClick);
-    return () => document.removeEventListener('click', onDocClick);
-  }, [devicePickerOpen]);
+  const effectiveViewMode: MapViewMode = isMobile ? 'grid' : viewMode;
 
   return {
-    mapWrapRef,
-    devicePickerRef,
+    searchWrapRef,
     statusFilter,
     categoryFilter,
-    devicePickerOpen,
-    devicePickerLabel,
+    viewMode: effectiveViewMode,
+    barSortKey,
+    selectedId,
+    selectedItem,
+    selectedPlotted,
+    nearestIds,
+    searchOpen,
+    searchQuery,
+    viewingHeadfi,
+    isMobile,
     filteredItems,
-    visibleItems,
-    pickerItems,
-    selectedDeviceIds,
     plotted,
-    unanalyzed,
+    missing,
     filteredPlottedCount,
-    mapMarkers,
     regenerating,
     regenerateConfirmOpen,
     loadingIds,
-    activePopover,
-    hoverTooltip,
     setStatusFilter,
     setCategoryFilter,
+    setViewMode,
+    setBarSortKey,
+    setSearchQuery,
     setRegenerateConfirmOpen,
-    handleDevicePickerToggle,
-    toggleDeviceSelection,
-    selectAllDevices,
-    clearAllDevices,
+    setViewingHeadfi,
+    handleSearchToggle,
+    toggleSelect,
+    selectDevice,
+    clearSelection,
     requestRegenerateAll,
     confirmRegenerateAll,
     analyzeOne,
-    clearPosition,
-    openMarkerPopover,
-    showMarkerTooltip,
-    scheduleTooltipHide,
-    cancelTooltipHide,
+    openDeviceDetail,
+    applyHeadfiPatch,
   };
 }

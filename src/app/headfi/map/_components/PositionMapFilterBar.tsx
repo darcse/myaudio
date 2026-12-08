@@ -1,165 +1,207 @@
 'use client';
 
 import type { MouseEvent, RefObject } from 'react';
-import { ChevronDown, ListChecks } from 'lucide-react';
+import { Search } from 'lucide-react';
 import type { Headfi } from '@/app/headfi/types';
-import { hasPositionCoordinates } from '@/lib/headfiPosition';
-import type { CategoryFilter, StatusFilter } from './positionMapTypes';
+import type { CategoryFilter, MapViewMode, StatusFilter } from './positionMapTypes';
 import {
   CATEGORY_FILTER_OPTIONS,
   STATUS_FILTER_OPTIONS,
   deviceDisplayName,
+  deviceModelName,
   filterToggleStyle,
+  getPositionDotColor,
 } from './positionMapUtils';
 
 type PositionMapFilterBarProps = {
   statusFilter: StatusFilter;
   categoryFilter: CategoryFilter;
-  devicePickerOpen: boolean;
-  devicePickerLabel: string;
-  devicePickerRef: RefObject<HTMLDivElement | null>;
-  filteredItemsCount: number;
-  visibleItemsCount: number;
-  pickerItems: Headfi[];
-  selectedDeviceIds: Set<number>;
+  viewMode: MapViewMode;
+  isMobile: boolean;
+  plottedCount: number;
+  missingCount: number;
+  searchOpen: boolean;
+  searchQuery: string;
+  searchWrapRef: RefObject<HTMLDivElement | null>;
+  selectedItem: Headfi | null;
+  searchItems: Headfi[];
+  missingIds: Set<number>;
   onStatusFilterChange: (value: StatusFilter) => void;
   onCategoryFilterChange: (value: CategoryFilter) => void;
-  onDevicePickerToggle: (event: MouseEvent) => void;
-  onSelectAllDevices: () => void;
-  onClearAllDevices: () => void;
-  onToggleDeviceSelection: (id: number) => void;
+  onViewModeChange: (value: MapViewMode) => void;
+  onSearchToggle: (event: MouseEvent) => void;
+  onSearchQueryChange: (value: string) => void;
+  onSelectDevice: (id: number) => void;
 };
 
 export function PositionMapFilterBar({
   statusFilter,
   categoryFilter,
-  devicePickerOpen,
-  devicePickerLabel,
-  devicePickerRef,
-  filteredItemsCount,
-  visibleItemsCount,
-  pickerItems,
-  selectedDeviceIds,
+  viewMode,
+  isMobile,
+  plottedCount,
+  missingCount,
+  searchOpen,
+  searchQuery,
+  searchWrapRef,
+  selectedItem,
+  searchItems,
+  missingIds,
   onStatusFilterChange,
   onCategoryFilterChange,
-  onDevicePickerToggle,
-  onSelectAllDevices,
-  onClearAllDevices,
-  onToggleDeviceSelection,
+  onViewModeChange,
+  onSearchToggle,
+  onSearchQueryChange,
+  onSelectDevice,
 }: PositionMapFilterBarProps) {
+  const query = searchQuery.trim().toLowerCase();
+  const found = searchItems.filter((item) =>
+    deviceDisplayName(item).toLowerCase().includes(query),
+  );
+
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="shrink-0 text-xs font-semibold opacity-60">보유 상태</span>
-        {STATUS_FILTER_OPTIONS.map((option) => (
+    <div className="space-y-3">
+      <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {STATUS_FILTER_OPTIONS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => onStatusFilterChange(option)}
+              className="shrink-0 rounded-full px-2.5 py-1 font-medium transition-colors"
+              style={filterToggleStyle(statusFilter === option)}
+              aria-pressed={statusFilter === option}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+        <span
+          className="hidden h-[18px] w-px opacity-45 sm:block"
+          style={{ background: 'var(--foreground)' }}
+          aria-hidden
+        />
+        <div className="flex flex-wrap items-center gap-1.5">
+          {CATEGORY_FILTER_OPTIONS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => onCategoryFilterChange(option)}
+              className="shrink-0 rounded-full px-2.5 py-1 font-medium transition-colors"
+              style={filterToggleStyle(categoryFilter === option)}
+              aria-pressed={categoryFilter === option}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+        <div className={isMobile ? undefined : 'relative'} ref={searchWrapRef}>
           <button
-            key={option}
             type="button"
-            onClick={() => onStatusFilterChange(option)}
-            className="shrink-0 rounded-full px-2.5 py-1 font-medium transition-colors"
-            style={filterToggleStyle(statusFilter === option)}
-            aria-pressed={statusFilter === option}
+            onClick={onSearchToggle}
+            className="flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-medium transition-colors"
+            style={filterToggleStyle(searchOpen || selectedItem != null)}
+            aria-expanded={searchOpen}
+            aria-haspopup="listbox"
           >
-            {option}
+            <Search className="size-3.5 opacity-80" strokeWidth={1.75} />
+            {selectedItem ? deviceModelName(selectedItem) : '기기 검색'}
           </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="shrink-0 text-xs font-semibold opacity-60">카테고리</span>
-        {CATEGORY_FILTER_OPTIONS.map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => onCategoryFilterChange(option)}
-            className="shrink-0 rounded-full px-2.5 py-1 font-medium transition-colors"
-            style={filterToggleStyle(categoryFilter === option)}
-            aria-pressed={categoryFilter === option}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
-      <div className="relative" ref={devicePickerRef}>
-        <button
-          type="button"
-          onClick={onDevicePickerToggle}
-          className="flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-medium transition-colors"
-          style={filterToggleStyle(devicePickerOpen || visibleItemsCount !== filteredItemsCount)}
-          aria-expanded={devicePickerOpen}
-          aria-haspopup="listbox"
-        >
-          <ListChecks className="size-3.5 opacity-80" strokeWidth={1.75} />
-          {devicePickerLabel}
-          <ChevronDown
-            className={`size-3.5 opacity-60 transition-transform ${devicePickerOpen ? 'rotate-180' : ''}`}
-            strokeWidth={1.75}
-          />
-        </button>
-        {devicePickerOpen ? (
-          <div
-            className="absolute left-0 top-full z-40 mt-2 w-72 rounded-xl p-3 shadow-lg md:w-[36rem]"
-            style={{ background: 'var(--card-bg)', border: '1px solid var(--border)' }}
-            onClick={(event) => event.stopPropagation()}
-            role="listbox"
-            aria-label="기기 선택"
-          >
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold opacity-70">표시할 기기</span>
-              <div className="flex items-center gap-2 text-[11px]">
-                <button
-                  type="button"
-                  onClick={onSelectAllDevices}
-                  className="opacity-70 transition-opacity hover:opacity-100"
-                >
-                  전체 선택
-                </button>
-                <span className="opacity-30">|</span>
-                <button
-                  type="button"
-                  onClick={onClearAllDevices}
-                  className="opacity-70 transition-opacity hover:opacity-100"
-                >
-                  전체 해제
-                </button>
+          {searchOpen ? (
+            <div
+              className={
+                isMobile
+                  ? 'absolute inset-x-0 top-full z-40 mt-1.5 rounded-xl p-3 shadow-lg'
+                  : 'absolute right-0 top-full z-40 mt-1.5 w-[min(300px,calc(100vw-2rem))] rounded-xl p-3 shadow-lg'
+              }
+              style={{ background: 'var(--card-bg)', border: '1px solid var(--border)' }}
+              onClick={(event) => event.stopPropagation()}
+              role="listbox"
+              aria-label="기기 검색"
+            >
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => onSearchQueryChange(event.target.value)}
+                placeholder="기기 이름 검색"
+                className="mb-2 w-full rounded-lg px-2.5 py-1.5 text-sm outline-none"
+                style={{
+                  background: 'var(--background)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--foreground)',
+                }}
+                autoFocus
+              />
+              <div className="flex max-h-80 flex-col gap-0.5 overflow-y-auto">
+                {found.length === 0 ? (
+                  <p className="px-2 py-3 text-xs opacity-60">
+                    현재 필터 안에 일치하는 기기가 없습니다.
+                  </p>
+                ) : (
+                  found.map((item) => {
+                    const selected = selectedItem?.id === item.id;
+                    const noCoords = missingIds.has(item.id);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        onClick={() => onSelectDevice(item.id)}
+                        className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors"
+                        style={{
+                          background: selected ? 'var(--badge-bg)' : 'transparent',
+                          border: selected
+                            ? '1px solid color-mix(in srgb, var(--link) 45%, var(--border))'
+                            : '1px solid transparent',
+                        }}
+                      >
+                        <span
+                          className="size-2.5 shrink-0 rounded-full"
+                          style={{ background: getPositionDotColor(item) }}
+                          aria-hidden
+                        />
+                        <span className="min-w-0 truncate">
+                          {deviceDisplayName(item)}
+                          {noCoords ? ' · 좌표 없음' : ''}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </div>
-            {pickerItems.length === 0 ? (
-              <p className="py-4 text-center text-xs opacity-60">표시할 기기가 없습니다.</p>
-            ) : (
-              <div className="grid max-h-64 grid-cols-1 gap-x-1 gap-y-0.5 overflow-y-auto md:grid-cols-2">
-                {pickerItems.map((item) => {
-                  const checked = selectedDeviceIds.has(item.id);
-                  return (
-                    <label
-                      key={item.id}
-                      className="flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 transition-colors hover:opacity-90"
-                      style={{
-                        background: checked
-                          ? 'color-mix(in srgb, var(--link) 16%, var(--card-bg))'
-                          : 'transparent',
-                        border: checked
-                          ? '1px solid color-mix(in srgb, var(--link) 35%, var(--border))'
-                          : '1px solid transparent',
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => onToggleDeviceSelection(item.id)}
-                        className="mt-0.5 size-3.5 shrink-0 rounded-sm"
-                        style={{ accentColor: 'var(--link)' }}
-                      />
-                      <span className="min-w-0 text-xs leading-snug">
-                        <span className="font-semibold">{deviceDisplayName(item)}</span>
-                        {!hasPositionCoordinates(item) ? (
-                          <span className="mt-0.5 block text-[10px] opacity-50">미분석</span>
-                        ) : null}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-xs opacity-60">
+          맵에 {plottedCount}개 표시 · 좌표 없음 {missingCount}개
+        </span>
+        {!isMobile ? (
+          <div
+            className="inline-flex items-center gap-0.5 rounded-full p-0.5"
+            style={{ border: '1px solid var(--border)' }}
+          >
+            {(
+              [
+                ['quad', '사분면'],
+                ['grid', '9칸'],
+                ['bar', '막대'],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => onViewModeChange(mode)}
+                className="rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
+                style={filterToggleStyle(viewMode === mode)}
+                aria-pressed={viewMode === mode}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         ) : null}
       </div>

@@ -18,3 +18,5 @@ D-016	2026-12-05	헤르메스의 upsert_artist_note 연동은 현재 draft 노�
 D-017	2026-12-05	헤르메스 적재는 노트 단위로 한다. 옵시디안에서 reviewed로 확정한 노트만 upsert_artist_note로 올리고 draft는 올리지 않는다. D-016의 전체 보류 조건을 대체한다. 첫 적재(검증용)는 Blankenberge	JW 결정	확정	artist_notes, upsert_artist_note, D-016
 D-018	2026-12-05	헤르메스 아티스트 노트 운용: 후보는 list_artist_candidates(전체 + has_note 표시)로 읽고 JW 승인 후 작업, reviewed가 되면 upsert, 이미 올라간 노트는 reviewed일 때만 갱신·draft는 그대로, 옵시디안에서 삭제돼도 DB 행은 그대로 둔다. 대상은 아티스트 노트만이며 앨범 노트는 별도 작업	JW 결정	확정	artist_notes, list_artist_candidates, ALBUM-065
 D-019	2026-12-06	노트 Sources 통합 파서가 헤드파이 출처 줄에서도 URL 정규식에서 '|'를 제외하고 제목의 '|'를 공백으로 바꾼다. headfi_notes에 '|' 포함 URL·줄이 0건이라 별도 분기 없이 둔다. 발생하면 옵션으로 분리한다	codex 검수 T-187	보류	src/lib/markdownNotes.ts extractNoteSources
+D-020	2026-12-08	포지션 맵 전체 새로고침은 저장 좌표가 있는 기기만 다시 만든다. 공식 계산으로만 표시되는 기기는 대상이 아니다. T-190은 동작 유지·API 변경 금지	codex 검수 T-190	보류	src/app/api/headfi-position, GEAR-063
+D-021	2026-12-08	좌표 없는 기기의 상세 카드에는 개별 평점을 표시하지 않고 평점 부족 문구만 둔다. 확정 프로토타입 v3와 같다	codex 검수 T-190	거절	PositionMapDetailCard.tsx, GEAR-063
