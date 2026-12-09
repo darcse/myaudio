@@ -582,7 +582,7 @@ export function AlbumListenHistorySection({
         <label className="mb-1 block text-[11px] font-semibold opacity-70">소감 (선택)</label>
         <div className="flex min-w-0 items-center gap-2">
           <textarea
-            name="listen-impression"
+            name="listen-impression-search"
             autoComplete="off"
             autoCorrect="on"
             spellCheck

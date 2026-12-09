@@ -701,7 +701,7 @@ export function AlbumDiaryContent() {
                   <div>
                     <label className="mb-1 block text-[11px] font-semibold opacity-70">소감 (선택)</label>
                     <textarea
-                      name="listen-impression"
+                      name="listen-impression-search"
                       autoComplete="off"
                       autoCorrect="on"
                       spellCheck

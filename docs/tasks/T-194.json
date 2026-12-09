@@ -1,0 +1,25 @@
+{
+  "id": "T-194",
+  "feature_id": "BUG-018",
+  "reason": "bug",
+  "origin": "JW 제보(2026-12-09) — 아이폰에서 청취 소감 입력 시 집 주소가 뜸",
+  "review": "none",
+  "goal": "아이폰에서 청취 소감 입력 시 주소 자동 채우기 대신 단어 추천·자동 수정이 동작하게 한다.",
+  "context": "대상은 소감 textarea 두 곳. 원인은 입력 용도 미지정으로 인한 iOS 추측이며 실기기 재현은 하지 않았다. 한두 줄 수정이라 플래너가 직접 한다.",
+  "scope": {
+    "in": [
+      "src/app/albums/_components/AlbumListenHistorySection.tsx",
+      "src/app/albums/diary/_components/AlbumDiaryContent.tsx"
+    ],
+    "out": [
+      "화면 디자인·저장 로직 변경",
+      "다른 입력칸"
+    ]
+  },
+  "done": [
+    "두 textarea에 name·autoComplete=off·autoCorrect=on·spellCheck 지정",
+    "npx tsc --noEmit, npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경: 두 소감 textarea에 name=\"listen-impression\", autoComplete=\"off\", autoCorrect=\"on\", spellCheck 추가. 건너뛴 항목 없음. 아이폰 확인 전."
+}
