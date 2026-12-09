@@ -582,6 +582,10 @@ export function AlbumListenHistorySection({
         <label className="mb-1 block text-[11px] font-semibold opacity-70">소감 (선택)</label>
         <div className="flex min-w-0 items-center gap-2">
           <textarea
+            name="listen-impression"
+            autoComplete="off"
+            autoCorrect="on"
+            spellCheck
             value={listenImpression}
             onChange={(e) => setListenImpression(e.target.value)}
             placeholder="청취 소감을 적어 주세요."

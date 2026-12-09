@@ -1,20 +1,25 @@
 {
-  "id": "T-193",
-  "feature_id": "GEAR-029",
-  "reason": "spec-change",
-  "origin": "JW 요청(2026-12-08) — 인사이트 사용 탭의 최다 사용 구동계에 DAP 포함",
+  "id": "T-194",
+  "feature_id": "BUG-018",
+  "reason": "bug",
+  "origin": "JW 제보(2026-12-09) — 아이폰에서 청취 소감 입력 시 집 주소가 뜸",
   "review": "none",
-  "goal": "'최다 사용 구동계' 랭킹에 DAP를 단독으로 사용한 감상 기록을 포함한다.",
-  "context": "대상: src/app/albums/stats/albumListenStats.ts의 buildDacAmpListenRankings (사용처는 HeadfiUsageStatsContent 하나).\n감상 기록의 DAP는 source_id에 저장된다(플래너 DB 확인).\nDAP 단독 사용의 정의: 한 기록의 source_id·dac_amp_id·dac_amp2_id 중 값이 있는 기기가 DAP 하나뿐이다. 이 경우 그 DAP를 1회 센다.\nDAP를 다른 DAC·AMP 등과 함께 쓴 기록에서는 DAP를 세지 않는다. 기존 DAC·AMP·DAC/AMP 집계 결과는 바뀌지 않아야 한다.\n리시버·조합·미디어 랭킹은 바꾸지 않는다.",
+  "goal": "아이폰에서 청취 소감 입력 시 주소 자동 채우기 대신 단어 추천·자동 수정이 동작하게 한다.",
+  "context": "대상은 소감 textarea 두 곳. 원인은 입력 용도 미지정으로 인한 iOS 추측이며 실기기 재현은 하지 않았다. 한두 줄 수정이라 플래너가 직접 한다.",
   "scope": {
-    "in": ["src/app/albums/stats/albumListenStats.ts"],
-    "out": ["DB·SQL", "isDacAmpOnlyCategory 정의 변경", "화면 디자인 변경", "dev 서버 조작, npm run build, git add/commit/push, 브라우저 조작"]
+    "in": [
+      "src/app/albums/_components/AlbumListenHistorySection.tsx",
+      "src/app/albums/diary/_components/AlbumDiaryContent.tsx"
+    ],
+    "out": [
+      "화면 디자인·저장 로직 변경",
+      "다른 입력칸"
+    ]
   },
   "done": [
-    "context의 정의대로 DAP 단독 사용이 구동계 랭킹에 집계된다",
-    "any·주석 추가 없음, 미사용 코드 없음",
-    "npx tsc --noEmit, npm run lint 통과(새 경고 없음)"
+    "두 textarea에 name·autoComplete=off·autoCorrect=on·spellCheck 지정",
+    "npx tsc --noEmit, npm run lint 통과"
   ],
   "status": "done",
-  "result": "변경: buildDacAmpListenRankings에서 dac_amp_id·dac_amp2_id의 기존 DAC/AMP/DAC·AMP 집계는 유지하고, source_id·dac_amp_id·dac_amp2_id 중 값이 있는 기기가 DAP 하나뿐일 때만 그 DAP를 1회 가산. 슬롯 공용 헬퍼 buildListenRankingsFromSlots는 호출처가 없어져 제거. 건너뛴 항목 없음.\n검증: npx tsc --noEmit 통과, npm run lint 통과(기존 img 경고 3건만, 신규 없음).\ngit diff --stat: albumListenStats.ts·TASK.json 2 files, +31/-48."
+  "result": "변경: 두 소감 textarea에 name=\"listen-impression\", autoComplete=\"off\", autoCorrect=\"on\", spellCheck 추가. 건너뛴 항목 없음. 아이폰 확인 전."
 }
