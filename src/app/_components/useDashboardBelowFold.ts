@@ -102,6 +102,26 @@ export function useDashboardBelowFold(enabled: boolean, refreshKey: number) {
         );
         nextRecentAlbums = (recentAlbumsRes.data ?? []) as Album[];
         nextRecentHeadfi = (recentHeadfiRes.data ?? []) as Headfi[];
+        const listenAlbumIds = nextMonthlyListenAlbums.map((album) => album.id);
+        if (listenAlbumIds.length > 0) {
+          const totalListenRes = await supabase
+            .from('album_listen_history')
+            .select('album_id')
+            .in('album_id', listenAlbumIds);
+          if (!totalListenRes.error && totalListenRes.data) {
+            const totalByAlbumId = new Map<number, number>();
+            for (const row of totalListenRes.data as { album_id: number | string | null }[]) {
+              const albumId = typeof row.album_id === 'number' ? row.album_id : Number(row.album_id);
+              if (!Number.isInteger(albumId)) continue;
+              totalByAlbumId.set(albumId, (totalByAlbumId.get(albumId) ?? 0) + 1);
+            }
+            nextMonthlyListenAlbums = nextMonthlyListenAlbums.map((album) => {
+              const total = totalByAlbumId.get(album.id);
+              if (total === undefined) return album;
+              return { ...album, listenCount: total };
+            });
+          }
+        }
       } catch {
         nextMonthlyListenAlbums = [];
         nextRecentAlbums = [];

@@ -1,32 +1,29 @@
 {
-  "id": "T-196",
-  "feature_id": "ALBUM-066",
-  "reason": "new",
-  "origin": "JW 요청(2026-12-10) — 팝&락 앨범 필터 올타임에서 S·SS·SSS 선택",
+  "id": "T-197",
+  "feature_id": "UX-012",
+  "reason": "spec-change",
+  "origin": "JW 요청(2026-12-10) — 메인 최근 청취 앨범의 청취 횟수를 전체 횟수로 표시",
   "review": "none",
-  "goal": "팝&락 앨범 목록에서 All Time 태그를 걸면 S·SS·SSS 체크박스가 나타나 등급별로 걸러 볼 수 있게 한다. 기본은 셋 다 선택.",
-  "context": "라이브러리 태그 UI는 src/app/albums/_components/AlbumList.tsx(LIBRARY_TAGS 버튼 그룹, 약 378행)에 있고 필터 상태·로직은 src/app/albums/_hooks/useAlbumFilters.ts의 filteredLibrary(enableLibraryTags && listLibraryTag === 'All Time' 분기)에 있다. 등급은 src/lib/albumTasteScore.ts의 AlbumAllTimeTier(1=S,2=SS,3=SSS), TASTE_SCORE_ALL_TIME_TIER_OPTIONS, normalizeAlbumAllTimeTier(null이면 S로 취급)를 쓴다. AlbumsLibraryContent.tsx가 훅 결과를 AlbumList에 props로 넘긴다. 올타임 태그는 팝&락 범위에서만 켜진다(enableLibraryTags: !physicalOwnedOnly && !isClassicScope). 기존 코드 스타일(체크박스 UI, 버튼 pill 스타일)을 따르고 새 추상화는 만들지 않는다.",
+  "goal": "메인 화면 최근 청취 앨범 카드의 청취 횟수(배지·툴팁)를 해당 앨범의 전체 청취 기록 횟수로 표시한다.",
+  "context": "src/app/_components/useDashboardBelowFold.ts의 buildMonthlyListenAlbums는 album_listen_history 최근 80건(limit 80) 안에서만 앨범별 횟수를 세어 전체 횟수와 다르다. 표시할 앨범 6개와 순서·lastListenedAt은 지금처럼 최근 80건으로 정하고, 그 앨범 id들에 대해 album_listen_history를 별도 조회해 전체 횟수를 구해 listenCount에 넣는다. 조회는 앨범 id 6개 이하의 album_id 컬럼만 select하고 클라이언트에서 센다(PostgREST 기본 행 수 제한을 넘는 앨범은 없다고 본다). 카드 렌더(DashboardContent.tsx)는 row.listenCount를 이미 쓰므로 바꾸지 않는다. 조회가 실패하면 기존처럼 80건 기준 횟수를 그대로 쓴다(에러를 삼키는 가드를 새로 만들지 말고 기존 try/catch 흐름 안에서 처리).",
   "scope": {
     "in": [
-      "src/app/albums/_hooks/useAlbumFilters.ts",
-      "src/app/albums/_components/AlbumList.tsx",
-      "src/app/albums/_components/AlbumsLibraryContent.tsx"
+      "src/app/_components/useDashboardBelowFold.ts"
     ],
     "out": [
-      "추첨 모달(AlbumLotteryModal)의 All Time 태그",
-      "RecordShelf·클래식 범위",
-      "DB·타입·점수 계산 로직 변경",
+      "DashboardContent.tsx 렌더·스타일",
+      "표시 앨범 선정 기준·순서·개수",
+      "이달 청취 수 stat(page.tsx)",
+      "DB 스키마·SQL",
       "주석 추가, 인접 코드 개선"
     ]
   },
   "done": [
-    "훅에 선택된 등급 상태(기본 [1,2,3])와 setter가 있고, 태그가 All Time일 때만 등급 필터를 적용한다. 앨범 등급은 normalizeAlbumAllTimeTier로 판정한다",
-    "AlbumList의 라이브러리 태그 옆에 All Time 태그가 활성일 때만 S·SS·SSS 체크박스가 보인다. 라벨은 TASTE_SCORE_ALL_TIME_TIER_OPTIONS를 사용한다",
-    "체크 변경 시 1페이지로 이동하고 페이지 이동 effect 의존성에 등급 상태가 포함된다",
-    "태그를 전체로 바꿨다 다시 All Time을 눌러도 직전 등급 선택이 유지된다",
-    "AlbumList의 새 props는 선택 사항(optional)이라 다른 호출부가 깨지지 않는다",
+    "표시되는 최대 6개 앨범의 listenCount가 album_listen_history 전체 기록 기준 횟수다",
+    "앨범 선정·순서·lastListenedAt은 이전과 같다",
+    "초기 로드의 Promise.all 흐름은 유지하고 추가 조회는 그 뒤에 앨범 id로 한 번만 한다",
     "npx tsc --noEmit, npm run lint 통과"
   ],
   "status": "done",
-  "result": "변경 요약: useAlbumFilters에 listAllTimeTiers(기본 [1,2,3])와 setListAllTimeTiers를 추가하고, enableLibraryTags && listLibraryTag === 'All Time'일 때만 normalizeAlbumAllTimeTier(item.all_time_tier)가 선택 등급에 포함되는지 필터한다. 페이지 리셋 effect 의존성에 listAllTimeTiers를 넣었다. 태그 전환 시 등급 상태를 초기화하지 않아 전체→All Time 재선택 시 직전 선택이 유지된다. AlbumList는 All Time 활성 + setter가 있을 때만 라이브러리 태그 옆에 TASTE_SCORE_ALL_TIME_TIER_OPTIONS 라벨의 S·SS·SSS 체크박스를 그리고, 변경 시 1페이지로 이동한다. 새 props(listAllTimeTiers, setListAllTimeTiers)는 optional. AlbumsLibraryContent는 팝&락에서만 해당 props를 전달한다.\n건너뛴 항목: 없음. 추첨 모달·RecordShelf·클래식·DB·점수 로직은 변경하지 않음. 브라우저 동작은 JW 확인 대상.\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 @next/next/no-img-element warning 3건, 이번 변경 파일 아님).\ngit diff --stat: AlbumList.tsx | 36, AlbumsLibraryContent.tsx | 4, useAlbumFilters.ts | 16. 구현 3 files, +53 -3. TASK.json은 status·result만 갱신. feature_list/ALBUM.json은 작업 전부터 수정되어 있었고 건드리지 않음."
+  "result": "변경 요약: useDashboardBelowFold.ts에서 Promise.all로 최근 80건을 받아 buildMonthlyListenAlbums로 최대 6개 앨범을 고른 뒤, 그 앨범 id로 album_listen_history의 album_id만 한 번 조회하고 클라이언트에서 앨범별 전체 횟수를 세어 listenCount에 넣는다. 앨범 선정·순서·lastListenedAt은 기존 80건 기준 그대로다. 추가 조회가 error이거나 data가 없으면 80건 기준 횟수를 유지한다. 새 try/catch는 없고 기존 load의 try/catch 안에서 처리한다. DashboardContent는 row.listenCount를 이미 쓰므로 바꾸지 않았다.\n건너뛴 항목: 없음. DashboardContent 렌더·스타일, 표시 앨범 선정 기준·순서·개수, 이달 청취 수 stat, DB·SQL은 변경하지 않음. 브라우저 동작은 JW 확인 대상.\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 @next/next/no-img-element warning 3건, 이번 변경 파일 아님).\ngit diff --stat: useDashboardBelowFold.ts | 20 ++++++++++++++++++++. 구현 1 file, +20. TASK.json은 status·result만 갱신. feature_list/UX.json은 작업 전부터 수정되어 있었고 건드리지 않음. 참고: 추가 조회는 앨범 6개 이하를 한 번에 가져오므로, 합계 행이 PostgREST 기본 한도를 넘으면 전체 횟수가 잘릴 수 있다. 지시는 앨범 단위로 한도를 넘는 경우가 없다고 본다."
 }
