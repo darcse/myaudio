@@ -3,31 +3,31 @@
 > 갱신은 기능 단위 커밋·푸시 또는 기기·에이전트 전환 시점에만 한다. 통째로 덮어쓰고 누적하지 않는다. 50~100줄 이내.
 > 순서: TASK.json 갱신 → 이 파일 덮어쓰기 → 같은 커밋·푸시. 상태값·명세는 적지 않고 TASK id·feature id·경로로 가리킨다.
 
-- 갱신: 2026-12-09 / 기기: 맥미니 / 에이전트: claude
+- 갱신: 2026-12-10 / 기기: 맥미니 / 에이전트: claude
 
 ## 현재 상태
 
-- T-195 / BUG-018(아이폰 청취 소감 칸의 연락처 자동 완성): T-194는 효과 없음, name에 search를 넣어 해결. 확인 완료(passes true, iOS 27.2 홈 화면 앱)
-- T-193 / GEAR-029(구동계 랭킹에 DAP 단독 사용 포함): 확인 완료(passes true)
-- T-192 / BUG-017(액세서리·감상 기록·취향 점수 표시 속도): 확인 완료(passes true, JW 지시 2026-12-08). 간헐 지연은 서버 쪽 원인으로 남아 있다(D-023)
-- T-190·T-191 / GEAR-063 포지션 맵 개편: 확인 완료
-- 매칭 점수 전체 재채점은 끝났다(JW 확인)
-- 보류: 매칭 맵 1:1 비교
+- T-198~T-200 / STATS-006(Insights Artists 탭, 아티스트 점수 랭킹): 확인 완료(passes true). 점수는 상위 5장 평균 + 보유·청취 가산, 3장 미만 제외
+- T-196 / ALBUM-066, T-197 / UX-012: 확인 완료
+- T-195 / BUG-018, T-193 / GEAR-029, T-192 / BUG-017: 확인 완료. 간헐 지연은 서버 쪽 원인으로 남아 있다(D-023)
+- music-studio 연동: `~/vibe/music-studio/scripts/sync-gear.mjs`가 `data/my-taste.md`에 아티스트 점수 랭킹·Genre1/2 청취 랭킹을 쓴다(music-studio 커밋 0db5a25)
+- 매칭 점수 전체 재채점은 끝났다(JW 확인). 보류: 매칭 맵 1:1 비교
 - ALBUM-055의 passes: false는 폐기 항목이라 남은 일이 아니다
 - 미커밋 변경: 없음(.claude/는 커밋 대상 아님)
 
 ## 핵심 결정 (최근)
 
+- 인사이트 지표는 DB에 저장하지 않고 화면에서 즉석 계산한다. 다른 에이전트가 쓸 값은 music-studio sync 스크립트가 같은 규칙으로 따로 계산한다(점수 상수 복제)
+- 아티스트 점수를 앨범 전체 평균 대신 상위 5장 평균으로 바꾼 이유: 앨범 많은 아티스트가 불리해지는 문제(T-200, JW 결정 2026-12-10)
 - Supabase Pro 전환 보류 D-023. 간헐 지연은 코드보다 서버(Free Nano 메모리 swap) 쪽이 유력
 - 포지션 맵 좌표는 표시할 때 공식으로 계산하고 DB에 일괄 저장하지 않는다
-- 기존 '기기 선택'은 검색으로 대체, 좌표 삭제 버튼 제거, 전체 새로고침 유지(필터 아래줄 오른쪽)
 - 모델명 라벨은 항상 표시를 유지한다(D-022)
-- T-190 검수 반박·보류: D-020(새로고침 대상), D-021(좌표 없는 기기 카드)
 - 아티스트 노트는 reviewed만 적재, 매칭은 artist_notes.match_keys. 헤르메스 운용은 D-017·D-018
 - 노트 파서 '|' 처리 보류 D-019, 채점 모델 교체 D-011, 마스터 페어링 폐지 D-012
 
 ## 주의사항
 
+- 점수 규칙(`src/lib/artistTasteScore.ts`, `albumTasteScore.ts`의 상수)을 바꾸면 music-studio `scripts/sync-gear.mjs`의 같은 상수도 같이 고친다
 - 구현은 cursor 워커(--agent cursor --worktree current --keep-open), 검수는 TASK의 review(codex). Codex 한도에 걸리면 antigravity로 대체하고 result에 기록
 - 신규 기능 TASK는 review·reason·origin 필수
 - Supabase MCP는 delete가 들어간 SQL을 Orca에서 자동 거절 → JW가 SQL Editor에서 실행. 프로젝트 id는 egxhkexlowgnexwstmru
@@ -37,5 +37,5 @@
 
 ## 다음 첫 액션
 
-1. JW에게 다음 작업을 묻는다.
+1. JW에게 다음 작업을 묻는다. 미결: Genre1 랭킹에서 Playlist 제외 여부, music-studio AGENTS.md 최종 검증 절에 my-taste.md 랭킹 참조 추가 여부.
 2. 지연이 거슬린다고 하면 액세서리·감상 기록·취향 점수를 이전 값 먼저 보여주고 뒤에서 갱신하는 작업을 제안한다. 느림 조사를 처음부터 다시 하지 않는다(D-023).
