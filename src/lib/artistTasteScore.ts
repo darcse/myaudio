@@ -4,13 +4,14 @@ import type { TasteScoreBatchInputs } from '@/lib/albumTasteScoreInputs';
 
 export const ARTIST_TASTE_SCORE_MAX = 100;
 
-export const ARTIST_TASTE_SCORE_MIN_ALBUMS = 2;
+export const ARTIST_TASTE_SCORE_MIN_ALBUMS = 3;
+
+export const ARTIST_TASTE_SCORE_TOP_ALBUMS = 5;
 
 export const ARTIST_TASTE_SCORE_OWNED_TIERS: readonly { min: number; points: number }[] = [
   { min: 8, points: 5 },
   { min: 5, points: 4 },
   { min: 3, points: 2 },
-  { min: 2, points: 1 },
 ];
 
 export const ARTIST_TASTE_SCORE_LISTEN_TIERS: readonly { min: number; points: number }[] = [
@@ -106,7 +107,10 @@ export function buildArtistTasteScoreRanking(
   for (const [name, group] of groups) {
     const albumCount = group.scores.length;
     if (albumCount < ARTIST_TASTE_SCORE_MIN_ALBUMS) continue;
-    const averageScore = group.scores.reduce((sum, score) => sum + score, 0) / albumCount;
+    const topScores = [...group.scores]
+      .sort((a, b) => b - a)
+      .slice(0, ARTIST_TASTE_SCORE_TOP_ALBUMS);
+    const averageScore = topScores.reduce((sum, score) => sum + score, 0) / topScores.length;
     const raw =
       averageScore +
       pointsForTier(albumCount, ARTIST_TASTE_SCORE_OWNED_TIERS) +

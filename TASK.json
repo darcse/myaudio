@@ -1,35 +1,35 @@
 {
-  "id": "T-199",
+  "id": "T-200",
   "feature_id": "STATS-006",
   "reason": "spec-change",
-  "origin": "JW 피드백(2026-12-10) — Artists 탭 순서·카드 레이아웃·태그 표시 조정",
+  "origin": "JW 결정(2026-12-10) — 앨범 많은 아티스트 불리 문제: 상위 5장 평균 + 최소 3장",
   "review": "none",
-  "goal": "Insights Artists 탭의 탭 순서를 Albums 앞으로 바꾸고, 아티스트 카드의 Favorite 태그 위치와 국적·아티스트 타입 태그 필을 정리한다.",
-  "context": "1) 탭 순서: InsightsTabNav의 TABS를 Ranking, Genres, Artists, Albums, Library, Usage, Timeline 순으로 바꾼다. docs/specs/dashboard-insights.md의 'Artists 탭(Albums 다음)' 문구와 feature_list/STATS.json STATS-006 steps의 탭 순서 문구도 새 순서에 맞게 고친다.\n2) Favorite 태그: 지금 ArtistsTopContent.tsx의 ArtistRankCard는 이름 아래에 Favorite 필을 넣고 없으면 빈 줄을 넣어, Favorite 유무에 따라 구분선 위치가 달라진다. Favorite 필은 점수 영역(구분선 아래 점수 블록)의 우측 상단에 absolute로 붙이고(점수 영역 컨테이너를 relative로), 이름 아래에서는 Favorite 관련 요소를 모두 없앤다. 포디움(1~3위)과 일반 카드 모두 적용한다. 점수·ScoreRing·통계 문구와 겹치지 않게 한다.\n3) 태그 필: 아티스트명 바로 아래에 국적과 아티스트 타입을 태그 필로 표시한다. 값은 그 아티스트 대상 앨범의 album.country, album.artist_type 중 최빈값이며(동수면 먼저 나온 값) buildArtistTasteScoreRanking의 ArtistTasteScoreEntry에 country, artistType 필드(string | null)를 추가해 채운다. 최빈값 계산은 src/app/artists/utils.ts의 pickMostCommon과 같은 규칙이며, 재사용하려면 그 함수에 export만 붙여도 된다(로직 수정 금지). 필 스타일은 src/app 안의 기존 아티스트 목록·상세에서 국적·타입을 필로 보여 주는 코드를 찾아 같은 클래스·토큰을 쓴다(없으면 AlbumsTopContent의 장르 칩 스타일). 국적은 countryFlag가 있으면 국기와 함께 쓴다. 두 값 모두 없으면 필 영역은 비우되, 값이 있든 없든 필 영역 높이는 일정하게 유지해 카드 간 구분선 위치가 모두 같아야 한다(최소 높이 고정).\n점수 산식·정렬·제외 규칙은 바꾸지 않는다.",
+  "goal": "아티스트 기본 점수를 대상 앨범 전체 평균에서 점수 상위 5장 평균으로 바꾸고, 랭킹 후보를 대상 앨범 3장 이상으로 올린다.",
+  "context": "src/lib/artistTasteScore.ts만 로직을 바꾼다.\n- 기본 점수 = 그 아티스트 대상 앨범 점수를 내림차순 정렬해 상위 5장(5장 미만이면 있는 만큼)의 평균. 5는 export 상수 ARTIST_TASTE_SCORE_TOP_ALBUMS = 5로 둔다.\n- ARTIST_TASTE_SCORE_MIN_ALBUMS를 3으로 올린다.\n- 보유 규모 가점(앨범 수)·청취 가점은 대상 앨범 전체 기준 그대로다. 앨범 수 구간표에서 min 2 항목은 최소 3장 때문에 도달 불가가 되므로 지운다(이번 변경이 만든 죽은 항목).\n- 카드의 averageScore 값은 상위 5장 평균이 되며, ArtistsTopContent.tsx 카드의 '평균 {n}' 표기를 '상위 5장 평균 {n}'으로 바꾼다. 필드 이름은 바꾸지 않아도 된다(바꾸면 사용처를 전부 맞춘다).\n- 문서 반영: docs/specs/dashboard-insights.md Artists 줄과 feature_list/STATS.json STATS-006의 description·steps에서 '대상 앨범 평균'→'상위 5장 평균', '2장 미만'→'3장 미만', 앨범 1장뿐인 아티스트 step은 '3장 미만'에 맞게 고친다.\n정렬(점수→청취→이름)·제외 규칙·청취 구간표·상한 100은 그대로다.",
   "scope": {
     "in": [
-      "src/app/insights/_components/InsightsTabNav.tsx",
-      "src/app/insights/_components/ArtistsTopContent.tsx",
-      "src/lib/artistTasteScore.ts (country·artistType 필드 추가만)",
-      "src/app/artists/utils.ts (pickMostCommon에 export 추가만)",
+      "src/lib/artistTasteScore.ts",
+      "src/app/insights/_components/ArtistsTopContent.tsx (평균 표기 문구만)",
       "docs/specs/dashboard-insights.md",
-      "feature_list/STATS.json (STATS-006 steps의 탭 순서 문구만)"
+      "feature_list/STATS.json (STATS-006 문구만)"
     ],
     "out": [
-      "점수 산식·구간표·정렬·제외 규칙",
-      "AlbumsTopContent.tsx",
+      "앨범 점수 로직",
+      "청취 구간표·정렬·제외 규칙",
+      "카드 레이아웃",
       "passes 변경",
       "DB 스키마·SQL",
       "주석 추가, 인접 코드 개선"
     ]
   },
   "done": [
-    "탭 순서가 Ranking, Genres, Artists, Albums, Library, Usage, Timeline이다",
-    "Favorite 필이 점수 영역 우측 상단에 있고 이름 아래에는 Favorite 관련 요소가 없다",
-    "국적·아티스트 타입이 이름 아래 태그 필로 표시되고 값이 없어도 카드 구분선 위치가 모든 카드에서 같다",
-    "포디움 카드와 일반 카드 모두 적용된다",
+    "기본 점수가 점수 상위 5장 평균이고 상수로 분리돼 있다",
+    "대상 앨범 3장 미만 아티스트는 목록에 없다",
+    "앨범 수 구간표에서 도달 불가한 항목이 없다",
+    "카드에 '상위 5장 평균'으로 표기된다",
+    "스펙 문서와 STATS-006 문구가 새 규칙과 일치한다",
     "npx tsc --noEmit, npm run lint 통과"
   ],
   "status": "done",
-  "result": "변경 요약: InsightsTabNav 탭 순서를 Ranking, Genres, Artists, Albums, Library, Usage, Timeline으로 바꿨다. ArtistRankCard는 이름 아래 Favorite 필·빈 줄을 없애고 Favorite를 구분선 아래 점수 블록 우측 상단에 absolute로 두었다(포디움·일반 카드 공통, 점수 영역 relative·우측 여백). 이름 바로 아래에는 대상 앨범의 country·artist_type 최빈값을 badge-apple 필로 표시하고, 국적은 countryFlag가 있으면 국기를 붙인다. 필 영역은 h-6 min-h-6로 고정해 값이 없어도 구분선 위치가 같다. ArtistTasteScoreEntry에 country·artistType을 추가하고 pickMostCommon으로 채웠으며, pickMostCommon은 export만 추가했다. 스펙의 Artists 탭 문구와 STATS-006 steps 탭 순서 문구를 새 순서에 맞췄다. 점수 산식·정렬·제외 규칙은 그대로다.\n건너뛴 항목: 점수 산식·구간표·정렬·제외 규칙, AlbumsTopContent.tsx, passes, DB·SQL은 변경하지 않음. 브라우저 동작은 JW 확인 대상.\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 @next/next/no-img-element warning 3건, 이번 변경 파일 아님).\ngit diff --stat: dashboard-insights.md | 2 +-, STATS.json | 2 +-, utils.ts | 2 +-, ArtistsTopContent.tsx | 71 ++++++++++++++++++++--------, InsightsTabNav.tsx | 2 +-, artistTasteScore.ts | 11 ++++. TASK.json은 status·result만 갱신."
+  "result": "변경 요약: artistTasteScore.ts에서 기본 점수를 대상 앨범 점수를 내림차순 정렬한 상위 ARTIST_TASTE_SCORE_TOP_ALBUMS(5)장 평균으로 바꿨다. ARTIST_TASTE_SCORE_MIN_ALBUMS는 3이고, 보유 규모 가점·청취 가점은 대상 앨범 전체 기준 그대로다. 앨범 수 구간표에서 min 2 항목을 지웠다. averageScore는 상위 5장 평균이며 카드 표기를 '상위 5장 평균'으로 바꿨다. 스펙 Artists 줄과 STATS-006 description·steps를 상위 5장 평균·3장 미만에 맞게 고쳤다. 정렬·제외 규칙·청취 구간표·상한 100은 그대로다.\n건너뛴 항목: 앨범 점수 로직, 청취 구간표·정렬·제외 규칙, 카드 레이아웃, passes, DB·SQL은 변경하지 않음. 브라우저 동작은 JW 확인 대상.\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 @next/next/no-img-element warning 3건, 이번 변경 파일 아님).\ngit diff --stat: dashboard-insights.md | 2 +-, STATS.json | 4 +--, ArtistsTopContent.tsx | 4 +--, artistTasteScore.ts | 10 +++++--. TASK.json은 status·result만 갱신."
 }
