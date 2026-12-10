@@ -46,13 +46,21 @@ function roundToTenth(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
+const ARTIST_TASTE_SCORE_EXCLUDED_ARTIST_TYPES: ReadonlySet<string> = new Set([
+  '음악감독',
+  '기타',
+  '지휘자',
+]);
+
 export function isArtistTasteScoreExcludedAlbum(album: {
   album_type: string | null | undefined;
   artist: string | null | undefined;
+  artist_type?: string | null | undefined;
 }): boolean {
   const artist = album.artist?.trim() ?? '';
   if (!artist) return true;
   if (/^various/i.test(artist)) return true;
+  if (ARTIST_TASTE_SCORE_EXCLUDED_ARTIST_TYPES.has(album.artist_type?.trim() ?? '')) return true;
   return album.album_type?.trim() === 'Compilation';
 }
 

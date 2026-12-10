@@ -83,7 +83,7 @@
         "steps": [
             "Insights 탭 순서가 Ranking, Genres, Artists, Albums, Library, Usage, Timeline이고 Artists 탭이 열린다",
             "아티스트 랭킹이 점수 내림차순(동점은 청취 횟수 순)으로 나오고 카드에 점수 링·앨범 수·총 청취 횟수가 보인다",
-            "Various Artist, Compilation 앨범, 플레이리스트, Classic 앨범은 집계에 들어가지 않는다",
+            "Various Artist, Compilation 앨범, 플레이리스트, Classic 앨범, 아티스트 구분이 음악감독·지휘자·기타인 앨범은 집계에 들어가지 않는다",
             "대상 앨범이 3장 미만인 아티스트는 목록에 없다",
             "카드 클릭 시 아티스트 상세 모달이 열린다",
             "엣지 케이스: 비로그인에서는 Albums 탭과 같은 방식으로 처리된다",
