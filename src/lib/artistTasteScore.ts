@@ -1,4 +1,5 @@
 import type { Album } from '@/app/albums/types';
+import { pickMostCommon } from '@/app/artists/utils';
 import type { TasteScoreBatchInputs } from '@/lib/albumTasteScoreInputs';
 
 export const ARTIST_TASTE_SCORE_MAX = 100;
@@ -29,6 +30,8 @@ export interface ArtistTasteScoreEntry {
   averageScore: number;
   isFavorite: boolean;
   fallbackCoverUrl: string | null;
+  country: string | null;
+  artistType: string | null;
 }
 
 function pointsForTier(
@@ -64,6 +67,8 @@ export function buildArtistTasteScoreRanking(
       listenCount: number;
       fallbackCoverUrl: string | null;
       coverScore: number;
+      countries: string[];
+      artistTypes: string[];
     }
   >();
 
@@ -82,11 +87,15 @@ export function buildArtistTasteScoreRanking(
         listenCount,
         fallbackCoverUrl: coverUrl,
         coverScore: coverUrl ? albumScore : -1,
+        countries: [album.country ?? ''],
+        artistTypes: [album.artist_type ?? ''],
       });
       continue;
     }
     existing.scores.push(albumScore);
     existing.listenCount += listenCount;
+    existing.countries.push(album.country ?? '');
+    existing.artistTypes.push(album.artist_type ?? '');
     if (coverUrl && albumScore >= existing.coverScore) {
       existing.fallbackCoverUrl = coverUrl;
       existing.coverScore = albumScore;
@@ -112,6 +121,8 @@ export function buildArtistTasteScoreRanking(
       averageScore: roundToTenth(averageScore),
       isFavorite: inputs.favoriteArtists.has(name),
       fallbackCoverUrl: group.fallbackCoverUrl,
+      country: pickMostCommon(group.countries),
+      artistType: pickMostCommon(group.artistTypes),
     });
   }
 

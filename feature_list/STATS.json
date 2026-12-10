@@ -81,7 +81,7 @@
         "title": "Artists 탭 — 아티스트별 점수 랭킹",
         "description": "Insights에 Artists 탭을 신설한다. 아티스트 점수는 대상 앨범 점수 평균 + 보유 규모 가점 + 청취 가점(최대 100)이며 Favorite은 앨범 점수에 이미 반영된다. 플레이리스트·Classic·Compilation·Various 앨범은 제외하고 대상 앨범 2장 미만 아티스트는 랭킹에서 뺀다. 화면 구성은 Albums 탭과 같다.",
         "steps": [
-            "Insights 탭 순서가 Ranking, Genres, Albums, Artists, Library, Usage, Timeline이고 Artists 탭이 열린다",
+            "Insights 탭 순서가 Ranking, Genres, Artists, Albums, Library, Usage, Timeline이고 Artists 탭이 열린다",
             "아티스트 랭킹이 점수 내림차순(동점은 청취 횟수 순)으로 나오고 카드에 점수 링·앨범 수·총 청취 횟수가 보인다",
             "Various Artist, Compilation 앨범, 플레이리스트, Classic 앨범은 집계에 들어가지 않는다",
             "대상 앨범이 1장뿐인 아티스트는 목록에 없다",

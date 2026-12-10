@@ -1,36 +1,35 @@
 {
-  "id": "T-198",
+  "id": "T-199",
   "feature_id": "STATS-006",
-  "reason": "new",
-  "origin": "JW 요청(2026-12-10) — Insights에 앨범 메뉴처럼 아티스트 탭 신설",
-  "review": "codex",
-  "goal": "Insights에 Artists 탭을 신설해 아티스트별 점수 랭킹을 Albums 탭과 같은 화면 구성으로 보여준다.",
-  "context": "참고 구현: src/app/insights/_components/AlbumsTopContent.tsx(화면 구성·필터·ScoreRing·카드·ArtistDetailModal 연동), src/lib/albumTasteScore.ts, src/lib/albumTasteScoreInputs.ts(fetchTasteScoreBatchInputs, buildAlbumTasteScoreTotals, isTasteScoreExcludedAlbum). 먼저 AlbumsTopContent를 읽고 같은 구성(헤더·필터·목록·로그인 상태 처리·상세 모달 진입)으로 ArtistsTopContent를 만든다. 카드 내용만 아티스트용으로 바꾼다(아티스트명, 점수 링, 앨범 수, 총 청취 횟수, 평균 앨범 점수). 필터는 Albums 탭에 있는 것 중 아티스트에 의미 있는 것만 유지하고 의미 없으면 뺀다(뺀 항목은 result에 보고).\n\n산식(JW 확정: 평균 방식). 새 파일 src/lib/artistTasteScore.ts에 상수와 순수 함수로 둔다.\n- 대상 앨범: buildAlbumTasteScoreTotals가 점수를 낸 앨범(플레이리스트 제외, Classic 제외)에서 추가로 album_type이 'Compilation'이거나 artist가 /^various/i 인 앨범을 뺀다. artist가 비어 있으면 제외. 아티스트 묶음은 album.artist trim 문자열 기준(기존 규칙).\n- 기본 점수 = 그 아티스트 대상 앨범 점수(앨범 총점)의 평균.\n- 보유 규모 가점(앨범 수 구간): 8장 이상 +5, 5장 이상 +4, 3장 이상 +2, 2장 이상 +1, 그 외 0.\n- 청취 가점(대상 앨범 청취 기록 합계 구간): 200회 이상 +5, 120 이상 +4, 70 이상 +3, 40 이상 +2, 20 이상 +1, 그 외 0. 구간표는 TASTE_SCORE_LISTEN_TIERS처럼 min/points 배열 상수로 둔다.\n- Favorite 별도 가점은 두지 않는다. 앨범 점수에 이미 아티스트 Favorite +3이 들어 있어 평균에 반영되므로 이중 가산을 피한다. 카드에 Favorite 표시만 한다.\n- 최종 = min(100, 평균 + 보유 가점 + 청취 가점), 소수 첫째 자리까지 계산하고 표시는 반올림 정수(앨범 ScoreRing과 동일 규칙).\n- 대상 앨범이 2장 미만인 아티스트는 랭킹에서 제외한다.\n- 정렬: 점수 내림차순, 동점이면 총 청취 횟수 내림차순, 그다음 이름 순.\n점수 계산은 앨범 점수를 새로 구현하지 말고 buildAlbumTasteScoreTotals 결과를 호출만 한다. 로그인 상태에서만 보이며 비로그인 처리는 Albums 탭과 같다.\n탭: InsightsTabNav의 TabId에 'artists'를 추가하고 Albums 다음에 'Artists' 라벨로 둔다. page.tsx normalizeTab과 렌더에 반영한다.",
+  "reason": "spec-change",
+  "origin": "JW 피드백(2026-12-10) — Artists 탭 순서·카드 레이아웃·태그 표시 조정",
+  "review": "none",
+  "goal": "Insights Artists 탭의 탭 순서를 Albums 앞으로 바꾸고, 아티스트 카드의 Favorite 태그 위치와 국적·아티스트 타입 태그 필을 정리한다.",
+  "context": "1) 탭 순서: InsightsTabNav의 TABS를 Ranking, Genres, Artists, Albums, Library, Usage, Timeline 순으로 바꾼다. docs/specs/dashboard-insights.md의 'Artists 탭(Albums 다음)' 문구와 feature_list/STATS.json STATS-006 steps의 탭 순서 문구도 새 순서에 맞게 고친다.\n2) Favorite 태그: 지금 ArtistsTopContent.tsx의 ArtistRankCard는 이름 아래에 Favorite 필을 넣고 없으면 빈 줄을 넣어, Favorite 유무에 따라 구분선 위치가 달라진다. Favorite 필은 점수 영역(구분선 아래 점수 블록)의 우측 상단에 absolute로 붙이고(점수 영역 컨테이너를 relative로), 이름 아래에서는 Favorite 관련 요소를 모두 없앤다. 포디움(1~3위)과 일반 카드 모두 적용한다. 점수·ScoreRing·통계 문구와 겹치지 않게 한다.\n3) 태그 필: 아티스트명 바로 아래에 국적과 아티스트 타입을 태그 필로 표시한다. 값은 그 아티스트 대상 앨범의 album.country, album.artist_type 중 최빈값이며(동수면 먼저 나온 값) buildArtistTasteScoreRanking의 ArtistTasteScoreEntry에 country, artistType 필드(string | null)를 추가해 채운다. 최빈값 계산은 src/app/artists/utils.ts의 pickMostCommon과 같은 규칙이며, 재사용하려면 그 함수에 export만 붙여도 된다(로직 수정 금지). 필 스타일은 src/app 안의 기존 아티스트 목록·상세에서 국적·타입을 필로 보여 주는 코드를 찾아 같은 클래스·토큰을 쓴다(없으면 AlbumsTopContent의 장르 칩 스타일). 국적은 countryFlag가 있으면 국기와 함께 쓴다. 두 값 모두 없으면 필 영역은 비우되, 값이 있든 없든 필 영역 높이는 일정하게 유지해 카드 간 구분선 위치가 모두 같아야 한다(최소 높이 고정).\n점수 산식·정렬·제외 규칙은 바꾸지 않는다.",
   "scope": {
     "in": [
-      "src/lib/artistTasteScore.ts (신규)",
-      "src/app/insights/_components/ArtistsTopContent.tsx (신규)",
       "src/app/insights/_components/InsightsTabNav.tsx",
-      "src/app/insights/page.tsx",
-      "docs/specs/dashboard-insights.md (Artists 탭 한 줄 추가)"
+      "src/app/insights/_components/ArtistsTopContent.tsx",
+      "src/lib/artistTasteScore.ts (country·artistType 필드 추가만)",
+      "src/app/artists/utils.ts (pickMostCommon에 export 추가만)",
+      "docs/specs/dashboard-insights.md",
+      "feature_list/STATS.json (STATS-006 steps의 탭 순서 문구만)"
     ],
     "out": [
-      "albumTasteScore.ts·albumTasteScoreInputs.ts 수정(재사용만, 필요하면 result에 보고)",
-      "AlbumsTopContent.tsx 수정",
+      "점수 산식·구간표·정렬·제외 규칙",
+      "AlbumsTopContent.tsx",
+      "passes 변경",
       "DB 스키마·SQL",
-      "ArtistDetailModal 내부 수정",
-      "feature_list·passes 변경",
       "주석 추가, 인접 코드 개선"
     ]
   },
   "done": [
-    "Insights에 Albums 다음 순서로 Artists 탭이 있고 /insights?tab=artists로 열린다",
-    "아티스트 랭킹이 Albums 탭과 같은 화면 구성으로 나오고 카드 클릭 시 아티스트 상세 모달이 열린다",
-    "산식이 context 그대로 구현되고 상수·함수가 src/lib/artistTasteScore.ts에 있다",
-    "플레이리스트·Classic·Compilation·Various 앨범은 집계에서 빠지고 대상 앨범 2장 미만 아티스트는 목록에 없다",
-    "앨범 점수 계산을 중복 구현하지 않고 buildAlbumTasteScoreTotals를 호출한다",
+    "탭 순서가 Ranking, Genres, Artists, Albums, Library, Usage, Timeline이다",
+    "Favorite 필이 점수 영역 우측 상단에 있고 이름 아래에는 Favorite 관련 요소가 없다",
+    "국적·아티스트 타입이 이름 아래 태그 필로 표시되고 값이 없어도 카드 구분선 위치가 모든 카드에서 같다",
+    "포디움 카드와 일반 카드 모두 적용된다",
     "npx tsc --noEmit, npm run lint 통과"
   ],
   "status": "done",
-  "result": "변경 요약: InsightsTabNav에 Albums 다음 Artists 탭을 추가하고 page.tsx normalizeTab·렌더에 tab=artists를 연결했다. ArtistsTopContent는 Albums와 같은 Hall of Fame 구성(헤더, Top 15, 1~3위 큰 카드, 4–15 구분선, 4~15위 ScoreRing 카드, 로그인 안내, ArtistDetailModal·앨범 모달)으로 아티스트명·점수·앨범 수·총 청취 횟수·평균 앨범 점수·Favorite 표시를 보여준다. 산식은 artistTasteScore.ts의 ARTIST_TASTE_SCORE_OWNED_TIERS·ARTIST_TASTE_SCORE_LISTEN_TIERS와 buildArtistTasteScoreRanking에 두었고, 앨범 점수는 buildAlbumTasteScoreTotals 결과를 호출만 한다. 대상은 점수 산출 앨범에서 Compilation·/^various/i·빈 artist를 빼고, 2장 미만 아티스트는 제외한다. 점수는 평균+보유 가점+청취 가점을 min(100) 후 소수 첫째 자리, 표시는 반올림 정수다. 정렬은 점수·청취·이름 순이다. 스펙에 Artists 탭 한 줄을 추가했다.\n건너뛴 항목: albumTasteScore.ts·albumTasteScoreInputs.ts·AlbumsTopContent.tsx·ArtistDetailModal·DB·SQL·feature_list·passes는 수정하지 않음. 브라우저 동작은 JW 확인 대상.\nAlbums 탭 필터 중 아티스트에서 뺀 항목: 현재 AlbumsTopContent에는 UI 필터가 없어 뺀 필터 항목은 없음.\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 @next/next/no-img-element warning 3건, 이번 변경 파일 아님).\ngit diff --stat: dashboard-insights.md | 1 +, InsightsTabNav.tsx | 3 +-, page.tsx | 9 +++++-. 신규 artistTasteScore.ts 125줄, ArtistsTopContent.tsx 570줄. TASK.json은 status·result만 갱신. feature_list/STATS.json은 작업 전부터 수정되어 있었고 건드리지 않음.\n검수: 지적 0 / 반영 0 / 반박 0 (codex, 산식·제외 규칙·묶음 키·상태 처리 이상 없음)"
+  "result": "변경 요약: InsightsTabNav 탭 순서를 Ranking, Genres, Artists, Albums, Library, Usage, Timeline으로 바꿨다. ArtistRankCard는 이름 아래 Favorite 필·빈 줄을 없애고 Favorite를 구분선 아래 점수 블록 우측 상단에 absolute로 두었다(포디움·일반 카드 공통, 점수 영역 relative·우측 여백). 이름 바로 아래에는 대상 앨범의 country·artist_type 최빈값을 badge-apple 필로 표시하고, 국적은 countryFlag가 있으면 국기를 붙인다. 필 영역은 h-6 min-h-6로 고정해 값이 없어도 구분선 위치가 같다. ArtistTasteScoreEntry에 country·artistType을 추가하고 pickMostCommon으로 채웠으며, pickMostCommon은 export만 추가했다. 스펙의 Artists 탭 문구와 STATS-006 steps 탭 순서 문구를 새 순서에 맞췄다. 점수 산식·정렬·제외 규칙은 그대로다.\n건너뛴 항목: 점수 산식·구간표·정렬·제외 규칙, AlbumsTopContent.tsx, passes, DB·SQL은 변경하지 않음. 브라우저 동작은 JW 확인 대상.\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 @next/next/no-img-element warning 3건, 이번 변경 파일 아님).\ngit diff --stat: dashboard-insights.md | 2 +-, STATS.json | 2 +-, utils.ts | 2 +-, ArtistsTopContent.tsx | 71 ++++++++++++++++++++--------, InsightsTabNav.tsx | 2 +-, artistTasteScore.ts | 11 ++++. TASK.json은 status·result만 갱신."
 }

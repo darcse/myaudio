@@ -8,8 +8,8 @@ export type InsightsTabId = 'ranking' | 'trend' | 'usage' | 'genre' | 'albums' |
 const TABS: { id: InsightsTabId; label: string }[] = [
   { id: 'ranking', label: 'Ranking' },
   { id: 'genre', label: 'Genres' },
-  { id: 'albums', label: 'Albums' },
   { id: 'artists', label: 'Artists' },
+  { id: 'albums', label: 'Albums' },
   { id: 'library', label: 'Library' },
   { id: 'usage', label: 'Usage' },
   { id: 'trend', label: 'Timeline' },

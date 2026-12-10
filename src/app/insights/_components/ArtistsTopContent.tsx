@@ -23,7 +23,7 @@ import { albumToFormData } from '@/app/albums/utils';
 import { ArtistDetailModal } from '@/app/artists/_components/ArtistDetailModal';
 import { applyAlbumNameRetarget } from '@/app/artists/lib/updateArtistNames';
 import { applyAlbumProfileFieldsRetarget } from '@/app/artists/lib/updateArtistProfileFields';
-import { buildListenHistoryIndex } from '@/app/artists/utils';
+import { buildListenHistoryIndex, countryFlag } from '@/app/artists/utils';
 import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
 const TOP_LIMIT = 15;
@@ -185,38 +185,51 @@ function ArtistRankCard({
         >
           {item.name}
         </p>
-        {item.isFavorite ? (
-          <span className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide badge-apple">
-            Favorite
-          </span>
-        ) : (
-          <p className="truncate text-xs opacity-60">&nbsp;</p>
-        )}
+        <div className="flex h-6 min-h-6 min-w-0 items-center gap-1 overflow-hidden">
+          {item.country ? (
+            <span className="badge-apple inline-flex max-w-full shrink-0 truncate px-2 py-0.5 text-[11px] font-semibold">
+              {countryFlag(item.country) ? `${countryFlag(item.country)} ` : ''}
+              {item.country}
+            </span>
+          ) : null}
+          {item.artistType ? (
+            <span className="badge-apple inline-flex max-w-full min-w-0 truncate px-2 py-0.5 text-[11px] font-semibold">
+              {item.artistType}
+            </span>
+          ) : null}
+        </div>
         <div className="py-1" aria-hidden>
           <div className="h-px w-full" style={{ background: 'var(--border)' }} />
         </div>
-        {isPodium ? (
-          <>
-            <div className="flex min-w-0 flex-wrap items-center gap-3 pt-1">
-              <span className="text-4xl font-bold leading-none tabular-nums">
-                {item.displayScore}
-                <span className="ml-0.5 text-base font-semibold opacity-60">점</span>
-              </span>
+        <div className="relative min-w-0 pr-16">
+          {item.isFavorite ? (
+            <span className="badge-apple absolute right-0 top-0 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide">
+              Favorite
+            </span>
+          ) : null}
+          {isPodium ? (
+            <>
+              <div className="flex min-w-0 flex-wrap items-center gap-3 pt-1">
+                <span className="text-4xl font-bold leading-none tabular-nums">
+                  {item.displayScore}
+                  <span className="ml-0.5 text-base font-semibold opacity-60">점</span>
+                </span>
+              </div>
+              <p className="text-xs opacity-60">
+                앨범 {item.albumCount}장 · 청취 {item.listenCount}회 · 평균 {item.averageScore}
+              </p>
+            </>
+          ) : (
+            <div className="flex min-w-0 items-center gap-3 pt-1">
+              <ScoreRing score={item.displayScore} />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs opacity-70 [&_span]:leading-none">
+                <span>앨범 {item.albumCount}장</span>
+                <span>청취 {item.listenCount}회</span>
+                <span>평균 {item.averageScore}</span>
+              </div>
             </div>
-            <p className="text-xs opacity-60">
-              앨범 {item.albumCount}장 · 청취 {item.listenCount}회 · 평균 {item.averageScore}
-            </p>
-          </>
-        ) : (
-          <div className="flex min-w-0 items-center gap-3 pt-1">
-            <ScoreRing score={item.displayScore} />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs opacity-70 [&_span]:leading-none">
-              <span>앨범 {item.albumCount}장</span>
-              <span>청취 {item.listenCount}회</span>
-              <span>평균 {item.averageScore}</span>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

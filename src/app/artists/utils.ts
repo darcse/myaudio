@@ -50,7 +50,7 @@ export function applyArtistNameAltMap(
   }));
 }
 
-function pickMostCommon(values: string[]): string | null {
+export function pickMostCommon(values: string[]): string | null {
   const counts = new Map<string, number>();
   for (const value of values) {
     const trimmed = value.trim();
