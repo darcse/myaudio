@@ -1,0 +1,125 @@
+import type { Album } from '@/app/albums/types';
+import type { TasteScoreBatchInputs } from '@/lib/albumTasteScoreInputs';
+
+export const ARTIST_TASTE_SCORE_MAX = 100;
+
+export const ARTIST_TASTE_SCORE_MIN_ALBUMS = 2;
+
+export const ARTIST_TASTE_SCORE_OWNED_TIERS: readonly { min: number; points: number }[] = [
+  { min: 8, points: 5 },
+  { min: 5, points: 4 },
+  { min: 3, points: 2 },
+  { min: 2, points: 1 },
+];
+
+export const ARTIST_TASTE_SCORE_LISTEN_TIERS: readonly { min: number; points: number }[] = [
+  { min: 200, points: 5 },
+  { min: 120, points: 4 },
+  { min: 70, points: 3 },
+  { min: 40, points: 2 },
+  { min: 20, points: 1 },
+];
+
+export interface ArtistTasteScoreEntry {
+  name: string;
+  score: number;
+  displayScore: number;
+  albumCount: number;
+  listenCount: number;
+  averageScore: number;
+  isFavorite: boolean;
+  fallbackCoverUrl: string | null;
+}
+
+function pointsForTier(
+  value: number,
+  tiers: readonly { min: number; points: number }[],
+): number {
+  return tiers.find((tier) => value >= tier.min)?.points ?? 0;
+}
+
+function roundToTenth(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+export function isArtistTasteScoreExcludedAlbum(album: {
+  album_type: string | null | undefined;
+  artist: string | null | undefined;
+}): boolean {
+  const artist = album.artist?.trim() ?? '';
+  if (!artist) return true;
+  if (/^various/i.test(artist)) return true;
+  return album.album_type?.trim() === 'Compilation';
+}
+
+export function buildArtistTasteScoreRanking(
+  library: readonly Album[],
+  totals: ReadonlyMap<number, number>,
+  inputs: TasteScoreBatchInputs,
+): ArtistTasteScoreEntry[] {
+  const groups = new Map<
+    string,
+    {
+      scores: number[];
+      listenCount: number;
+      fallbackCoverUrl: string | null;
+      coverScore: number;
+    }
+  >();
+
+  for (const album of library) {
+    const albumScore = totals.get(album.id);
+    if (albumScore == null) continue;
+    if (isArtistTasteScoreExcludedAlbum(album)) continue;
+    const name = album.artist?.trim() ?? '';
+    if (!name) continue;
+    const listenCount = inputs.listenDatesByAlbum.get(album.id)?.length ?? 0;
+    const coverUrl = album.cover_image_url?.trim() || null;
+    const existing = groups.get(name);
+    if (!existing) {
+      groups.set(name, {
+        scores: [albumScore],
+        listenCount,
+        fallbackCoverUrl: coverUrl,
+        coverScore: coverUrl ? albumScore : -1,
+      });
+      continue;
+    }
+    existing.scores.push(albumScore);
+    existing.listenCount += listenCount;
+    if (coverUrl && albumScore >= existing.coverScore) {
+      existing.fallbackCoverUrl = coverUrl;
+      existing.coverScore = albumScore;
+    }
+  }
+
+  const entries: ArtistTasteScoreEntry[] = [];
+  for (const [name, group] of groups) {
+    const albumCount = group.scores.length;
+    if (albumCount < ARTIST_TASTE_SCORE_MIN_ALBUMS) continue;
+    const averageScore = group.scores.reduce((sum, score) => sum + score, 0) / albumCount;
+    const raw =
+      averageScore +
+      pointsForTier(albumCount, ARTIST_TASTE_SCORE_OWNED_TIERS) +
+      pointsForTier(group.listenCount, ARTIST_TASTE_SCORE_LISTEN_TIERS);
+    const score = roundToTenth(Math.min(ARTIST_TASTE_SCORE_MAX, raw));
+    entries.push({
+      name,
+      score,
+      displayScore: Math.round(score),
+      albumCount,
+      listenCount: group.listenCount,
+      averageScore: roundToTenth(averageScore),
+      isFavorite: inputs.favoriteArtists.has(name),
+      fallbackCoverUrl: group.fallbackCoverUrl,
+    });
+  }
+
+  entries.sort(
+    (a, b) =>
+      b.score - a.score ||
+      b.listenCount - a.listenCount ||
+      a.name.localeCompare(b.name, 'ko'),
+  );
+  return entries;
+}

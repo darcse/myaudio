@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { BarChart3 } from 'lucide-react';
 
-export type InsightsTabId = 'ranking' | 'trend' | 'usage' | 'genre' | 'albums' | 'library';
+export type InsightsTabId = 'ranking' | 'trend' | 'usage' | 'genre' | 'albums' | 'artists' | 'library';
 
 const TABS: { id: InsightsTabId; label: string }[] = [
   { id: 'ranking', label: 'Ranking' },
   { id: 'genre', label: 'Genres' },
   { id: 'albums', label: 'Albums' },
+  { id: 'artists', label: 'Artists' },
   { id: 'library', label: 'Library' },
   { id: 'usage', label: 'Usage' },
   { id: 'trend', label: 'Timeline' },
