@@ -1,25 +1,32 @@
 {
-  "id": "T-195",
-  "feature_id": "BUG-018",
-  "reason": "rework",
-  "origin": "JW 아이폰 확인(2026-12-09) — T-194 이후에도 연락처 자동 완성이 뜸",
+  "id": "T-196",
+  "feature_id": "ALBUM-066",
+  "reason": "new",
+  "origin": "JW 요청(2026-12-10) — 팝&락 앨범 필터 올타임에서 S·SS·SSS 선택",
   "review": "none",
-  "goal": "아이폰에서 청취 소감 칸의 연락처 자동 완성 제안을 없앤다.",
-  "context": "Safari는 autocomplete=off를 무시한다. name에 search를 넣는 우회법을 적용한다. 개발자 보고 수준이며 textarea에서는 검증되지 않았다.",
+  "goal": "팝&락 앨범 목록에서 All Time 태그를 걸면 S·SS·SSS 체크박스가 나타나 등급별로 걸러 볼 수 있게 한다. 기본은 셋 다 선택.",
+  "context": "라이브러리 태그 UI는 src/app/albums/_components/AlbumList.tsx(LIBRARY_TAGS 버튼 그룹, 약 378행)에 있고 필터 상태·로직은 src/app/albums/_hooks/useAlbumFilters.ts의 filteredLibrary(enableLibraryTags && listLibraryTag === 'All Time' 분기)에 있다. 등급은 src/lib/albumTasteScore.ts의 AlbumAllTimeTier(1=S,2=SS,3=SSS), TASTE_SCORE_ALL_TIME_TIER_OPTIONS, normalizeAlbumAllTimeTier(null이면 S로 취급)를 쓴다. AlbumsLibraryContent.tsx가 훅 결과를 AlbumList에 props로 넘긴다. 올타임 태그는 팝&락 범위에서만 켜진다(enableLibraryTags: !physicalOwnedOnly && !isClassicScope). 기존 코드 스타일(체크박스 UI, 버튼 pill 스타일)을 따르고 새 추상화는 만들지 않는다.",
   "scope": {
     "in": [
-      "src/app/albums/_components/AlbumListenHistorySection.tsx",
-      "src/app/albums/diary/_components/AlbumDiaryContent.tsx"
+      "src/app/albums/_hooks/useAlbumFilters.ts",
+      "src/app/albums/_components/AlbumList.tsx",
+      "src/app/albums/_components/AlbumsLibraryContent.tsx"
     ],
     "out": [
-      "화면 디자인·저장 로직 변경",
-      "다른 입력칸"
+      "추첨 모달(AlbumLotteryModal)의 All Time 태그",
+      "RecordShelf·클래식 범위",
+      "DB·타입·점수 계산 로직 변경",
+      "주석 추가, 인접 코드 개선"
     ]
   },
   "done": [
-    "두 textarea의 name에 search 포함",
+    "훅에 선택된 등급 상태(기본 [1,2,3])와 setter가 있고, 태그가 All Time일 때만 등급 필터를 적용한다. 앨범 등급은 normalizeAlbumAllTimeTier로 판정한다",
+    "AlbumList의 라이브러리 태그 옆에 All Time 태그가 활성일 때만 S·SS·SSS 체크박스가 보인다. 라벨은 TASTE_SCORE_ALL_TIME_TIER_OPTIONS를 사용한다",
+    "체크 변경 시 1페이지로 이동하고 페이지 이동 effect 의존성에 등급 상태가 포함된다",
+    "태그를 전체로 바꿨다 다시 All Time을 눌러도 직전 등급 선택이 유지된다",
+    "AlbumList의 새 props는 선택 사항(optional)이라 다른 호출부가 깨지지 않는다",
     "npx tsc --noEmit, npm run lint 통과"
   ],
   "status": "done",
-  "result": "변경: 두 소감 textarea의 name을 listen-impression-search로 변경. 건너뛴 항목 없음. 아이폰 확인 전."
+  "result": "변경 요약: useAlbumFilters에 listAllTimeTiers(기본 [1,2,3])와 setListAllTimeTiers를 추가하고, enableLibraryTags && listLibraryTag === 'All Time'일 때만 normalizeAlbumAllTimeTier(item.all_time_tier)가 선택 등급에 포함되는지 필터한다. 페이지 리셋 effect 의존성에 listAllTimeTiers를 넣었다. 태그 전환 시 등급 상태를 초기화하지 않아 전체→All Time 재선택 시 직전 선택이 유지된다. AlbumList는 All Time 활성 + setter가 있을 때만 라이브러리 태그 옆에 TASTE_SCORE_ALL_TIME_TIER_OPTIONS 라벨의 S·SS·SSS 체크박스를 그리고, 변경 시 1페이지로 이동한다. 새 props(listAllTimeTiers, setListAllTimeTiers)는 optional. AlbumsLibraryContent는 팝&락에서만 해당 props를 전달한다.\n건너뛴 항목: 없음. 추첨 모달·RecordShelf·클래식·DB·점수 로직은 변경하지 않음. 브라우저 동작은 JW 확인 대상.\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 @next/next/no-img-element warning 3건, 이번 변경 파일 아님).\ngit diff --stat: AlbumList.tsx | 36, AlbumsLibraryContent.tsx | 4, useAlbumFilters.ts | 16. 구현 3 files, +53 -3. TASK.json은 status·result만 갱신. feature_list/ALBUM.json은 작업 전부터 수정되어 있었고 건드리지 않음."
 }

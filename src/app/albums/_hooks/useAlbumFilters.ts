@@ -4,7 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Album } from '../types';
 import { matchesArtistNameSearch } from '@/app/artists/utils';
 import { useAlbumTasteScoreTotals } from '@/hooks/useAlbumTasteScore';
-import { tasteScoreMatchesFilter } from '@/lib/albumTasteScore';
+import {
+  normalizeAlbumAllTimeTier,
+  tasteScoreMatchesFilter,
+  type AlbumAllTimeTier,
+} from '@/lib/albumTasteScore';
 import {
   ALL_PERIOD_YEAR_FILTER,
   albumHasTag,
@@ -44,6 +48,7 @@ export function useAlbumFilters(
   const [listSearchQuery, setListSearchQuery] = useState('');
   const [listYearFilter, setListYearFilter] = useState('');
   const [listLibraryTag, setListLibraryTagState] = useState<AlbumLibraryTag>('전체');
+  const [listAllTimeTiers, setListAllTimeTiers] = useState<AlbumAllTimeTier[]>([1, 2, 3]);
   const [listGenreFilter, setListGenreFilter] = useState('전체');
   const [listInstrumentFilter, setListInstrumentFilter] = useState('전체');
   const [listFormFilter, setListFormFilter] = useState('전체');
@@ -104,6 +109,7 @@ export function useAlbumFilters(
     listMediaFilter,
     listScoreFilter,
     listSortOrder,
+    listAllTimeTiers,
   ]);
 
   const listFilterCommon = useCallback(
@@ -166,6 +172,9 @@ export function useAlbumFilters(
     () =>
       library.filter((item) => {
         const matchesTag = !enableLibraryTags || albumMatchesLibraryTag(item, listLibraryTag);
+        const matchesAllTimeTier =
+          !(enableLibraryTags && listLibraryTag === 'All Time') ||
+          listAllTimeTiers.includes(normalizeAlbumAllTimeTier(item.all_time_tier));
         const matchesYear =
           disableYearGrouping ||
           (enableLibraryTags && listLibraryTag === 'All Time') ||
@@ -175,7 +184,7 @@ export function useAlbumFilters(
           !scoreTotals ||
           (scoreTotals.has(item.id) &&
             tasteScoreMatchesFilter(scoreTotals.get(item.id) as number, listScoreFilter));
-        return matchesTag && matchesYear && matchesScore && listFilterCommon(item);
+        return matchesTag && matchesAllTimeTier && matchesYear && matchesScore && listFilterCommon(item);
       }),
     [
       library,
@@ -185,6 +194,7 @@ export function useAlbumFilters(
       disableYearGrouping,
       enableLibraryTags,
       listLibraryTag,
+      listAllTimeTiers,
       listYearFilter,
       listFilterCommon,
     ],
@@ -222,6 +232,8 @@ export function useAlbumFilters(
     setListYearFilter,
     listLibraryTag,
     setListLibraryTag,
+    listAllTimeTiers,
+    setListAllTimeTiers,
     listGenreFilter,
     setListGenreFilter,
     listInstrumentFilter,

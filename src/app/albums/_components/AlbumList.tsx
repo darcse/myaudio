@@ -16,7 +16,11 @@ import {
   isClassicFormOption,
 } from '../constants';
 import type { Album } from '../types';
-import { TASTE_SCORE_FILTER_RANGES } from '@/lib/albumTasteScore';
+import {
+  TASTE_SCORE_ALL_TIME_TIER_OPTIONS,
+  TASTE_SCORE_FILTER_RANGES,
+  type AlbumAllTimeTier,
+} from '@/lib/albumTasteScore';
 import { isIndividualYearFilter, LIBRARY_TAGS, type AlbumTagFilterOption } from '../utils';
 import { AlbumLotteryModal } from './AlbumLotteryModal';
 import { AlbumTagFilterPopover } from './AlbumTagFilterPopover';
@@ -38,6 +42,8 @@ interface AlbumListProps {
   defaultYearFilter?: string;
   listLibraryTag?: AlbumLibraryTag;
   setListLibraryTag?: (v: AlbumLibraryTag) => void;
+  listAllTimeTiers?: AlbumAllTimeTier[];
+  setListAllTimeTiers?: (v: AlbumAllTimeTier[]) => void;
   listGenreFilter: string;
   setListGenreFilter: (v: string) => void;
   listInstrumentFilter?: string;
@@ -83,6 +89,8 @@ export function AlbumList({
   defaultYearFilter: defaultYearFilterProp,
   listLibraryTag = '전체',
   setListLibraryTag,
+  listAllTimeTiers = [1, 2, 3],
+  setListAllTimeTiers,
   listGenreFilter,
   setListGenreFilter,
   listInstrumentFilter = '전체',
@@ -399,6 +407,32 @@ export function AlbumList({
                   </button>
                 );
               })}
+              {listLibraryTag === 'All Time' && setListAllTimeTiers
+                ? TASTE_SCORE_ALL_TIME_TIER_OPTIONS.map((option) => (
+                    <label
+                      key={option.tier}
+                      className="inline-flex items-center gap-1 text-xs font-medium cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        className="rounded border shrink-0"
+                        style={{ accentColor: 'var(--link)' }}
+                        checked={listAllTimeTiers.includes(option.tier)}
+                        onChange={() => {
+                          const checked = listAllTimeTiers.includes(option.tier);
+                          setListAllTimeTiers(
+                            checked
+                              ? listAllTimeTiers.filter((tier) => tier !== option.tier)
+                              : [...listAllTimeTiers, option.tier],
+                          );
+                          setListCurrentPage(1);
+                        }}
+                        aria-label={`All Time ${option.label}`}
+                      />
+                      <span>{option.label}</span>
+                    </label>
+                  ))
+                : null}
             </div>
           ) : null}
         </div>

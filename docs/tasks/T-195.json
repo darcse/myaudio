@@ -1,0 +1,25 @@
+{
+  "id": "T-195",
+  "feature_id": "BUG-018",
+  "reason": "rework",
+  "origin": "JW 아이폰 확인(2026-12-09) — T-194 이후에도 연락처 자동 완성이 뜸",
+  "review": "none",
+  "goal": "아이폰에서 청취 소감 칸의 연락처 자동 완성 제안을 없앤다.",
+  "context": "Safari는 autocomplete=off를 무시한다. name에 search를 넣는 우회법을 적용한다. 개발자 보고 수준이며 textarea에서는 검증되지 않았다.",
+  "scope": {
+    "in": [
+      "src/app/albums/_components/AlbumListenHistorySection.tsx",
+      "src/app/albums/diary/_components/AlbumDiaryContent.tsx"
+    ],
+    "out": [
+      "화면 디자인·저장 로직 변경",
+      "다른 입력칸"
+    ]
+  },
+  "done": [
+    "두 textarea의 name에 search 포함",
+    "npx tsc --noEmit, npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경: 두 소감 textarea의 name을 listen-impression-search로 변경. 건너뛴 항목 없음. 아이폰 확인 전."
+}

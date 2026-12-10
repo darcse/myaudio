@@ -104,6 +104,8 @@ export function AlbumsLibraryContent({
     setListYearFilter,
     listLibraryTag,
     setListLibraryTag,
+    listAllTimeTiers,
+    setListAllTimeTiers,
     listGenreFilter,
     setListGenreFilter,
     listInstrumentFilter,
@@ -592,6 +594,8 @@ export function AlbumsLibraryContent({
               defaultYearFilter={isClassicScope ? ALL_PERIOD_YEAR_FILTER : undefined}
               listLibraryTag={physicalOwnedOnly || isClassicScope ? undefined : listLibraryTag}
               setListLibraryTag={physicalOwnedOnly || isClassicScope ? undefined : setListLibraryTag}
+              listAllTimeTiers={physicalOwnedOnly || isClassicScope ? undefined : listAllTimeTiers}
+              setListAllTimeTiers={physicalOwnedOnly || isClassicScope ? undefined : setListAllTimeTiers}
               hideClassicGenreOption={!physicalOwnedOnly && catalogScope === 'popular'}
               classicCardTags={isClassicScope}
               listGenreFilter={listGenreFilter}
