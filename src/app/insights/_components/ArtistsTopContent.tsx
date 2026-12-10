@@ -26,8 +26,9 @@ import { applyAlbumNameRetarget } from '@/app/artists/lib/updateArtistNames';
 import { applyAlbumProfileFieldsRetarget } from '@/app/artists/lib/updateArtistProfileFields';
 import { buildListenHistoryIndex, countryFlag } from '@/app/artists/utils';
 import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
+import { RankListSection } from './RankListSection';
 
-const TOP_LIMIT = 15;
+const TOP_LIMIT = 30;
 
 interface RankedArtist extends ArtistTasteScoreEntry {
   rank: number;
@@ -467,7 +468,7 @@ export function ArtistsTopContent() {
       <style>{RISE_CSS}</style>
       <header className="mb-8">
         <h2 className="text-2xl font-bold">Hall of Fame</h2>
-        <p className="mt-1 text-sm opacity-60">아티스트 점수 Top 15</p>
+        <p className="mt-1 text-sm opacity-60">아티스트 점수 Top 30</p>
       </header>
 
       {ranking.length > 0 ? (
@@ -490,7 +491,7 @@ export function ArtistsTopContent() {
                 <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
               </div>
               <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                {ranking.slice(3).map((item, index) => (
+                {ranking.slice(3, 15).map((item, index) => (
                   <ArtistRankCard
                     key={item.name}
                     item={item}
@@ -500,6 +501,26 @@ export function ArtistsTopContent() {
                 ))}
               </div>
             </>
+          ) : null}
+          {ranking.length > 15 ? (
+            <RankListSection
+              items={ranking.slice(15)}
+              renderRow={(item) => ({
+                key: item.name,
+                rank: item.rank,
+                imageUrl: item.imageUrl,
+                name: item.name,
+                badges: [
+                  item.country
+                    ? `${countryFlag(item.country) ? `${countryFlag(item.country)} ` : ''}${item.country}`
+                    : '',
+                  item.artistType ?? '',
+                ].filter(Boolean),
+                meta: `앨범 ${item.albumCount}장 · 청취 ${item.listenCount}회`,
+                score: item.displayScore,
+                onActivate: () => setViewingArtistName(item.name),
+              })}
+            />
           ) : null}
         </>
       ) : (

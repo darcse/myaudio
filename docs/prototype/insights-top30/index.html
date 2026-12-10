@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인사이트 Top 30 프로토타입</title>
+<style>
+:root{--background:#faf7f2;--foreground:#1c1917;--border:rgba(70,45,35,.12);--card-bg:#fffdf9;--badge-bg:rgba(122,46,58,.09);--accent:#7a2e3a;--accent-fg:#fff;--shadow:0 12px 28px rgba(80,50,40,.09);--panel:#f3eee6}
+@media (prefers-color-scheme:dark){:root{--background:#0f0d0c;--foreground:#f5f0ea;--border:rgba(255,240,230,.1);--card-bg:#1c1917;--badge-bg:rgba(217,139,150,.16);--accent:#d98b96;--accent-fg:#240c11;--shadow:0 10px 30px rgba(0,0,0,.5);--panel:#171413}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--foreground);font:14px/1.45 -apple-system,"Apple SD Gothic Neo",system-ui,sans-serif}
+.app{display:grid;grid-template-columns:320px 1fr;min-height:100vh}
+@media(max-width:860px){.app{grid-template-columns:1fr}}
+aside{background:var(--panel);border-right:1px solid var(--border);padding:16px;overflow:auto}
+aside h1{font-size:16px;margin:0 0 4px}
+aside .sub{font-size:12px;opacity:.6;margin:0 0 14px}
+fieldset{border:0;border-top:1px solid var(--border);padding:12px 0 4px;margin:0}
+legend{font-size:11px;font-weight:700;letter-spacing:.08em;opacity:.55;padding:0;text-transform:uppercase}
+.opts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.opts.row{flex-direction:row;flex-wrap:wrap}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card-bg);cursor:pointer;font-size:13px}
+.opt input{margin-top:2px;accent-color:var(--accent)}
+.opt small{display:block;opacity:.6;font-size:11px}
+.opt:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.opts.row .opt{padding:6px 12px}
+.presets button{font:inherit;font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+.presets button:hover{background:var(--badge-bg)}
+.result{margin-top:10px;padding:10px;border:1px dashed var(--border);border-radius:10px;font-size:12px;white-space:pre-wrap;background:var(--card-bg)}
+.copy{margin-top:6px;font:inherit;font-size:12px;padding:6px 12px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-fg);cursor:pointer}
+main{padding:16px;overflow:auto}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{padding:6px 14px;border-radius:999px;border:1px solid var(--border);background:var(--card-bg);cursor:pointer;font:inherit;font-size:13px;color:inherit}
+.tab[aria-selected=true]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.frame{margin:0 auto;container-type:inline-size;container-name:pv;border:1px solid var(--border);border-radius:14px;padding:20px;background:var(--background);transition:max-width .2s}
+h2.t{font-size:22px;margin:0}
+.t-sub{opacity:.6;font-size:13px;margin:2px 0 20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@container pv (max-width:760px){.grid3{grid-template-columns:repeat(2,1fr)}.grid4{grid-template-columns:repeat(3,1fr)}}
+@container pv (max-width:480px){.grid3{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,1fr)}}
+.card{border:1px solid var(--border);border-radius:12px;background:var(--card-bg);padding:12px;min-width:0}
+.card.p1{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 28px color-mix(in srgb,var(--accent) 38%,transparent)}
+.img{aspect-ratio:1;border-radius:10px;background:var(--badge-bg);display:flex;align-items:center;justify-content:center;font-size:11px;opacity:.9;color:var(--accent);box-shadow:var(--shadow)}
+.card b{display:block;margin-top:8px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .m{font-size:11px;opacity:.6;margin-top:2px}
+.score{font-weight:700;font-variant-numeric:tabular-nums}
+.sep{display:flex;align-items:center;gap:14px;margin:26px 0 16px;font-size:12px;letter-spacing:.3em;opacity:.6}
+.sep:before,.sep:after{content:"";height:1px;flex:1;background:var(--border)}
+.list{display:flex;flex-direction:column;gap:6px}
+.list.two{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+@container pv (max-width:760px){.list.two{grid-template-columns:1fr}}
+.row{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;background:var(--card-bg);padding:0 12px;height:var(--rh,44px);cursor:pointer;min-width:0}
+.row:hover{opacity:.9}
+.rk{width:24px;text-align:right;font-size:12px;font-weight:700;opacity:.55;font-variant-numeric:tabular-nums;flex:none}
+.th{width:var(--th,32px);height:var(--th,32px);border-radius:6px;background:var(--badge-bg);flex:none}
+.nm{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{font-weight:400;opacity:.6;margin-left:8px}
+.bd{font-size:11px;padding:1px 8px;border-radius:999px;background:var(--badge-bg);white-space:nowrap;flex:none}
+.st{font-size:12px;opacity:.65;white-space:nowrap;flex:none}
+.bar{width:90px;height:6px;border-radius:3px;background:var(--badge-bg);flex:none;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.sc{width:34px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+@container pv (max-width:560px){.bd,.bar,.st.hide-s{display:none}}
+.more{display:block;width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--card-bg);color:inherit;font:inherit;cursor:pointer}
+.note{font-size:11px;opacity:.5;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <h1>Top 30 확장 — 선택형 프로토타입</h1>
+  <p class="sub">인사이트 · 아티스트 / 앨범. 1~15위는 기존 그대로, 16~30위를 한 줄 카드로.</p>
+
+  <fieldset><legend>빠른 조합</legend>
+    <div class="opts row presets">
+      <button data-p="plain">기본 한 줄</button>
+      <button data-p="dense">촘촘 2열</button>
+      <button data-p="fold">접기 + 막대</button>
+    </div>
+  </fieldset>
+
+  <fieldset><legend>화면 폭</legend>
+    <div class="opts row" id="g-w"></div>
+  </fieldset>
+  <fieldset><legend>16~30위 행 구조</legend>
+    <div class="opts" id="g-row"></div>
+  </fieldset>
+  <fieldset><legend>배치</legend>
+    <div class="opts" id="g-lay"></div>
+  </fieldset>
+  <fieldset><legend>섬네일 크기</legend>
+    <div class="opts row" id="g-th"></div>
+  </fieldset>
+  <fieldset><legend>노출 방식</legend>
+    <div class="opts" id="g-fold"></div>
+  </fieldset>
+
+  <div class="result" id="out"></div>
+  <button class="copy" id="copy">선택 결과 복사</button>
+</aside>
+
+<main>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="artist">Artists</button>
+    <button class="tab" role="tab" data-tab="album">Albums</button>
+  </div>
+  <div class="frame" id="frame"></div>
+  <p class="note">데이터·점수는 모두 자리표시(가짜 값)입니다. 섬네일 자리에는 실제 프로필/커버 이미지가 들어갑니다.</p>
+</main>
+</div>
+
+<script>
+const GROUPS={
+ w:[['pc','PC'],['tab','태블릿'],['mob','모바일']],
+ row:[['A','A 최소형','순위 · 섬네일 · 이름 · 점수'],['B','B 정보형','+ 국가/유형 배지 · 앨범·청취 수'],['C','C 막대형','+ 점수 막대(상대 길이)']],
+ lay:[['1','1열 목록','가장 목록답다. 15장 세로 스크롤'],['2','2열 목록','세로 길이 절반. 좁은 폭에선 1열로']],
+ th:[['24','24px'],['32','32px'],['40','40px']],
+ fold:[['all','바로 30위까지'],['fold','16~30은 "더 보기" 눌러야 펼침']]
+};
+const DEF={w:'pc',row:'B',lay:'1',th:'32',fold:'all',tab:'artist',open:'0'};
+const PRESETS={plain:{row:'A',lay:'1',th:'32',fold:'all'},dense:{row:'B',lay:'2',th:'24',fold:'all'},fold:{row:'C',lay:'1',th:'32',fold:'fold'}};
+let S={...DEF};
+function readHash(){try{const p=new URLSearchParams(location.hash.slice(1));for(const k in DEF)if(p.has(k))S[k]=p.get(k)}catch(e){}}
+function writeHash(){try{history.replaceState(null,'','#'+new URLSearchParams(S))}catch(e){}}
+
+function build(id,key,items){const el=document.getElementById(id);el.innerHTML='';
+ items.forEach(([v,l,d])=>{const lb=document.createElement('label');lb.className='opt';
+  lb.innerHTML=`<input type="radio" name="${key}" value="${v}"><span>${l}${d?`<small>${d}</small>`:''}</span>`;
+  lb.querySelector('input').onchange=()=>{S[key]=v;S.open='0';render()};el.appendChild(lb)})}
+build('g-w','w',GROUPS.w);build('g-row','row',GROUPS.row);build('g-lay','lay',GROUPS.lay);
+build('g-th','th',GROUPS.th);build('g-fold','fold',GROUPS.fold);
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{Object.assign(S,PRESETS[b.dataset.p],{open:'0'});render()});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;S.open='0';render()});
+
+const NAMES=['Alpha Echo','Blue Meridian','Cinder Hall','Dawn Parade','Ember Field','Fable North','Glass Orchard','Hollow Sun','Iris Quarter','Juniper Line','Kite Season','Low Harbor','Moss Choir','Night Atlas','Opal Drift','Paper Lantern','Quiet Rail','Red Lowland','Silver Tide','Tin Garden','Umber Room','Velvet Gate','Wren Circuit','Xylo Park','Yarrow Hill','Zephyr Court','Amber Static','Birch Signal','Coral Mine','Dusk Library'];
+const ALB=['Midnight Letters','Salt & Static','Slow Weather','Paper Moons','Afterglow Rooms','Tidal Notes','Glass Season','Winter Cartography','Blue Hour Tapes','Soft Machine Dreams'];
+const COUNTRIES=['🇰🇷 한국','🇬🇧 영국','🇺🇸 미국','🇯🇵 일본','🇩🇪 독일'];
+const TYPES=['솔로','밴드','그룹'];
+function data(kind){return NAMES.map((n,i)=>{const sc=Math.round(97-i*1.4-(i%3));return{rank:i+1,name:kind==='artist'?n:ALB[i%ALB.length]+(i>9?' II':''),sub:kind==='artist'?'':n,c:COUNTRIES[i%5],t:kind==='artist'?TYPES[i%3]:'앨범 · '+(2018+i%8),a:kind==='artist'?`앨범 ${3+i%7}장 · 청취 ${40-i}회`:`청취 ${40-i}회 · ${10+i%5}곡`,sc}})}
+
+function bigCard(d,cls){return `<div class="card ${cls||''}"><div class="img">${d.rank<=3?'#'+d.rank+' ':''}IMG</div><b>${d.name}</b>${d.sub?`<div class="m">${d.sub}</div>`:''}<div class="m">${d.c} · ${d.t}</div><div class="m"><span class="score">${d.sc}점</span> · ${d.a}</div></div>`}
+function rowHtml(d){const th=`<span class="th"></span>`;
+ let h=`<div class="row" style="--th:${S.th}px;--rh:${Math.max(44,+S.th+12)}px"><span class="rk">${d.rank}</span>${th}<span class="nm">${d.name}${d.sub?`<small>${d.sub}</small>`:''}</span>`;
+ if(S.row!=='A'){h+=`<span class="bd">${d.c}</span><span class="bd">${d.t}</span><span class="st hide-s">${d.a}</span>`}
+ if(S.row==='C'){h+=`<span class="bar"><i style="width:${d.sc}%"></i></span>`}
+ return h+`<span class="sc">${d.sc}</span></div>`}
+
+function render(){
+ for(const k of ['w','row','lay','th','fold'])document.querySelectorAll(`input[name=${k}]`).forEach(i=>i.checked=i.value===S[k]);
+ document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
+ const kind=S.tab,D=data(kind),fr=document.getElementById('frame');
+ fr.style.maxWidth={pc:'1100px',tab:'760px',mob:'390px'}[S.w];
+ const label=kind==='artist'?'아티스트 점수':'앨범 점수';
+  const rest=D.slice(15,30);
+ const open=S.fold==='all'||S.open==='1';
+ let h=`<h2 class="t">Hall of Fame</h2><p class="t-sub">${label} Top 30</p>`;
+ h+=`<div class="grid3">${D.slice(0,3).map((d,i)=>bigCard(d,i===0?'p1':'')).join('')}</div>`;
+ h+=`<div class="sep">4 – 15</div><div class="grid4">${D.slice(3,15).map(d=>bigCard(d)).join('')}</div>`;
+ h+=`<div class="sep">16 – 30</div>`;
+ if(open){h+=`<div class="list ${S.lay==='2'?'two':''}">${rest.map(rowHtml).join('')}</div>`;
+  if(S.fold==='fold')h+=`<button class="more" id="tog">접기</button>`}
+ else h+=`<button class="more" id="tog">16 – 30위 더 보기 (15)</button>`;
+ fr.innerHTML=h;
+ const t=document.getElementById('tog');if(t)t.onclick=()=>{S.open=S.open==='1'?'0':'1';render()};
+ const rowL=GROUPS.row.find(x=>x[0]===S.row)[1],layL=GROUPS.lay.find(x=>x[0]===S.lay)[1];
+ document.getElementById('out').textContent=`Top 30 확장 선택\n- 16~30위 행: ${rowL}\n- 배치: ${layL}\n- 섬네일: ${S.th}px\n- 노출: ${S.fold==='all'?'바로 30위까지':'"더 보기"로 펼침'}\n- 1~15위: 기존 유지\n- 적용: Artists·Albums 동시`;
+ writeHash();
+}
+document.getElementById('copy').onclick=async()=>{const b=document.getElementById('copy');try{await navigator.clipboard.writeText(document.getElementById('out').textContent);b.textContent='복사됨'}catch(e){b.textContent='복사 실패 — 직접 선택해 복사'}setTimeout(()=>b.textContent='선택 결과 복사',1500)};
+readHash();render();
+</script>
+</body>
+</html>

@@ -22,8 +22,9 @@ import { applyAlbumNameRetarget } from '@/app/artists/lib/updateArtistNames';
 import { applyAlbumProfileFieldsRetarget } from '@/app/artists/lib/updateArtistProfileFields';
 import { buildListenHistoryIndex } from '@/app/artists/utils';
 import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
+import { RankListSection } from './RankListSection';
 
-const TOP_LIMIT = 15;
+const TOP_LIMIT = 30;
 const GENRE1_CHIP_STYLE = {
   background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
   color: 'var(--accent)',
@@ -512,7 +513,7 @@ export function AlbumsTopContent() {
       <style>{RISE_CSS}</style>
       <header className="mb-8">
         <h2 className="text-2xl font-bold">Hall of Fame</h2>
-        <p className="mt-1 text-sm opacity-60">취향 점수 Top 15</p>
+        <p className="mt-1 text-sm opacity-60">취향 점수 Top 30</p>
       </header>
 
       {ranking.length > 0 ? (
@@ -536,7 +537,7 @@ export function AlbumsTopContent() {
                 <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
               </div>
               <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                {ranking.slice(3).map((item, index) => (
+                {ranking.slice(3, 15).map((item, index) => (
                   <AlbumRankCard
                     key={item.album.id}
                     item={item}
@@ -547,6 +548,33 @@ export function AlbumsTopContent() {
                 ))}
               </div>
             </>
+          ) : null}
+          {ranking.length > 15 ? (
+            <RankListSection
+              items={ranking.slice(15)}
+              renderRow={(item) => {
+                const releaseYear = releaseYearFromAlbum(item.album);
+                const genre1 = item.album.genre1?.trim() ?? '';
+                return {
+                  key: String(item.album.id),
+                  rank: item.rank,
+                  imageUrl: item.album.cover_image_url,
+                  name: item.album.album_name,
+                  subtitle: item.album.artist?.trim() || null,
+                  onSubtitleClick: () => {
+                    const artistName = item.album.artist?.trim() ?? '';
+                    if (artistName) setViewingArtistName(artistName);
+                  },
+                  badges: [
+                    releaseYear != null ? String(releaseYear) : '',
+                    genre1 ? genre1.toUpperCase() : '',
+                  ].filter(Boolean),
+                  meta: `청취 ${item.listenCount}회`,
+                  score: item.score,
+                  onActivate: () => setViewingAlbum(item.album),
+                };
+              }}
+            />
           ) : null}
         </>
       ) : (

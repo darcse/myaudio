@@ -1,0 +1,35 @@
+{
+  "id": "T-200",
+  "feature_id": "STATS-006",
+  "reason": "spec-change",
+  "origin": "JW 결정(2026-12-10) — 앨범 많은 아티스트 불리 문제: 상위 5장 평균 + 최소 3장",
+  "review": "none",
+  "goal": "아티스트 기본 점수를 대상 앨범 전체 평균에서 점수 상위 5장 평균으로 바꾸고, 랭킹 후보를 대상 앨범 3장 이상으로 올린다.",
+  "context": "src/lib/artistTasteScore.ts만 로직을 바꾼다.\n- 기본 점수 = 그 아티스트 대상 앨범 점수를 내림차순 정렬해 상위 5장(5장 미만이면 있는 만큼)의 평균. 5는 export 상수 ARTIST_TASTE_SCORE_TOP_ALBUMS = 5로 둔다.\n- ARTIST_TASTE_SCORE_MIN_ALBUMS를 3으로 올린다.\n- 보유 규모 가점(앨범 수)·청취 가점은 대상 앨범 전체 기준 그대로다. 앨범 수 구간표에서 min 2 항목은 최소 3장 때문에 도달 불가가 되므로 지운다(이번 변경이 만든 죽은 항목).\n- 카드의 averageScore 값은 상위 5장 평균이 되며, ArtistsTopContent.tsx 카드의 '평균 {n}' 표기를 '상위 5장 평균 {n}'으로 바꾼다. 필드 이름은 바꾸지 않아도 된다(바꾸면 사용처를 전부 맞춘다).\n- 문서 반영: docs/specs/dashboard-insights.md Artists 줄과 feature_list/STATS.json STATS-006의 description·steps에서 '대상 앨범 평균'→'상위 5장 평균', '2장 미만'→'3장 미만', 앨범 1장뿐인 아티스트 step은 '3장 미만'에 맞게 고친다.\n정렬(점수→청취→이름)·제외 규칙·청취 구간표·상한 100은 그대로다.",
+  "scope": {
+    "in": [
+      "src/lib/artistTasteScore.ts",
+      "src/app/insights/_components/ArtistsTopContent.tsx (평균 표기 문구만)",
+      "docs/specs/dashboard-insights.md",
+      "feature_list/STATS.json (STATS-006 문구만)"
+    ],
+    "out": [
+      "앨범 점수 로직",
+      "청취 구간표·정렬·제외 규칙",
+      "카드 레이아웃",
+      "passes 변경",
+      "DB 스키마·SQL",
+      "주석 추가, 인접 코드 개선"
+    ]
+  },
+  "done": [
+    "기본 점수가 점수 상위 5장 평균이고 상수로 분리돼 있다",
+    "대상 앨범 3장 미만 아티스트는 목록에 없다",
+    "앨범 수 구간표에서 도달 불가한 항목이 없다",
+    "카드에 '상위 5장 평균'으로 표기된다",
+    "스펙 문서와 STATS-006 문구가 새 규칙과 일치한다",
+    "npx tsc --noEmit, npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약: artistTasteScore.ts에서 기본 점수를 대상 앨범 점수를 내림차순 정렬한 상위 ARTIST_TASTE_SCORE_TOP_ALBUMS(5)장 평균으로 바꿨다. ARTIST_TASTE_SCORE_MIN_ALBUMS는 3이고, 보유 규모 가점·청취 가점은 대상 앨범 전체 기준 그대로다. 앨범 수 구간표에서 min 2 항목을 지웠다. averageScore는 상위 5장 평균이며 카드 표기를 '상위 5장 평균'으로 바꿨다. 스펙 Artists 줄과 STATS-006 description·steps를 상위 5장 평균·3장 미만에 맞게 고쳤다. 정렬·제외 규칙·청취 구간표·상한 100은 그대로다.\n건너뛴 항목: 앨범 점수 로직, 청취 구간표·정렬·제외 규칙, 카드 레이아웃, passes, DB·SQL은 변경하지 않음. 브라우저 동작은 JW 확인 대상.\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 @next/next/no-img-element warning 3건, 이번 변경 파일 아님).\ngit diff --stat: dashboard-insights.md | 2 +-, STATS.json | 4 +--, ArtistsTopContent.tsx | 4 +--, artistTasteScore.ts | 10 +++++--. TASK.json은 status·result만 갱신."
+}
