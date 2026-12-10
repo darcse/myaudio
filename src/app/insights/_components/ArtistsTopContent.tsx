@@ -12,6 +12,7 @@ import {
   type TasteScoreBatchInputs,
 } from '@/lib/albumTasteScoreInputs';
 import {
+  ARTIST_TASTE_SCORE_TOP_ALBUMS,
   buildArtistTasteScoreRanking,
   type ArtistTasteScoreEntry,
 } from '@/lib/artistTasteScore';
@@ -132,6 +133,10 @@ function ArtistRankCard({
   onArtistClick: (name: string) => void;
 }) {
   const isPodium = item.rank <= 3;
+  const averageLabel =
+    item.albumCount < ARTIST_TASTE_SCORE_TOP_ALBUMS
+      ? '평균'
+      : `상위 ${ARTIST_TASTE_SCORE_TOP_ALBUMS}장 평균`;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
@@ -216,7 +221,7 @@ function ArtistRankCard({
                 </span>
               </div>
               <p className="text-xs opacity-60">
-                앨범 {item.albumCount}장 · 청취 {item.listenCount}회 · 상위 5장 평균 {item.averageScore}
+                앨범 {item.albumCount}장 · 청취 {item.listenCount}회 · {averageLabel} {item.averageScore}
               </p>
             </>
           ) : (
@@ -225,7 +230,7 @@ function ArtistRankCard({
               <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs opacity-70 [&_span]:leading-none">
                 <span>앨범 {item.albumCount}장</span>
                 <span>청취 {item.listenCount}회</span>
-                <span>상위 5장 평균 {item.averageScore}</span>
+                <span>{averageLabel} {item.averageScore}</span>
               </div>
             </div>
           )}
