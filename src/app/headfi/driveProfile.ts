@@ -1,9 +1,12 @@
+export type DriveProfileKind = 'headphone' | 'earphone';
+
 export type DriveProfileInput = {
   impedance: string | number | null | undefined;
   dbV: string | number | null | undefined;
   dbMw: string | number | null | undefined;
   isPlanar: boolean;
   isElectrostatic: boolean;
+  kind: DriveProfileKind;
 };
 
 export type DriveProfile = {
@@ -37,7 +40,14 @@ function volumeTypeForImpedance(impedance: number, isPlanar: boolean): string {
   return '전압형';
 }
 
-function volumeFromDbV(dbV: number): VolumeGrade {
+function volumeFromDbV(dbV: number, kind: DriveProfileKind): VolumeGrade {
+  if (kind === 'earphone') {
+    if (dbV > 125) return 'S';
+    if (dbV >= 120) return 'A';
+    if (dbV >= 113) return 'B';
+    if (dbV >= 105) return 'C';
+    return 'D';
+  }
   if (dbV > 116) return 'S';
   if (dbV >= 106) return 'A';
   if (dbV >= 100) return 'B';
@@ -45,7 +55,10 @@ function volumeFromDbV(dbV: number): VolumeGrade {
   return 'D';
 }
 
-function demoteVolume(volume: VolumeGrade): VolumeGrade {
+function demoteVolume(volume: VolumeGrade, kind: DriveProfileKind): VolumeGrade {
+  if (kind === 'earphone') {
+    if (volume === 'C' || volume === 'D') return volume;
+  }
   const idx = VOLUME_GRADES.indexOf(volume);
   if (idx < 0 || idx >= VOLUME_GRADES.length - 1) return volume;
   return VOLUME_GRADES[idx + 1];
@@ -74,9 +87,9 @@ export function calculateReceiverDriveProfile(input: DriveProfileInput): DrivePr
   }
 
   const volumeType = volumeTypeForImpedance(impedance, input.isPlanar);
-  let volume = volumeFromDbV(dbV);
+  let volume = volumeFromDbV(dbV, input.kind);
   if (input.isPlanar && dbMw <= 93) {
-    volume = demoteVolume(volume);
+    volume = demoteVolume(volume, input.kind);
   }
 
   return { volumeType, volume };

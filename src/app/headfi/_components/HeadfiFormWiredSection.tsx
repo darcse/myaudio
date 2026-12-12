@@ -33,6 +33,7 @@ function applyDriveProfileIfReady(
     dbMw: next.db2,
     isPlanar: kind === 'headphone' ? next.type2 === '평판형' : isEarphonePlanarOnly(next.type2),
     isElectrostatic: kind === 'headphone' ? next.type2 === '정전형' : false,
+    kind,
   });
   if (!profile) return null;
   return { volume: profile.volume, volume_type: profile.volumeType };

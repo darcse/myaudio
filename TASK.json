@@ -1,37 +1,31 @@
 {
-  "id": "T-205",
+  "id": "T-206",
   "feature_id": "GEAR-065",
   "reason": "spec-change",
-  "origin": "JW 요청(2026-12-12) — 유선 이어폰 폼을 유선 헤드폰과 같은 모양으로 바꾸고 타입2를 드라이버 중복 선택으로 변경, 구동력 자동 계산을 이어폰까지 확장",
+  "origin": "JW 요청(2026-12-12) — 볼륨 구동력 등급 기준을 헤드폰과 이어폰으로 분리",
   "review": "none",
-  "goal": "유선 이어폰 등록·수정 폼을 유선 헤드폰 폼과 같은 배치로 바꾸고, 타입2를 드라이버 종류 중복 선택(체크박스)으로 바꾼다. 볼륨 구동력·구동 타입 칸과 자동 계산(T-204)을 이어폰에도 적용한다.",
-  "context": "대상: src/app/headfi/_components/HeadfiFormWiredSection.tsx(유선 헤드폰·이어폰 공용 섹션). 지금은 `if (isHeadphone)` 분기가 새 배치, 이어폰은 기존 모양(셀렉트, 유닛 입력, 볼륨 구동력·구동 타입 칸 없음)이다. 이 분기를 헤드폰·이어폰 공용 배치로 합친다(JSX 중복을 늘리지 않는다). 직전 T-204 커밋 기준으로 시작한다.\n\n이어폰 폼 배치(헤드폰과 같은 순서):\n1. 타입1 라디오: 오픈형 / 세미 오픈 / 커널형 (이어폰의 기존 타입1 옵션 그대로)\n2. 타입2 체크박스 그룹(중복 선택): DD, BA, Planar, EST, BCD(골전도), MEMS, PZT(압전), 기타. 라벨 문구가 곧 저장 값이다(예: 'BCD(골전도)')\n3. 임피던스 · db SPL/V · db/mW · 연결 단자 한 줄(헤드폰과 같음)\n4. 볼륨 구동력 · 구동 타입 (헤드폰과 같은 옵션, '전용'·'전용 앰프' 포함)\n5. 매칭 조합 · Gain\n6. 구분선 + 구입일·구매가·구매 형태·보유 상태(HeadfiFormDacPurchaseRow) → 기타 → 특징\n유닛 입력은 이어폰 폼에서도 삭제한다.\n\n타입2 저장 형식: 선택한 값을 옵션 나열 순서대로 ' + '로 이어 붙인 한 문자열을 formData.type2에 저장한다(예: 'DD + BA'). 읽을 때는 ' + '로 나눈다. 하나도 선택하지 않으면 빈 문자열. 기존 이어폰 데이터의 'Over-ear'·'Under-ear' 같은 옛 값은 새 옵션에 없어 아무것도 체크되지 않은 것으로 보인다 — 마이그레이션하지 않고 그대로 두며, 사용자가 체크를 바꾸면 새 값으로 덮어쓴다(옛 값을 체크 목록에 끼워 넣지 않는다).\n\n자동 계산(T-204의 driveProfile.ts·applyDriveProfileIfReady 재사용):\n- 이어폰의 isPlanar는 선택된 드라이버 목록이 정확히 ['Planar'] 하나일 때만 true(DD+Planar 같은 중복 선택은 false).\n- 이어폰의 isElectrostatic는 항상 false다. EST를 골라도 '전용 앰프'·'전용'을 채우지 않는다. EST 포함 여부와 관계없이 임피던스·db 값으로 일반 규칙을 따른다.\n- 헤드폰 동작(type2 === '평판형' → isPlanar, '정전형' → isElectrostatic)은 바꾸지 않는다.\n- 실행 시점은 T-204와 같다: 타입2 체크 변경, 임피던스, db SPL/V, db/mW를 바꿀 때만. 폼을 열거나 저장할 때, 수정 모드로 열 때는 기존 volume·volume_type을 덮어쓰지 않는다. 값이 비어 있으면 기존 값 유지.\n\n건드리지 않는 것: 무선 이어폰 폼(HeadfiFormWirelessSection)의 타입2(Over-ear/Under-ear), HeadfiLibraryContent의 타입2 필터(값 일치 방식이라 중복 선택 값은 필터에 안 걸릴 수 있다 — 고치지 말고 result에 보고), 헤드폰 배치·동작.\n\n주의: 같은 파일의 헤드폰 분기를 합칠 때 헤드폰 쪽 결과(배치·라디오 옵션·자동 계산·옵션 목록)가 변하지 않아야 한다. 체크박스 그룹은 기존 RadioGroupField와 같은 모양(라벨 + 가로 나열)으로 만든다.",
+  "goal": "calculateReceiverDriveProfile의 볼륨 구동력 등급(volume) 계산 기준을 헤드폰과 이어폰으로 분리한다. 구동 타입(volume_type) 규칙과 정전형 처리는 바꾸지 않는다.",
+  "context": "대상: src/app/headfi/driveProfile.ts 의 calculateReceiverDriveProfile과 그 호출부(src/app/headfi/_components/HeadfiFormWiredSection.tsx의 applyDriveProfileIfReady, 이미 kind 'headphone'|'earphone'을 갖고 있다). 입력에 기기 종류(예: kind: 'headphone' | 'earphone')를 추가해 함수가 기준을 고르게 한다.\n\n헤드폰(dB/V 기준, 기존 유지): dbV > 116 → S, >= 106 → A, >= 100 → B, >= 95 → C, < 95 → D. isPlanar이고 dbMw <= 93이면 한 단계 하향(S→A, A→B, B→C, C→D, D 유지).\n\n이어폰(dB/V 기준, 신규): dbV > 125 → S, >= 120 → A, >= 113 → B, >= 105 → C, < 105 → D. isPlanar(Planar 단독)이고 dbMw <= 93이면 한 단계 하향하되, 기본 등급이 C 이상일 때는 C까지만 내려간다: S→A, A→B, B→C, C→C(유지), D→D(유지).\n\n구동 타입 규칙, 정전형 우선 처리(isElectrostatic → '전용 앰프'·'전용'), 실행 조건(임피던스>0, dbV·dbMw 유효), 실행 시점(onChange만)은 변경 없음. 기존 등록 데이터 백필은 이번 범위가 아니다.",
   "scope": {
     "in": [
-      "src/app/headfi/_components/HeadfiFormWiredSection.tsx",
-      "src/app/headfi/driveProfile.ts (이어폰 isPlanar 판별 헬퍼 추가 등, 계산 규칙 본문은 변경 금지)",
-      "필요 시 src/app/headfi/ 아래 새 옵션 상수·파싱 유틸 파일"
+      "src/app/headfi/driveProfile.ts",
+      "src/app/headfi/_components/HeadfiFormWiredSection.tsx (kind 전달에 필요한 최소 수정만)"
     ],
     "out": [
-      "무선 이어폰 폼, 스피커·DAC 계열 폼",
-      "HeadfiLibraryContent 타입2 필터, HeadfiList·InfoSection 표시",
-      "기존 이어폰 type2 데이터 마이그레이션, DB·SQL",
-      "actions.ts 저장 로직, 매칭 점수·AI 프롬프트",
-      "헤드폰 폼 배치·동작 변경",
+      "구동 타입 규칙·정전형 처리 변경",
+      "폼 배치·옵션 변경, 무선 폼",
+      "기존 등록 데이터 백필·DB·SQL",
       "feature_list passes 변경",
       "dev 서버·build·브라우저 조작·git add·commit·push"
     ]
   },
   "done": [
-    "유선 이어폰 폼이 헤드폰과 같은 순서로 배치되고 유닛 입력이 없다",
-    "이어폰 타입1은 오픈형·세미 오픈·커널형 라디오, 타입2는 DD·BA·Planar·EST·BCD(골전도)·MEMS·PZT(압전)·기타 체크박스(중복 선택)다",
-    "타입2는 ' + '로 이은 문자열로 저장되고 수정 폼에서 다시 열면 같은 체크 상태가 복원된다",
-    "이어폰에 볼륨 구동력·구동 타입 선택칸이 생기고 자동 계산이 임피던스·db·타입2 변경 때만 돈다",
-    "이어폰은 Planar만 단독 선택일 때 평판형 규칙을 쓰고, EST를 골라도 '전용 앰프'·'전용'이 채워지지 않는다",
-    "헤드폰 폼의 배치와 자동 계산은 변경 전과 같다",
-    "옛 값(Over-ear 등)이 든 기기를 열기만 해서는 type2·volume·volume_type이 바뀌지 않는다",
+    "헤드폰 등급 결과가 변경 전과 같다(경계 95·100·106·116, 평판형 dbMw 93 하향 포함)",
+    "이어폰 등급이 105·113·120·125 경계로 계산된다(125 초과 S, 125는 A)",
+    "이어폰 평판형 단독 & dbMw <= 93이면 S→A, A→B, B→C로 내려가고 C·D는 그대로다",
+    "구동 타입과 정전형 결과는 변경 전과 같다",
     "npx tsc --noEmit, npm run lint 통과"
   ],
   "status": "done",
-  "result": "변경 요약: HeadfiFormWiredSection을 헤드폰·이어폰 공용 배치로 합침. 이어폰 타입1 라디오(오픈형·세미 오픈·커널형), 타입2 체크박스(DD·BA·Planar·EST·BCD(골전도)·MEMS·PZT(압전)·기타) + ' + ' 직렬화(earphoneType2.ts). 유닛 입력 제거, 볼륨 구동력·구동 타입·자동계산을 이어폰에도 적용. driveProfile.ts에 isEarphonePlanarOnly 추가(계산 본문 변경 없음). 이어폰 isElectrostatic=false(EST여도 전용 미적용). 헤드폰은 type2===평판형/정전형 규칙·라디오·배치 유지.\n\n건너뛴 항목: 무선 폼·라이브러리 필터·표시·마이그레이션·actions/매칭/AI·passes·git(scope.out).\n\n검증: tsc 통과, lint 통과(기존 no-img-element 경고 3건). tsx 확인 — isEarphonePlanarOnly: Planar만 true, DD+Planar/EST 혼합·Over-ear·빈값 false. serialize(['BA','DD','EST'])→'DD + BA + EST', parse 복원, Over-ear→[], toggle 시 옵션 순서 유지·옛값 덮어씀. EST+일반규칙→전류형/S(전용 아님), Planar단독+dbMw93→A demote.\n\ngit diff --stat: HeadfiFormWiredSection.tsx, driveProfile.ts(+헬퍼), earphoneType2.ts(신규), TASK.json.\n\n범위 밖 보고: HeadfiLibraryContent 타입2 필터는 헤드폰만 exact match(item.type2===filter). 이어폰 카테고리에는 타입2 필터 UI가 없어 당장 깨지진 않음. 나중에 이어폰 필터를 같은 exact 방식으로 넣으면 'DD + BA'가 'DD'에 안 걸림. HeadfiList 타입2 배지도 헤드폰만 표시. InfoSection 등은 type2 문자열 그대로 보여줄 가능성(미수정)."
+  "result": "변경 요약: driveProfile.ts에 kind('headphone'|'earphone') 입력 추가. 헤드폰 등급 기준(>116/106/100/95) 유지, 이어폰 신규(>125/120/113/105). 평판형 dbMw<=93 하향은 헤드폰 S→A…C→D·D유지, 이어폰은 S→A·A→B·B→C·C·D유지. HeadfiFormWiredSection applyDriveProfileIfReady에서 kind 전달만 추가. 구동 타입·정전형 로직 변경 없음.\n\n건너뛴 항목: 폼 배치·옵션·백필·DB·passes·git(scope.out).\n\n검증: tsc 통과, lint 통과(기존 no-img-element 경고 3건). tsx — hp 116.1S/116A/106A/100B/95C/94.9D, planar93 demote A·93.1 S·C→D·D유지; ep 125.1S/125A/120A/113B/105C/104.9D, planar93 S→A A→B B→C C유지 D유지·93.1 S; electro 전용, z60 전류형/z60.1 혼합형.\n\ngit diff --stat: driveProfile.ts, HeadfiFormWiredSection.tsx(+kind), TASK.json."
 }
