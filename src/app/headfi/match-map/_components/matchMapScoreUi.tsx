@@ -24,30 +24,30 @@ export function compareHpModelNames(a: Headfi, b: Headfi): number {
 }
 
 export function scoreCellBackground(total: number): string {
-  if (total >= 265) {
+  if (total >= 270) {
     return 'color-mix(in srgb, var(--gold) 68%, var(--card-bg))';
   }
-  if (total >= 250) {
+  if (total >= 260) {
     return 'color-mix(in srgb, var(--accent) 50%, var(--card-bg))';
   }
-  if (total >= 230) {
+  if (total >= 245) {
     return 'color-mix(in srgb, var(--accent) 20%, var(--card-bg))';
   }
-  if (total >= 205) {
+  if (total >= 230) {
     return 'var(--match-score-gray-strong)';
   }
   return 'var(--match-score-gray-soft)';
 }
 
 export function scoreCellTextColor(total: number): string {
-  if (total >= 250) return 'var(--accent-fg)';
+  if (total >= 260) return 'var(--accent-fg)';
   return 'var(--foreground)';
 }
 
 export function scoreTextColor(total: number): string {
-  if (total >= 265) return 'var(--gold)';
-  if (total >= 250) return 'var(--accent)';
-  if (total >= 230) return 'color-mix(in srgb, var(--accent) 45%, var(--muted))';
+  if (total >= 270) return 'var(--gold)';
+  if (total >= 260) return 'var(--accent)';
+  if (total >= 245) return 'color-mix(in srgb, var(--accent) 45%, var(--muted))';
   return 'var(--foreground)';
 }
 
