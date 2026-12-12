@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import {
+  HeadfiFormDacPurchaseRow,
   HeadfiFormMemoField,
   HeadfiFormPriceStatusRow,
   HeadfiFormPurchaseStatusRow,
@@ -53,6 +54,34 @@ function MatchingComboField({
   );
 }
 
+function RadioGroupField({
+  label,
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  name: string;
+  options: string[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="col-span-2">
+      <label className="mb-1 block text-sm font-semibold opacity-90">{label}</label>
+      <div className="flex flex-wrap gap-x-5 gap-y-2 py-2">
+        {options.map((option) => (
+          <label key={option} className="flex cursor-pointer items-center gap-1.5 text-sm">
+            <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} />
+            {option}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function HeadfiFormWiredSection({
   formData,
   setFormData,
@@ -60,6 +89,144 @@ export function HeadfiFormWiredSection({
 }: HeadfiFormWiredSectionProps) {
   const { cat, isHeadphone, isEarphoneType } = getHeadfiFormCategoryFlags(formData.category);
   const [sensitivityBasis, setSensitivityBasis] = useState<SensitivityBasis>('db1');
+
+  const renderImpedanceFields = (impedanceClass: string) => (
+    <>
+      <div className={impedanceClass}>
+        <HeadfiFormTextInput
+          label="임피던스 (Ω)"
+          field="impedance"
+          type="number"
+          formData={formData}
+          setFormData={setFormData}
+          onValueChange={(value) => {
+            setFormData((prev) => ({
+              ...prev,
+              ...applySensitivityFromImpedance(prev, value, sensitivityBasis),
+            }));
+          }}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-x-6 sm:contents">
+        <HeadfiFormTextInput
+          label="db SPL/V"
+          field="db1"
+          type="number"
+          formData={formData}
+          setFormData={setFormData}
+          onValueChange={(value) => {
+            setSensitivityBasis('db1');
+            setFormData((prev) => ({
+              ...prev,
+              ...applySensitivityFromDb1(prev, value),
+            }));
+          }}
+        />
+        <HeadfiFormTextInput
+          label="db/mW"
+          field="db2"
+          type="number"
+          formData={formData}
+          setFormData={setFormData}
+          onValueChange={(value) => {
+            setSensitivityBasis('db2');
+            setFormData((prev) => ({
+              ...prev,
+              ...applySensitivityFromDb2(prev, value),
+            }));
+          }}
+        />
+      </div>
+    </>
+  );
+
+  if (isHeadphone) {
+    return (
+      <>
+        <RadioGroupField
+          label="타입1"
+          name="headfi-type1"
+          options={['오픈형', '밀폐형']}
+          value={formData.type1}
+          onChange={(value) => setFormData({ ...formData, type1: value })}
+        />
+        <RadioGroupField
+          label="타입2"
+          name="headfi-type2"
+          options={['다이내믹', '평판형', '정전형', '기타']}
+          value={formData.type2}
+          onChange={(value) => setFormData({ ...formData, type2: value })}
+        />
+        <div className="col-span-2 flex flex-col gap-4 sm:grid sm:grid-cols-4 sm:gap-x-6">
+          {renderImpedanceFields('')}
+          <div>
+            <label className="mb-1 block text-sm font-semibold opacity-90">연결 단자</label>
+            <select
+              className="select-apple h-[42px] w-full px-3 py-2"
+              value={formData.connector}
+              onChange={(e) => setFormData({ ...formData, connector: e.target.value })}
+            >
+              <option value="">비워두기</option>
+              {HEADFI_CONNECTOR_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="col-span-2 grid grid-cols-2 gap-x-6 gap-y-4">
+          <div>
+            <label className="block text-sm font-semibold mb-1 opacity-90">볼륨 구동력</label>
+            <select className="select-apple px-3 py-2 w-full h-[42px]" value={formData.volume} onChange={(e) => setFormData({ ...formData, volume: e.target.value })}>
+              <option value="">선택</option>
+              <option value="S">S</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-semibold mb-1 opacity-90">구동 타입</label>
+            <select className="select-apple px-3 py-2 w-full h-[42px]" value={formData.volume_type} onChange={(e) => setFormData({ ...formData, volume_type: e.target.value })}>
+              <option value="">선택</option>
+              <option value="전압형">전압형</option>
+              <option value="전류형">전류형</option>
+              <option value="혼합형">혼합형</option>
+            </select>
+          </div>
+        </div>
+        <div className="col-span-2 grid grid-cols-2 gap-x-6 gap-y-4">
+          <div>
+            <label className="block text-sm font-semibold mb-1 opacity-90">매칭 조합</label>
+            <MatchingComboField
+              comboOptions={comboOptions}
+              pairingComboId={formData.pairing_combo_id}
+              onChange={(value) => setFormData({ ...formData, pairing_combo_id: value })}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold mb-1 opacity-90">Gain</label>
+            <input
+              type="text"
+              className={INPUT_BASE_CLASS}
+              placeholder="예: Low, High"
+              value={formData.gain}
+              onChange={(e) => setFormData({ ...formData, gain: e.target.value })}
+            />
+          </div>
+        </div>
+        <div className="col-span-2 border-t pt-4 mt-2" style={{ borderColor: 'var(--border)' }}>
+          <HeadfiFormDacPurchaseRow formData={formData} setFormData={setFormData} />
+        </div>
+        <div className="col-span-2">
+          <HeadfiFormTextInput label="기타" field="etc" formData={formData} setFormData={setFormData} />
+        </div>
+        <HeadfiFormMemoField formData={formData} setFormData={setFormData} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -101,51 +268,7 @@ export function HeadfiFormWiredSection({
         </select>
       </div>
       <div className="col-span-2 flex flex-col gap-4 sm:grid sm:grid-cols-4 sm:gap-x-6">
-        <div className="sm:col-span-2">
-          <HeadfiFormTextInput
-            label="임피던스 (Ω)"
-            field="impedance"
-            type="number"
-            formData={formData}
-            setFormData={setFormData}
-            onValueChange={(value) => {
-              setFormData((prev) => ({
-                ...prev,
-                ...applySensitivityFromImpedance(prev, value, sensitivityBasis),
-              }));
-            }}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-x-6 sm:contents">
-          <HeadfiFormTextInput
-            label="db SPL/V"
-            field="db1"
-            type="number"
-            formData={formData}
-            setFormData={setFormData}
-            onValueChange={(value) => {
-              setSensitivityBasis('db1');
-              setFormData((prev) => ({
-                ...prev,
-                ...applySensitivityFromDb1(prev, value),
-              }));
-            }}
-          />
-          <HeadfiFormTextInput
-            label="db/mW"
-            field="db2"
-            type="number"
-            formData={formData}
-            setFormData={setFormData}
-            onValueChange={(value) => {
-              setSensitivityBasis('db2');
-              setFormData((prev) => ({
-                ...prev,
-                ...applySensitivityFromDb2(prev, value),
-              }));
-            }}
-          />
-        </div>
+        {renderImpedanceFields('sm:col-span-2')}
       </div>
       <div className="col-span-2">
         <label className="mb-1 block text-sm font-semibold opacity-90">연결 단자</label>
@@ -162,73 +285,26 @@ export function HeadfiFormWiredSection({
           ))}
         </select>
       </div>
-      {isHeadphone ? (
-        <div className="col-span-2 grid grid-cols-2 gap-x-6 gap-y-4">
-          <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">볼륨 구동력</label>
-            <select className="select-apple px-3 py-2 w-full h-[42px]" value={formData.volume} onChange={(e) => setFormData({ ...formData, volume: e.target.value })}>
-              <option value="">선택</option>
-              <option value="S">S</option>
-              <option value="A">A</option>
-              <option value="B">B</option>
-              <option value="C">C</option>
-              <option value="D">D</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">구동 타입</label>
-            <select className="select-apple px-3 py-2 w-full h-[42px]" value={formData.volume_type} onChange={(e) => setFormData({ ...formData, volume_type: e.target.value })}>
-              <option value="">선택</option>
-              <option value="전압형">전압형</option>
-              <option value="전류형">전류형</option>
-              <option value="혼합형">혼합형</option>
-            </select>
-          </div>
+      <div className="col-span-2 grid grid-cols-2 gap-x-6 gap-y-4">
+        <div>
+          <label className="block text-sm font-semibold mb-1 opacity-90">매칭 조합</label>
+          <MatchingComboField
+            comboOptions={comboOptions}
+            pairingComboId={formData.pairing_combo_id}
+            onChange={(value) => setFormData({ ...formData, pairing_combo_id: value })}
+          />
         </div>
-      ) : (
-        <div className="col-span-2 grid grid-cols-2 gap-x-6 gap-y-4">
-          <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">매칭 조합</label>
-            <MatchingComboField
-              comboOptions={comboOptions}
-              pairingComboId={formData.pairing_combo_id}
-              onChange={(value) => setFormData({ ...formData, pairing_combo_id: value })}
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">Gain</label>
-            <input
-              type="text"
-              className={INPUT_BASE_CLASS}
-              placeholder="예: Low, High"
-              value={formData.gain}
-              onChange={(e) => setFormData({ ...formData, gain: e.target.value })}
-            />
-          </div>
+        <div>
+          <label className="block text-sm font-semibold mb-1 opacity-90">Gain</label>
+          <input
+            type="text"
+            className={INPUT_BASE_CLASS}
+            placeholder="예: Low, High"
+            value={formData.gain}
+            onChange={(e) => setFormData({ ...formData, gain: e.target.value })}
+          />
         </div>
-      )}
-      {isHeadphone ? (
-        <>
-          <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">매칭 조합</label>
-            <MatchingComboField
-              comboOptions={comboOptions}
-              pairingComboId={formData.pairing_combo_id}
-              onChange={(value) => setFormData({ ...formData, pairing_combo_id: value })}
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">Gain</label>
-            <input
-              type="text"
-              className={INPUT_BASE_CLASS}
-              placeholder="예: Low, High"
-              value={formData.gain}
-              onChange={(e) => setFormData({ ...formData, gain: e.target.value })}
-            />
-          </div>
-        </>
-      ) : null}
+      </div>
       <div>
         <label className="block text-sm font-semibold mb-1 opacity-90">유닛</label>
         <input
