@@ -1,6 +1,10 @@
 import { CLASSIC_INSTRUMENT_OPTIONS, countryOptions } from '@/app/albums/constants';
 import type { Album } from '@/app/albums/types';
-import { composersFromAlbum, normalizeComposerNameKey } from '@/app/albums/utils';
+import {
+  coArtistsFromAlbum,
+  composersFromAlbum,
+  normalizeComposerNameKey,
+} from '@/app/albums/utils';
 import type { ArtistStats, ArtistSummary, ListenHistoryEntry, RelatedArtist } from './types';
 
 export function normalizeArtistNameAlt(value: string | null | undefined): string | null {
@@ -73,19 +77,77 @@ export function countryFlag(country: string | null | undefined): string {
   return countryOptions.find((c) => c.name === country)?.flag ?? '';
 }
 
-export function buildArtistSummaries(albums: Album[]): ArtistSummary[] {
-  const map = new Map<string, Album[]>();
+export function buildArtistSummaries(
+  albums: Album[],
+  options?: { includeCoArtists?: boolean },
+): ArtistSummary[] {
+  type Hit = {
+    album: Album;
+    country: string;
+    artistType: string;
+    fromPrimary: boolean;
+  };
+  const map = new Map<string, Hit[]>();
 
   for (const album of albums) {
-    const name = album.artist?.trim();
-    if (!name) continue;
-    const rows = map.get(name) ?? [];
-    rows.push(album);
-    map.set(name, rows);
+    const primaryName = album.artist?.trim() ?? '';
+    const seenOnAlbum = new Set<string>();
+
+    if (primaryName) {
+      seenOnAlbum.add(normalizeArtistNameForCompare(primaryName));
+      let mapKey = primaryName;
+      if (options?.includeCoArtists) {
+        for (const existing of map.keys()) {
+          if (isSameArtistName(existing, primaryName)) {
+            mapKey = existing;
+            break;
+          }
+        }
+      }
+      const rows = map.get(mapKey) ?? [];
+      rows.push({
+        album,
+        country: album.country?.trim() ?? '',
+        artistType: album.artist_type?.trim() ?? '',
+        fromPrimary: true,
+      });
+      map.set(mapKey, rows);
+    }
+
+    if (!options?.includeCoArtists) continue;
+
+    for (const entry of coArtistsFromAlbum(album)) {
+      const name = entry.name.trim();
+      if (!name) continue;
+      const compareKey = normalizeArtistNameForCompare(name);
+      if (seenOnAlbum.has(compareKey)) continue;
+      seenOnAlbum.add(compareKey);
+
+      let mapKey = name;
+      for (const existing of map.keys()) {
+        if (isSameArtistName(existing, name)) {
+          mapKey = existing;
+          break;
+        }
+      }
+      const rows = map.get(mapKey) ?? [];
+      rows.push({
+        album,
+        country: entry.country.trim(),
+        artistType: entry.artist_type.trim(),
+        fromPrimary: false,
+      });
+      map.set(mapKey, rows);
+    }
   }
 
   const summaries: ArtistSummary[] = [];
-  for (const [name, artistAlbums] of map) {
+  for (const [name, hits] of map) {
+    const albumById = new Map<number, Album>();
+    for (const hit of hits) {
+      albumById.set(hit.album.id, hit.album);
+    }
+    const artistAlbums = [...albumById.values()];
     const sortedAlbums = [...artistAlbums].sort((a, b) =>
       (b.release_date || '').localeCompare(a.release_date || ''),
     );
@@ -96,12 +158,14 @@ export function buildArtistSummaries(albums: Album[]): ArtistSummary[] {
           .filter((g): g is string => !!g),
       ),
     ].sort((a, b) => a.localeCompare(b, 'ko'));
+    const primaryHits = hits.filter((hit) => hit.fromPrimary);
+    const metaHits = primaryHits.length > 0 ? primaryHits : hits;
     summaries.push({
       name,
       nameAlt: null,
       albumCount: artistAlbums.length,
-      country: pickMostCommon(artistAlbums.map((a) => a.country ?? '')),
-      artistType: pickMostCommon(artistAlbums.map((a) => a.artist_type ?? '')),
+      country: pickMostCommon(metaHits.map((hit) => hit.country)),
+      artistType: pickMostCommon(metaHits.map((hit) => hit.artistType)),
       genres,
       albums: sortedAlbums,
     });

@@ -31,6 +31,6 @@
     "npx tsc --noEmit, npm run lint 통과",
     "git add·commit·push·dev 서버·브라우저 조작을 하지 않았다"
   ],
-  "status": "todo",
-  "result": ""
+  "status": "done",
+  "result": "변경 요약:\n- AlbumInfoSection: 히어로 상단 추가 아티스트 제거(대표만), 작곡가 카드 상단에 Classic co_artists를 '이름(구분) 국기 국가명' 줄로 표시, 링크 /classic/artists?artist=이름. 작곡가 없어도 영역 표시\n- buildArtistSummaries(albums, { includeCoArtists? }): Classic에서만 co_artists 집계, 대표 우선 country/artistType, 동일 앨범 중복 방지. 기본 경로는 이전과 동일\n- ArtistsLibraryContent: catalogScope==='classic'일 때 includeCoArtists, /artists→classic 자동 이동 판정에도 동일 옵션\n\n건너뛴 항목:\n- 이름 변경·병합·프로필 수정(T-216 / scope.out)\n- Insights ArtistDetailModal·통계 집계(옵션 기본 off 유지)\n- AlbumForm·DB·feature_list·passes\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과 (기존 no-img-element warning 3건, 무관)\n\ngit diff --stat: AlbumInfoSection.tsx, artists/utils.ts, ArtistsLibraryContent.tsx, TASK.json — 4 files, +147/-78\n\n범위 밖 발견:\n- 이름 변경·병합(updateArtistNames 등)은 이번 미포함. Classic 메뉴에서 추가 아티스트로만 등장하는 이름을 바꾸면 album.co_artists[].name이 갱신되지 않아 목록/상세가 어긋날 수 있음(T-216 필요).\n검수 반영: ① 대표·추가 이름 정규화 병합 ② URL 이름 정규화 선택\n\n검수: 지적 6 / 반영 2 / 반박 0 (범위 밖 4건 T-216 이월)\n- 반영: 대표·추가 이름 정규화 병합(utils.ts buildArtistSummaries)\n- 반영: URL 이름 정규화 선택·자동 이동(ArtistsLibraryContent.tsx)\n- 이월(T-216): 추가 아티스트 상세 위키 읽기(utils.ts 235~239), artist-bio 조회, updateArtistProfileFields, updateArtistNames"
 }

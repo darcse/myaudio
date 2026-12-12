@@ -209,56 +209,24 @@ export function AlbumInfoHeroSection({
           <div className="flex items-end justify-between gap-3">
             <div className="min-w-0 flex-1">
               <h2 className="text-xl font-bold text-white leading-snug line-clamp-2">{viewingItem.album_name}</h2>
-              <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-white/70">
+              <p className="text-sm text-white/70 mt-0.5 truncate">
                 {viewingItem.artist ? (
-                  <span className="inline-flex min-w-0 items-center gap-1">
-                    <Link
-                      href={`/artists?role=artist&artist=${encodeURIComponent(viewingItem.artist)}`}
-                      onClick={onClose}
-                      className="transition-colors hover:text-white hover:underline"
-                    >
-                      {viewingItem.artist}
-                    </Link>
-                    {viewingItem.artist_type ? (
-                      <span>({viewingItem.artist_type})</span>
-                    ) : null}
-                    {viewingItem.country ? (
-                      <span>
-                        {countryOptions.find((c) => c.name === viewingItem.country)?.flag}
-                      </span>
-                    ) : null}
-                  </span>
+                  <Link
+                    href={`/artists?role=artist&artist=${encodeURIComponent(viewingItem.artist)}`}
+                    onClick={onClose}
+                    className="transition-colors hover:text-white hover:underline"
+                  >
+                    {viewingItem.artist}
+                  </Link>
                 ) : (
-                  <span>—</span>
+                  '—'
+                )}{' '}
+                {viewingItem.artist_type && `(${viewingItem.artist_type})`}
+                {viewingItem.country && (
+                  <span className="ml-1.5">
+                    {countryOptions.find((c) => c.name === viewingItem.country)?.flag}
+                  </span>
                 )}
-                {isClassicAlbum
-                  ? coArtistsFromAlbum(viewingItem)
-                      .filter((entry) => entry.name.trim())
-                      .map((entry) => {
-                        const name = entry.name.trim();
-                        const flag = entry.country
-                          ? countryOptions.find((c) => c.name === entry.country)?.flag
-                          : undefined;
-                        return (
-                          <span key={name} className="inline-flex min-w-0 items-center gap-1">
-                            <span className="opacity-50" aria-hidden>
-                              ·
-                            </span>
-                            <Link
-                              href={`/artists?role=artist&artist=${encodeURIComponent(name)}`}
-                              onClick={onClose}
-                              className="transition-colors hover:text-white hover:underline"
-                            >
-                              {name}
-                            </Link>
-                            {entry.artist_type.trim() ? (
-                              <span>({entry.artist_type.trim()})</span>
-                            ) : null}
-                            {flag ? <span>{flag}</span> : null}
-                          </span>
-                        );
-                      })
-                  : null}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -392,6 +360,13 @@ export function AlbumInfoSection({
     typeof viewingItem.mood_name === 'string' ? viewingItem.mood_name.trim() : '';
   const showMoodUi = !isClassicGenre(viewingItem.genre1);
   const canEditMood = isAuthenticated === true && typeof onAlbumPatch === 'function';
+  const coArtistEntries = useMemo(
+    () =>
+      isClassicGenre(viewingItem.genre1)
+        ? coArtistsFromAlbum(viewingItem).filter((entry) => entry.name.trim())
+        : [],
+    [viewingItem],
+  );
   const composerEntries = useMemo(
     () =>
       isClassicGenre(viewingItem.genre1)
@@ -726,26 +701,60 @@ export function AlbumInfoSection({
             {detailReleaseDate ? <span>{detailReleaseDate}</span> : null}
           </p>
         ) : null}
-        {composerEntries.length >= 1 ? (
+        {coArtistEntries.length > 0 || composerEntries.length >= 1 ? (
           <div
             className="mt-2 min-w-0 rounded-xl p-3"
             style={{ background: 'var(--card-bg)', border: '1px solid var(--border)' }}
             role="group"
-            aria-label="작곡가"
+            aria-label={coArtistEntries.length > 0 && composerEntries.length === 0 ? '협연 아티스트' : '작곡가'}
           >
-            <div className="grid grid-cols-3 gap-3">
-              {composerEntries.map((entry, index) => {
-                const name = entry.name.trim();
-                return (
-                  <ComposerAvatarLink
-                    key={`${index}-${name}`}
-                    name={name}
-                    imageUrl={composerProfiles[normalizeComposerNameKey(name)] ?? null}
-                    onNavigate={onClose}
-                  />
-                );
-              })}
-            </div>
+            {coArtistEntries.length > 0 ? (
+              <div
+                className={`flex min-w-0 flex-col gap-1.5${composerEntries.length >= 1 ? ' mb-3' : ''}`}
+              >
+                {coArtistEntries.map((entry, index) => {
+                  const name = entry.name.trim();
+                  const artistType = entry.artist_type.trim();
+                  const country = entry.country.trim();
+                  const flag = country
+                    ? countryOptions.find((c) => c.name === country)?.flag
+                    : undefined;
+                  return (
+                    <p key={`${index}-${name}`} className="min-w-0 text-sm opacity-90">
+                      <Link
+                        href={`/classic/artists?artist=${encodeURIComponent(name)}`}
+                        onClick={onClose}
+                        className="font-medium transition-opacity hover:opacity-80 hover:underline"
+                      >
+                        {name}
+                      </Link>
+                      {artistType ? <span>({artistType})</span> : null}
+                      {country ? (
+                        <span className="ml-1.5">
+                          {flag ? <span className="mr-1">{flag}</span> : null}
+                          {country}
+                        </span>
+                      ) : null}
+                    </p>
+                  );
+                })}
+              </div>
+            ) : null}
+            {composerEntries.length >= 1 ? (
+              <div className="grid grid-cols-3 gap-3">
+                {composerEntries.map((entry, index) => {
+                  const name = entry.name.trim();
+                  return (
+                    <ComposerAvatarLink
+                      key={`${index}-${name}`}
+                      name={name}
+                      imageUrl={composerProfiles[normalizeComposerNameKey(name)] ?? null}
+                      onNavigate={onClose}
+                    />
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
         ) : isClassicGenre(viewingItem.genre1) && legacyComposerEra ? (
           <p><strong>시대:</strong> {legacyComposerEra}</p>

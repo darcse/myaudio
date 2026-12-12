@@ -228,10 +228,13 @@ export function ArtistsLibraryContent({
       applyArtistNameAltMap(
         role === 'composer'
           ? buildComposerSummaries(scopedAlbums)
-          : buildArtistSummaries(scopedAlbums),
+          : buildArtistSummaries(
+              scopedAlbums,
+              catalogScope === 'classic' ? { includeCoArtists: true } : undefined,
+            ),
         artistNameAltByName,
       ),
-    [scopedAlbums, artistNameAltByName, role],
+    [scopedAlbums, artistNameAltByName, catalogScope, role],
   );
   const artistLotteryPool = useMemo(
     () =>
@@ -288,28 +291,53 @@ export function ArtistsLibraryContent({
   );
 
   const selectedName = useMemo(() => {
-    if (artistQuery && summaries.some((artist) => artist.name === artistQuery)) {
-      return artistQuery;
+    if (artistQuery) {
+      const exact = summaries.find((artist) => artist.name === artistQuery);
+      if (exact) return exact.name;
+      if (catalogScope === 'classic') {
+        const normalized = summaries.find((artist) =>
+          isSameArtistName(artist.name, artistQuery),
+        );
+        if (normalized) return normalized.name;
+      }
     }
     return filteredArtists[0]?.name ?? null;
-  }, [artistQuery, summaries, filteredArtists]);
+  }, [artistQuery, catalogScope, summaries, filteredArtists]);
 
-  const selectedArtist = useMemo(
-    () => summaries.find((artist) => artist.name === selectedName) ?? null,
-    [summaries, selectedName],
-  );
+  const selectedArtist = useMemo(() => {
+    if (!selectedName) return null;
+    const exact = summaries.find((artist) => artist.name === selectedName);
+    if (exact) return exact;
+    if (catalogScope === 'classic') {
+      return (
+        summaries.find((artist) => isSameArtistName(artist.name, selectedName)) ?? null
+      );
+    }
+    return null;
+  }, [catalogScope, summaries, selectedName]);
 
   useEffect(() => {
     if (isLoading || !artistQuery) return;
     if (summaries.some((artist) => artist.name === artistQuery)) return;
+    if (
+      catalogScope === 'classic' &&
+      summaries.some((artist) => isSameArtistName(artist.name, artistQuery))
+    ) {
+      return;
+    }
 
     if (catalogScope === 'popular') {
       const classicAlbums = filterAlbumsByScope(albums, 'classic');
+      const classicArtists = buildArtistSummaries(classicAlbums, { includeCoArtists: true });
+      const classicArtistMatch =
+        classicArtists.find((artist) => artist.name === artistQuery) ??
+        classicArtists.find((artist) => isSameArtistName(artist.name, artistQuery));
       const inClassic =
-        buildArtistSummaries(classicAlbums).some((artist) => artist.name === artistQuery) ||
+        Boolean(classicArtistMatch) ||
         buildComposerSummaries(classicAlbums).some((artist) => artist.name === artistQuery);
       if (inClassic) {
-        router.replace(`/classic/artists?artist=${encodeURIComponent(artistQuery)}`);
+        const targetName = classicArtistMatch?.name ?? artistQuery;
+        router.replace(`/classic/artists?artist=${encodeURIComponent(targetName)}`);
       }
       return;
     }
