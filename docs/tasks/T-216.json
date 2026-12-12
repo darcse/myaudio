@@ -1,0 +1,36 @@
+{
+  "id": "T-216",
+  "feature_id": "CLASSIC-005",
+  "reason": "spec-change",
+  "origin": "JW 화면 확인(2026-12-12) — 상세의 협연 아티스트·작곡가 표시가 어색해 제목 붙은 두 블록으로 바꾸고 작곡가 얼굴을 제거. 폼은 이름-국가 / 구분(시대)-위키 두 줄 배치",
+  "review": "none",
+  "goal": "(1) Classic 앨범 상세의 작곡가 표시 영역을 '협연 아티스트'·'작곡가' 제목이 붙은 두 블록(각 한 줄씩 '이름(구분) 국기 국가명' / '이름(시대) 국기 국가명')으로 바꾸고 작곡가 얼굴 이미지를 제거한다. (2) 협연 연주자/지휘자 탭의 행과 작곡가 정보 탭의 입력 배치를 이름·국가 한 줄, 구분(작곡가는 시대)·위키 한 줄로 바꾼다.",
+  "context": "스펙: docs/specs/album.md '추가 아티스트' 절(32·34행)과 '작곡가 표시(Classic)'·작곡가 정보 탭 배치 문장(갱신됨). 이전 TASK(T-212~215)의 scope·done은 잊고 이 TASK만 따른다. 현재 상세(src/app/albums/_components/AlbumInfoSection.tsx 약 700~760행)는 작곡가 카드 안에 추가 아티스트 줄(T-215)과 ComposerAvatarLink 아바타 그리드가 같이 있다. 변경: (A) 카드 안을 두 블록으로 나눈다. '협연 아티스트' 제목(작고 흐린 라벨) 아래 추가 아티스트를 한 줄씩 '이름(구분) 국기 국가명'(이름은 /classic/artists?artist=<이름> 링크, 구분·국가 없으면 그 부분 생략), '작곡가' 제목 아래 composerEntries를 한 줄씩 '이름(시대) 국기 국가명'(이름은 /classic/artists?role=composer&artist=<이름> 링크, 기존 ComposerAvatarLink의 href와 같게, 시대·국가 없으면 생략). 국기·국가명은 countryOptions(작곡가는 entry.country), 시대는 entry.era를 쓴다. 해당 항목이 없으면 그 블록은 제목까지 숨기고 둘 다 없으면 카드를 그리지 않는다. 작곡가 얼굴(ComposerAvatarLink, composerProfiles 조회 등)은 이 화면에서 쓰지 않으며, 이 변경으로 사용되지 않게 된 코드(컴포넌트·상태·조회·import)만 제거한다(다른 곳에서 쓰이면 남긴다). 레거시 composer 단일 컬럼 폴백(legacyComposerEra 등) 동작은 유지한다. (B) src/app/albums/_components/AlbumForm.tsx: 'coartists' 탭 행은 1줄 이름 | 국가, 2줄 구분 | 위키(약 1119~1200행), 'composers' 탭 행은 1줄 이름 | 국가, 2줄 시대 | 위키(약 1309~1400행)로 배치한다. 기존 입력 컴포넌트·검증·자동 채움 로직은 바꾸지 않고 배치만 바꾼다. 작곡가 행의 현재 순서와 그리드를 확인해 필요한 최소 수정만 한다.",
+  "scope": {
+    "in": [
+      "src/app/albums/_components/AlbumInfoSection.tsx (작곡가 표시 영역, 미사용 코드 정리)",
+      "src/app/albums/_components/AlbumForm.tsx ('coartists'·'composers' 탭 행 배치)",
+      "ComposerAvatarLink 정의가 같은 파일이 아니면 해당 파일에서 미사용 정리만"
+    ],
+    "out": [
+      "저장·검증·콤보·자동 채움 로직",
+      "아티스트 메뉴(/artists, /classic/artists)·이름 변경·병합·프로필 수정",
+      "utils.ts·actions.ts·types.ts",
+      "DB·SQL",
+      "feature_list·docs/specs·passes 수정",
+      "Pop & Rock 화면"
+    ]
+  },
+  "done": [
+    "Classic 앨범 상세에 '협연 아티스트' 제목 아래 '이름(구분) 국기 국가명' 줄과 '작곡가' 제목 아래 '이름(시대) 국기 국가명' 줄이 보이고 작곡가 얼굴 이미지는 없다",
+    "구분·시대·국가가 없는 항목은 이름만 보이고 해당 부분이 생략되며, 항목이 없는 블록은 제목까지 보이지 않는다",
+    "협연 아티스트 이름 링크는 /classic/artists?artist=<이름>, 작곡가 이름 링크는 /classic/artists?role=composer&artist=<이름>이며 클릭 시 모달이 닫힌다(onClose)",
+    "협연 연주자/지휘자 탭 행은 이름·국가 한 줄, 구분·위키 한 줄이고, 작곡가 정보 탭 행은 이름·국가 한 줄, 시대·위키 한 줄이다",
+    "폼의 저장·중복 검증·자동 채움 동작은 이전과 같다",
+    "이 변경으로 사용되지 않게 된 코드가 남아 있지 않다(tsc·lint에 미사용 경고 없음)",
+    "npx tsc --noEmit, npm run lint 통과",
+    "git add·commit·push·dev 서버·브라우저 조작을 하지 않았다"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- AlbumInfoSection: 상세를 '협연 아티스트'·'작곡가' 제목 블록으로 분리(이름(구분|시대) 국기 국가명), 작곡가 얼굴 제거. ComposerAvatarLink·composerProfiles 조회·관련 import 정리\n- AlbumForm: coartists/composers 행을 이름|국가 / 구분·시대|위키 두 줄 그리드로 배치(로직 동일)\n\n건너뛴 항목:\n- 저장·검증·콤보·아티스트 메뉴·이름변경·utils/actions/types·DB·feature_list (scope.out)\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과 (기존 no-img-element warning 3건, 무관)\n\ngit diff --stat: AlbumInfoSection.tsx, AlbumForm.tsx, TASK.json — 3 files, +33/-93\n\n범위 밖 발견: 없음\n"
+}
