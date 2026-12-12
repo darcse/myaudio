@@ -307,9 +307,6 @@ export function HeadfiInfoSection({
                 <p className="col-span-2">
                   <strong>매칭 (매칭 기기 / gain):</strong> {renderMatchingLink(true)}
                 </p>
-                <p>
-                  <strong>유닛:</strong> {viewingItem.unit || '-'}
-                </p>
               </>
             ) : null}
             {isWireless ? (
