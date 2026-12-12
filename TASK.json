@@ -1,41 +1,37 @@
 {
-  "id": "T-212",
+  "id": "T-213",
   "feature_id": "CLASSIC-005",
-  "reason": "new",
-  "origin": "JW 요청(2026-12-12) — 클래식 앨범에 연주자 2인 이상(예: 크레머·아르게리히)을 표현하려고 작곡가 입력 방식의 추가 아티스트 필드를 도입",
-  "review": "codex",
-  "goal": "Classic 앨범 폼에 추가 아티스트(album.co_artists jsonb)를 작곡가 콤보박스와 같은 방식으로 입력하고, 앨범 상세에 대표·추가 아티스트를 모두 링크로 표시하며, 앨범 검색에 포함한다.",
-  "context": "스펙: docs/specs/album.md '추가 아티스트(co_artists, Classic 전용)' 절과 '작곡가 입력 콤보박스' 절을 먼저 읽는다. feature_list/CLASSIC.json CLASSIC-005. DB 컬럼 album.co_artists(jsonb, nullable)는 플래너가 이미 추가했다(docs/sql/261212_T-212.sql) — ALTER 하지 않는다. 데이터 형태는 [{name, artist_type, country, wiki_url}], name만 필수, NULL·빈 배열은 추가 아티스트 없음. 참고 구현(작곡가): src/app/albums/_components/ComposerComboSelect.tsx, AlbumForm.tsx, src/app/albums/actions.ts, utils.ts, types.ts, GlobalAlbumDetailHost.tsx, AlbumsLibraryContent.tsx. 작곡가 필드 4종과 같은 규칙으로: Classic에서만 입력·표시, 비Classic 저장 시 payload에서 co_artists 키 제외(DB 기존 값은 지우지 않음), 목록에서 선택한 경우에만 구분·국가·위키 자동 채움(비어 있지 않은 값 최빈값, 동률이면 최근 created_at), 직접 입력 이름은 이름만 채움. 콤보 후보는 album.artist와 co_artists[].name 고유값. 구분 선택지는 기존 artist_type 값, 국가는 기존 국가 선택지를 재사용한다. 대표 artist와 같은 이름 또는 추가 행끼리 같은 이름은 저장 불가(안내 문구, window.alert 금지). album 조회가 컬럼을 명시 나열하는 곳이 있으면 co_artists를 추가한다. 가능하면 getAlbumArtistNames(album) 같은 작은 헬퍼 1개를 utils에 두되 이번 TASK에서는 폼·상세·검색에만 쓴다.",
+  "reason": "spec-change",
+  "origin": "JW 지시(2026-12-12) — T-212 확인 전에, 추가 아티스트 입력을 기본 정보 탭 안이 아니라 작곡가처럼 별도 탭으로 옮기고 탭 순서를 바꾼다",
+  "review": "none",
+  "goal": "Classic 앨범 폼의 추가 아티스트 입력을 기본 정보 탭에서 꺼내 '협연 연주자/지휘자' 별도 탭으로 옮기고, Classic 탭 순서를 기본 정보 → 협연 연주자/지휘자 → 작곡가 정보 → 트랙리스트로 바꾼다.",
+  "context": "T-212는 커밋 완료(3c4e21e, 미푸시)이고 이번은 같은 CLASSIC-005의 UI 재배치다. 이전 TASK의 scope·done은 잊고 이 TASK만 따른다. 스펙: docs/specs/album.md '추가 아티스트' 절(탭 순서 문장 추가됨). 대상: src/app/albums/_components/AlbumForm.tsx(formTabs 정의 약 240~250행, 탭 오류 표시 약 547행, 작곡가 탭 본문 약 1246행, 저장 시 검증 후 setActiveTab 약 1480행, 기본 탭 안의 추가 아티스트 블록 약 600~780행), src/app/albums/albumFormTabIntent.ts(AlbumFormTabId에 새 탭 id 추가). 작곡가 탭('composers')의 구조·탭 오류 표시·비Classic일 때 기본 탭으로 되돌리는 처리를 그대로 따라 새 탭 id(예: 'coartists')를 만든다. 기본 정보 탭에서 추가 아티스트 블록을 제거하고 같은 내용을 새 탭 본문으로 옮긴다(로직·검증·문구는 변경 없이 이동만). 탭 라벨은 '협연 연주자/지휘자', 추가 아티스트가 1명 이상이면 트랙리스트 탭처럼 '협연 연주자/지휘자 (N)'으로 개수를 붙인다. 중복 이름 오류(coArtistDupError)는 새 탭에 오류 표시를 하고 저장 시 기본 정보가 아니라 새 탭으로 이동한다. 기본 정보 탭의 오류 표시 조건에서 coArtistDupError는 뺀다.",
   "scope": {
     "in": [
-      "src/app/albums/types.ts: Album 타입·폼 타입에 co_artists",
-      "src/app/albums/_components/AlbumForm.tsx 및 신규 컴포넌트(추가 아티스트 행 입력, ComposerComboSelect 패턴 재사용)",
-      "src/app/albums/actions.ts: 저장 payload·검증·비Classic 제외",
-      "src/app/albums/utils.ts: 헬퍼·검색 대상에 co_artists[].name 포함",
-      "앨범 상세(GlobalAlbumDetailHost.tsx 등 상세 표시 컴포넌트): 대표·추가 아티스트 링크 표시",
-      "앨범 select 컬럼 나열에 co_artists 추가(필요한 곳만)"
+      "src/app/albums/_components/AlbumForm.tsx",
+      "src/app/albums/albumFormTabIntent.ts"
     ],
     "out": [
-      "DB 스키마·SQL(ALTER 포함)",
-      "아티스트 메뉴(/artists, /classic/artists) 목록·상세·이름 변경·병합 — CLASSIC-006",
-      "통계·Insights·주간 인기·Top 아티스트 집계 — CLASSIC-007",
-      "Favorite 가산점·취향 점수 로직",
-      "artists 테이블·프로필 로직",
-      "Pop & Rock 폼·목록 표시 변경",
-      "feature_list·passes·docs/specs 수정"
+      "저장·검증·콤보 로직 변경(위치만 이동)",
+      "CoArtistComboSelect.tsx·utils.ts·actions.ts·types.ts",
+      "상세 표시·검색",
+      "아티스트 메뉴·통계",
+      "DB·SQL",
+      "feature_list·docs/specs·passes 수정",
+      "Pop & Rock 폼 동작 변경"
     ]
   },
   "done": [
-    "Classic 앨범 폼에 '+ 아티스트 추가'가 있고 행(이름 콤보박스·구분·국가·위키)을 추가·삭제할 수 있으며 Pop & Rock 폼에는 없다",
-    "콤보에서 기존 아티스트를 선택하면 구분·국가·위키가 채워지고 직접 입력한 새 이름은 이름만 저장된다",
-    "저장·재진입(수정 폼) 시 co_artists가 그대로 복원되고 비우면 빈 배열 또는 NULL로 저장된다",
-    "비Classic 저장 payload에 co_artists 키가 없다",
-    "대표와 같은 이름·추가 행끼리 중복 이름은 저장되지 않고 인라인 안내가 나온다",
-    "앨범 상세에 대표와 추가 아티스트가 이름 링크로 보이고 추가가 없으면 기존 표시와 같다",
-    "앨범 검색이 co_artists[].name을 포함한다",
-    "npx tsc --noEmit, npm run lint 통과 (구조 변경이 크면 npm run build:check)",
+    "Classic 폼의 탭 순서가 기본 정보, 협연 연주자/지휘자, 작곡가 정보, 트랙리스트다",
+    "Pop & Rock 폼의 탭은 기본 정보, 트랙리스트뿐이고 이전과 같다",
+    "추가 아티스트 입력(+ 아티스트 추가·행·콤보·구분·국가·위키·삭제)이 기본 정보 탭에는 없고 새 탭에만 있다",
+    "중복 이름 오류가 나면 저장 시 새 탭으로 이동하고 새 탭 버튼에 오류 표시가 보이며 기본 정보 탭 버튼에는 표시되지 않는다",
+    "추가 아티스트가 1명 이상이면 탭 라벨에 (N)이 붙는다",
+    "수정 폼을 열 때 기존 co_artists가 새 탭에 복원된다",
+    "setPendingAlbumFormTab('tracks') 진입(기존 동작)이 그대로 트랙리스트 탭을 연다",
+    "npx tsc --noEmit, npm run lint 통과",
     "git add·commit·push·dev 서버·브라우저 조작을 하지 않았다"
   ],
-  "status": "done",
-  "result": "변경 요약:\n- types: Album/AlbumFormData에 co_artists(AlbumCoArtistStored|FormEntry) 추가\n- utils: emptyCoArtistFormEntry, coArtistsFromAlbum, sanitizeCoArtistsForSave, buildCoArtistComboOptions, getAlbumArtistNames, normalizeCoArtistNameKey\n- 신규 CoArtistComboSelect (ComposerComboSelect 패턴, 후보=album.artist+co_artists[].name)\n- AlbumForm: Classic 전용 '+ 아티스트 추가' 행(이름 콤보·구분·국가·위키), 대표/행간 중복 인라인 안내, 저장 차단\n- actions: Classic만 co_artists 저장(빈 배열→null), 비Classic payload에 키 제외\n- AlbumInfoSection 히어로: 대표·추가 아티스트 이름 링크(+구분·국기)\n- useAlbumFilters: 검색에 co_artists[].name 포함\n- albumToFormData로 수정 폼 복원\n\n건너뛴 항목:\n- DB ALTER/SQL (이미 추가됨)\n- 아티스트 메뉴·이름변경·병합·통계·점수 (scope.out / CLASSIC-006·007)\n- feature_list·passes·HANDOFF·docs/specs\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과 (기존 no-img-element warning 3건, 본 작업 무관)\n- npm run build:check: 미실행(구조 변경이 select('*') 수준·신규 콤보 컴포넌트 수준이라 tsc·lint로 충분)\n\ngit diff --stat: 17 files, +404/-19 (CoArtistComboSelect.tsx untracked 포함 전 기준 tracked 변경). 신규 CoArtistComboSelect.tsx\n\n범위 밖 수정(타입 필수):\n- AlbumFormData 리터럴에 co_artists: [] 추가 — AlbumsLibraryContent, AlbumDiaryContent, AlbumStatsContent, GlobalAlbumDetailHost, ArtistsLibraryContent, DashboardContent, AlbumsTop/ArtistsTop/GenreStats, AlbumTrackListContent\n- useAlbumFilters·AlbumInfoSection은 done(검색·상세) 충족을 위해 수정\n\n범위 밖 발견:\n- 없음. CLASSIC-006 전까지 아티스트 메뉴는 추가 아티스트만 있는 이름을 목록에 안 보여 줄 수 있음(스펙 후속).\n\n검수: 지적 3 / 반영 1 / 반박 2\n- 반영: 콤보 대표 아티스트 wiki_url 자동 채움(CoArtistComboSelect.tsx select, utils.ts buildCoArtistComboOptions)\n- 반박: 대표 우선순위(스펙 읽기 우선순위는 아티스트 상세 화면 규칙, CLASSIC-006 범위)\n- 보류: 서버 액션 대표 중복 검증(작곡가와 같은 구조, 개인 인증 앱)"
+  "status": "todo",
+  "result": ""
 }
