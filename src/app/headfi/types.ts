@@ -8,6 +8,27 @@ export type HeadfiFrInterpretation = {
   summary: string;
 };
 
+export type HeadfiSpecOutput = 'SE' | 'BAL';
+
+export type HeadfiSpecGainStage = {
+  name: string;
+  db: number | null;
+};
+
+export type HeadfiSpecDetail = {
+  output?: HeadfiSpecOutput[];
+  topology?: string;
+  output_z?: number;
+  gain?: HeadfiSpecGainStage[];
+};
+
+export type HeadfiSpecGainTier = 'none' | '2' | '3' | '4';
+
+export type HeadfiFormGainStage = {
+  name: string;
+  db: string;
+};
+
 /** DB/라이브러리 헤드파이 기기 (Supabase headfi 테이블) */
 export interface Headfi {
   id: number;
@@ -94,6 +115,12 @@ export interface Headfi {
   chipset?: string | null;
   vrms_bal?: number | null;
   vrms_single?: number | null;
+  /** 출력 계산 입력값 (GEAR-064) */
+  p32_mw?: number | null;
+  phigh_mw?: number | null;
+  rhigh_ohm?: number | null;
+  /** 출력·토폴로지·출력 임피던스·게인 (GEAR-064) */
+  spec_detail?: HeadfiSpecDetail | null;
   created_at?: string;
   [key: string]: unknown;
 }
@@ -238,6 +265,16 @@ export interface HeadfiFormData {
   chipset: string;
   vrms_bal: string;
   vrms_single: string;
+  /** 출력 계산 입력값 (GEAR-064) — 저장됨 */
+  p32_mw: string;
+  phigh_mw: string;
+  rhigh_ohm: string;
+  /** spec_detail 폼 필드 (GEAR-064) */
+  spec_output: HeadfiSpecOutput[];
+  spec_topology: string;
+  spec_output_z: string;
+  spec_gain_tier: HeadfiSpecGainTier;
+  spec_gain: HeadfiFormGainStage[];
 }
 
 /** 폼에 넘길 선택 기기 (DB 기기 수정 | 수동 등록) */

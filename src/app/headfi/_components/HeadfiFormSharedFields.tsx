@@ -9,9 +9,13 @@ import type { HeadfiFormData } from '../types';
 import type { HeadfiFormSectionProps } from './headfiFormTypes';
 import { DISABLED_CLASS, INPUT_BASE_CLASS } from './headfiFormUtils';
 
+type HeadfiFormStringField = {
+  [K in keyof HeadfiFormData]: HeadfiFormData[K] extends string ? K : never;
+}[keyof HeadfiFormData];
+
 type HeadfiFormTextInputProps = HeadfiFormSectionProps & {
   label: string;
-  field: keyof HeadfiFormData;
+  field: HeadfiFormStringField;
   type?: string;
   isActive?: boolean;
   onValueChange?: (value: string) => void;

@@ -9,6 +9,7 @@ import {
   HeadfiFormVrmsField,
 } from './HeadfiFormSharedFields';
 import { HeadfiFormOutputCalcRow } from './HeadfiFormOutputCalcRow';
+import { HeadfiFormSpecDetailFields } from './HeadfiFormSpecDetailFields';
 import type { HeadfiFormSectionProps } from './headfiFormTypes';
 import { HEADFI_DAC_AMP_LABELS } from '../dacAmpSpec';
 import { INPUT_BASE_CLASS } from './headfiFormUtils';
@@ -26,6 +27,7 @@ export function HeadfiFormDacAmpSection({ formData, setFormData }: HeadfiFormSec
           onChange={(e) => setFormData({ ...formData, chipset: e.target.value })}
         />
       </div>
+      <HeadfiFormSpecDetailFields formData={formData} setFormData={setFormData} />
       <HeadfiFormOutputCalcRow formData={formData} setFormData={setFormData} />
       <div className="col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-6">
         <HeadfiFormTextInput label={HEADFI_DAC_AMP_LABELS.rk} field="output_impedance" type="number" formData={formData} setFormData={setFormData} />

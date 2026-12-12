@@ -18,6 +18,7 @@ import {
 } from './headfiComboUtils';
 import { normalizeHeadfiAccessoryStatus } from './headfiStatus';
 import { traitColumnsFromForm, wiredListeningScoreColumns } from './listeningEvaluation';
+import { buildSpecDetailFromForm, showsTopologyForCategory } from './dacAmpSpec';
 import { normalizeHeadfiConnector } from './utils';
 import { HEADFI_SALE_ACCESSORY_CATEGORY, isHeadfiSaleAccessoryCategory } from '@/lib/headfiMatchScore';
 
@@ -68,6 +69,26 @@ function emptyDacColumns() {
     chipset: '',
     vrms_bal: null as number | null,
     vrms_single: null as number | null,
+    p32_mw: null as number | null,
+    phigh_mw: null as number | null,
+    rhigh_ohm: null as number | null,
+    spec_detail: null as ReturnType<typeof buildSpecDetailFromForm>,
+  };
+}
+
+function dacSpecColumnsFromForm(data: HeadfiFormData) {
+  return {
+    amp_type: data.amp_type?.trim() ?? '',
+    output_impedance: optionalFiniteNumber(data.output_impedance),
+    chipset: data.chipset?.trim() ?? '',
+    vrms_bal: optionalFiniteNumber(data.vrms_bal),
+    vrms_single: optionalFiniteNumber(data.vrms_single),
+    p32_mw: optionalFiniteNumber(data.p32_mw),
+    phigh_mw: optionalFiniteNumber(data.phigh_mw),
+    rhigh_ohm: optionalFiniteNumber(data.rhigh_ohm),
+    spec_detail: buildSpecDetailFromForm(data, {
+      includeTopology: showsTopologyForCategory(data.category),
+    }),
   };
 }
 
@@ -140,11 +161,7 @@ function mapHeadfiData(data: HeadfiFormData) {
       ...base,
       ...emptyWiredFields(),
       etc: data.etc?.trim() ?? '',
-      amp_type: data.amp_type?.trim() ?? '',
-      output_impedance: optionalFiniteNumber(data.output_impedance),
-      chipset: data.chipset?.trim() ?? '',
-      vrms_bal: optionalFiniteNumber(data.vrms_bal),
-      vrms_single: optionalFiniteNumber(data.vrms_single),
+      ...dacSpecColumnsFromForm(data),
       ...traitColumnsFromForm(data),
     };
   }
@@ -153,11 +170,7 @@ function mapHeadfiData(data: HeadfiFormData) {
     return {
       ...base,
       ...emptyWiredFields(),
-      chipset: data.chipset?.trim() ?? '',
-      amp_type: data.amp_type?.trim() ?? '',
-      output_impedance: optionalFiniteNumber(data.output_impedance),
-      vrms_bal: optionalFiniteNumber(data.vrms_bal),
-      vrms_single: optionalFiniteNumber(data.vrms_single),
+      ...dacSpecColumnsFromForm(data),
       dap_spec: data.dap_spec?.trim() ?? '',
       dap_output: data.dap_output?.trim() ?? '',
       ...traitColumnsFromForm(data),
@@ -188,11 +201,7 @@ function mapHeadfiData(data: HeadfiFormData) {
     return {
       ...base,
       ...emptyWiredFields(),
-      amp_type: data.amp_type?.trim() ?? '',
-      output_impedance: optionalFiniteNumber(data.output_impedance),
-      chipset: data.chipset?.trim() ?? '',
-      vrms_bal: optionalFiniteNumber(data.vrms_bal),
-      vrms_single: optionalFiniteNumber(data.vrms_single),
+      ...dacSpecColumnsFromForm(data),
       ...traitColumnsFromForm(data),
     };
   }

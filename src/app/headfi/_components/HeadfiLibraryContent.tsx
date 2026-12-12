@@ -52,7 +52,7 @@ import {
   triggerHeadfiDacAmpPositionAnalysis,
   useHeadfiDacAmpMapLazyAnalysis,
 } from '../useHeadfiDacAmpMapLazyAnalysis';
-import { emptyHeadfiFormData, headfiToFormData } from '../utils';
+import { createEmptyHeadfiFormData, headfiToFormData } from '../utils';
 
 type ListSortOption = 'created_desc' | 'created_asc' | 'purchase_desc' | 'purchase_asc';
 
@@ -69,7 +69,7 @@ export function HeadfiLibraryContent() {
   const [selectedItem, setSelectedItem] = useState<SelectedHeadfi | null>(null);
   const [viewingItem, setViewingItem] = useState<Headfi | null>(null);
   const isAuthenticated = useAuthState();
-  const [formData, setFormData] = useState<HeadfiFormData>(emptyHeadfiFormData);
+  const [formData, setFormData] = useState<HeadfiFormData>(createEmptyHeadfiFormData);
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -407,7 +407,7 @@ export function HeadfiLibraryContent() {
     }
     createdGearIdRef.current = null;
     setSelectedItem({ isManual: true });
-    setFormData(emptyHeadfiFormData);
+    setFormData(createEmptyHeadfiFormData());
   };
 
   const handleAccessoryRegisterOpen = () => {
@@ -476,7 +476,7 @@ export function HeadfiLibraryContent() {
       return;
     }
     setSelectedItem(viewingItem);
-    setFormData(viewingItem ? headfiToFormData(viewingItem) : emptyHeadfiFormData);
+    setFormData(viewingItem ? headfiToFormData(viewingItem) : createEmptyHeadfiFormData());
     handleCloseView();
   };
 

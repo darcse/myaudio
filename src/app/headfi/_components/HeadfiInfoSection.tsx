@@ -16,11 +16,45 @@ import { formatKrw } from '../spendingStats';
 import type { Headfi, HeadfiAccessory, HeadfiAccessoryLinkedGear, HeadfiSale } from '../types';
 import type { MatchedHeadphone } from '../fetchMatchedHeadphonesForGear';
 import {
+  formatOutputZDisplay,
+  formatSpecGainDisplay,
+  formatSpecOutputDisplay,
   HEADFI_DAC_AMP_LABELS,
+  parseSpecDetail,
+  showsTopologyForCategory,
   formatAmpTypeDisplay,
   formatRkDisplay,
   formatVrms,
 } from '../dacAmpSpec';
+
+function HeadfiSpecDetailView({
+  specDetail,
+  showTopology,
+}: {
+  specDetail: Headfi['spec_detail'];
+  showTopology: boolean;
+}) {
+  const detail = parseSpecDetail(specDetail);
+  return (
+    <>
+      <p>
+        <strong>{HEADFI_DAC_AMP_LABELS.output}:</strong> {formatSpecOutputDisplay(detail?.output)}
+      </p>
+      {showTopology ? (
+        <p>
+          <strong>{HEADFI_DAC_AMP_LABELS.topology}:</strong>{' '}
+          {typeof detail?.topology === 'string' && detail.topology.trim() ? detail.topology.trim() : '-'}
+        </p>
+      ) : null}
+      <p>
+        <strong>{HEADFI_DAC_AMP_LABELS.outputZ}:</strong> {formatOutputZDisplay(detail?.output_z)}
+      </p>
+      <p className="col-span-2">
+        <strong>{HEADFI_DAC_AMP_LABELS.gain}:</strong> {formatSpecGainDisplay(detail?.gain)}
+      </p>
+    </>
+  );
+}
 
 function AccessoryLinksSpinner() {
   return (
@@ -309,6 +343,10 @@ export function HeadfiInfoSection({
                 <p>
                   <strong>{HEADFI_DAC_AMP_LABELS.chipset}:</strong> {viewingItem.chipset?.trim() || '-'}
                 </p>
+                <HeadfiSpecDetailView
+                  specDetail={viewingItem.spec_detail}
+                  showTopology={showsTopologyForCategory(cat)}
+                />
                 <p className="col-span-2">
                   <strong>{HEADFI_DAC_AMP_LABELS.rk}:</strong> {formatRkDisplay(viewingItem.output_impedance)}
                 </p>
@@ -335,6 +373,7 @@ export function HeadfiInfoSection({
                     <strong>{HEADFI_DAC_AMP_LABELS.rk}:</strong> {formatRkDisplay(viewingItem.output_impedance)}
                   </p>
                 </div>
+                <HeadfiSpecDetailView specDetail={viewingItem.spec_detail} showTopology={false} />
                 <div className="col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-6">
                   <p>
                     <strong>{HEADFI_DAC_AMP_LABELS.vrms32}:</strong> {formatVrms(viewingItem.vrms_bal) || '-'}

@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import { calculateOutputSpecs } from '../dacAmpSpec';
+import { calculateOutputSpecs, HEADFI_DAC_AMP_LABELS } from '../dacAmpSpec';
 import type { HeadfiFormSectionProps } from './headfiFormTypes';
 import { INPUT_BASE_CLASS } from './headfiFormUtils';
 
@@ -13,11 +12,7 @@ function parsePositiveNumber(raw: string): number | null {
   return n;
 }
 
-export function HeadfiFormOutputCalcRow({ setFormData }: HeadfiFormSectionProps) {
-  const [p32, setP32] = useState('');
-  const [phigh, setPhigh] = useState('');
-  const [rhigh, setRhigh] = useState('');
-
+export function HeadfiFormOutputCalcRow({ formData, setFormData }: HeadfiFormSectionProps) {
   const applyIfComplete = (nextP32: string, nextPhigh: string, nextRhigh: string) => {
     const p32N = parsePositiveNumber(nextP32);
     const phighN = parsePositiveNumber(nextPhigh);
@@ -39,48 +34,50 @@ export function HeadfiFormOutputCalcRow({ setFormData }: HeadfiFormSectionProps)
   return (
     <div className="col-span-2">
       <label className="block text-sm font-semibold mb-1 opacity-90">출력 수치 계산</label>
-      <p className="mb-2 text-xs opacity-60">입력하면 아래 Rk·Vrms·구동방식/등급이 채워집니다(저장되지 않음)</p>
+      <p className="mb-2 text-xs opacity-60">
+        P32·Phigh·Rhigh는 저장됩니다. 세 값을 모두 입력하면 아래 Rk·Vrms·구동방식/등급이 자동으로 채워집니다.
+      </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-6">
         <div>
-          <label className="block text-sm font-semibold mb-1 opacity-90">P32 (mW)</label>
+          <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.p32}</label>
           <input
             type="number"
             step="any"
             className={INPUT_BASE_CLASS}
-            value={p32}
+            value={formData.p32_mw}
             onChange={(e) => {
               const value = e.target.value;
-              setP32(value);
-              applyIfComplete(value, phigh, rhigh);
+              setFormData((prev) => ({ ...prev, p32_mw: value }));
+              applyIfComplete(value, formData.phigh_mw, formData.rhigh_ohm);
             }}
           />
         </div>
         <div className="grid grid-cols-2 gap-x-6">
           <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">Phigh (mW)</label>
+            <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.phigh}</label>
             <input
               type="number"
               step="any"
               className={INPUT_BASE_CLASS}
-              value={phigh}
+              value={formData.phigh_mw}
               onChange={(e) => {
                 const value = e.target.value;
-                setPhigh(value);
-                applyIfComplete(p32, value, rhigh);
+                setFormData((prev) => ({ ...prev, phigh_mw: value }));
+                applyIfComplete(formData.p32_mw, value, formData.rhigh_ohm);
               }}
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">Rhigh (Ω)</label>
+            <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.rhigh}</label>
             <input
               type="number"
               step="any"
               className={INPUT_BASE_CLASS}
-              value={rhigh}
+              value={formData.rhigh_ohm}
               onChange={(e) => {
                 const value = e.target.value;
-                setRhigh(value);
-                applyIfComplete(p32, phigh, value);
+                setFormData((prev) => ({ ...prev, rhigh_ohm: value }));
+                applyIfComplete(formData.p32_mw, formData.phigh_mw, value);
               }}
             />
           </div>

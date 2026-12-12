@@ -1,0 +1,38 @@
+{
+  "id": "T-201",
+  "feature_id": "STATS-007",
+  "reason": "new",
+  "origin": "JW 요청(2026-12-10) — 인사이트 Artists·Albums Top 15를 30으로. 선택형 프로토타입 docs/prototype/insights-top30/index.html 에서 JW가 C 막대형·1열·40px·더 보기 접힘을 선택",
+  "review": "none",
+  "goal": "Insights Artists·Albums 탭 랭킹을 Top 30으로 늘린다. 1~15위는 기존 카드 그대로 두고, 16~30위는 접혀 있는 한 줄 카드 목록으로 '더 보기'를 눌러 펼친다. 더 보기·접기 시 화면이 맨 위로 스크롤되면 안 된다.",
+  "context": "읽을 문서: docs/specs/dashboard-insights.md, docs/prototype/insights-top30/index.html(JW가 고른 조합의 시각 기준. 값은 가짜 데이터), feature_list/STATS.json STATS-007.\n대상: src/app/insights/_components/ArtistsTopContent.tsx, AlbumsTopContent.tsx. 둘 다 TOP_LIMIT=15, 헤더 'Top 15', 구분선 '4 – 15'가 하드코딩돼 있다.\n\n선택 결과(JW 확정):\n- 16~30위 행: C 막대형 = 순위 · 섬네일 40px(정사각, rounded-md) · 이름(말줄임) · 배지 · 수치 · 점수 막대 · 점수. 높이 약 52px, 카드 스타일(border var(--border), bg var(--card-bg), rounded-lg)로 한 줄.\n  · Artists 행: 국가 배지 + 아티스트 유형 배지, '앨범 N장 · 청취 N회', 막대 폭=displayScore(0~100), 오른쪽 점수=displayScore. 이미지는 기존 imageUrl, 없으면 빈 배경.\n  · Albums 행: 이름=앨범명 + 작은 글씨로 아티스트명(아티스트명 클릭 시 기존 onArtistClick 동작 유지), 배지는 카드가 이미 보여 주는 국가·연도·장르 중 카드와 같은 소스의 값 1~2개, 청취 횟수는 카드에 있는 값 사용, 점수는 카드가 쓰는 점수 값. 값의 출처는 기존 AlbumRankCard를 따르고 새 계산을 만들지 않는다.\n  · 행 전체 클릭 → Artists는 setViewingArtistName, Albums는 setViewingAlbum. 키보드(Enter/Space) 지원은 기존 카드 방식 그대로.\n- 배치: 1열 목록(2열 아님).\n- 1~15위: 기존 카드·그리드 그대로. 구분선 문구 '4 – 15'는 그대로 두고, 그 아래 16위 이후가 있을 때만 두 번째 구분선 '16 – 30'을 넣는다.\n- 노출: 16~30위는 기본 접힘. 구분선 아래에 전체 폭 버튼 '16 – 30위 더 보기 ({남은 개수})'. 누르면 목록이 펼쳐지고 버튼 문구가 '접기'로 바뀐다. 접기를 누르면 다시 접는다. 펼침 상태는 컴포넌트 state(기본 false)이며 저장하지 않는다.\n- 헤더 문구: Artists '아티스트 점수 Top 30', Albums '취향 점수 Top 30'. TOP_LIMIT=30.\n- 반응형: 좁은 폭(컨테이너 약 560px 이하)에서 배지·막대·수치 텍스트는 숨기고 순위·섬네일·이름·점수만 보인다(Tailwind 반응형 클래스 사용).\n\n스크롤 요구(필수): 더 보기·접기 클릭 시 화면이 맨 위로 튀면 안 된다. 버튼은 type=\"button\"이고 링크·해시 이동을 쓰지 않는다. 펼침으로 리스트가 마운트될 때 내용이 바뀌어 스크롤이 튀는 원인을 먼저 찾는다(예: 로딩 상태로 되돌아가 전체가 언마운트되는지, 버튼 이벤트가 상위로 전파돼 무엇을 호출하는지, 부모 스크롤 컨테이너 확인). 증상을 가드로 덮지 말고 원인에서 고친다. 접기로 페이지가 짧아질 때 브라우저가 위치를 튕기면 접기 시 버튼이 보이는 위치를 유지하도록 처리하되, 원인이 확인된 경우에만 추가한다. 코드로 원인 분석까지만 하고 브라우저로 직접 확인하지 않는다(JW가 수동 확인).\n\n구조: 두 파일에서 같은 행 마크업·펼침 UI를 복붙하지 않도록 공용 컴포넌트 하나(예: src/app/insights/_components/RankListSection.tsx, named export)로 만든다. 공용 컴포넌트는 항목 배열과 행 렌더 함수를 받는 정도로 단순하게 하고 과한 추상화는 하지 않는다. RankBadge·ScoreRing 등 기존 카드 부품은 건드리지 않는다.\n\n문서: docs/specs/dashboard-insights.md의 Artists·Albums 랭킹 관련 줄에 'Top 30, 16~30위는 접힘 한 줄 목록' 한 문장을 추가한다(Top 15 언급이 있으면 고친다). feature_list의 STATS-007은 이미 추가돼 있으니 건드리지 않는다.",
+  "scope": {
+    "in": [
+      "src/app/insights/_components/ArtistsTopContent.tsx",
+      "src/app/insights/_components/AlbumsTopContent.tsx",
+      "src/app/insights/_components/RankListSection.tsx (신규)",
+      "docs/specs/dashboard-insights.md"
+    ],
+    "out": [
+      "점수 계산 로직(artistTasteScore.ts, albumTasteScoreInputs 등)",
+      "1~15위 카드 디자인·그리드",
+      "다른 Insights 탭",
+      "feature_list 수정, passes 변경",
+      "DB 스키마·SQL",
+      "docs/prototype 파일 수정",
+      "주석 추가, 인접 코드 개선"
+    ]
+  },
+  "done": [
+    "Artists·Albums 헤더가 Top 30이고 1~15위는 기존과 같다",
+    "16위 이후가 있을 때만 '16 – 30' 구분선과 '더 보기' 버튼이 나오고 처음엔 접혀 있다",
+    "더 보기로 16~30위가 한 줄 카드(순위·40px 섬네일·이름·배지·수치·막대·점수)로 펼쳐지고 버튼이 '접기'로 바뀐다",
+    "행 클릭 시 Artists는 아티스트 모달, Albums는 앨범 모달이 열린다",
+    "더 보기·접기 클릭 시 맨 위로 스크롤되지 않도록 원인을 찾아 고쳤고 result에 원인을 적었다",
+    "행 마크업이 공용 컴포넌트 하나에 있고 두 파일에 중복되지 않는다",
+    "스펙 문서가 Top 30·접힘 목록과 일치한다",
+    "npx tsc --noEmit, npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약: Artists·Albums TOP_LIMIT을 30으로 올리고 헤더를 아티스트 점수 Top 30 / 취향 점수 Top 30으로 바꿨다. 1~3위와 4~15위 카드·그리드는 유지하고 4~15위는 slice(3, 15)로 제한했다. 16위 이후가 있을 때만 RankListSection이 16 – 30 구분선과 기본 접힘 목록을 보여 주며, 더 보기 문구는 16 – 30위 더 보기 (남은 개수), 펼치면 접기로 바뀐다. 한 줄 행은 순위·40px 섬네일·이름·배지·수치·점수 막대·점수이고 컨테이너 561px 미만에서는 배지·수치·막대를 숨긴다. Artists 행은 국가·유형 배지, 앨범 장수·청취 횟수, displayScore를 쓰고 행 클릭은 아티스트 모달을 연다. Albums 행은 앨범명과 아티스트명(클릭 시 기존 아티스트 모달), 연도·장르1 배지, 청취 횟수, 카드와 같은 score를 쓰고 행 클릭은 앨범 모달을 연다. 스펙에 Top 30·접힘 한 줄 목록 문장을 추가했다.\n건너뛴 항목: 점수 계산, 1~15위 카드 디자인·그리드, 다른 Insights 탭, feature_list·passes, DB·SQL, prototype 수정은 하지 않았다. 브라우저 동작은 JW 확인 대상이다. AlbumRankCard에는 청취 횟수가 그려져 있지 않아 랭킹 항목의 listenCount를 수치로 썼다. 앨범 배지는 카드가 보여 주는 연도·장르1을 썼고, 카드에 없는 국가는 넣지 않았다.\n스크롤 원인: Insights 본문은 내부 스크롤 컨테이너가 없고 window가 스크롤한다. 더 보기·접기는 type=button이며 링크·해시·router 이동을 쓰지 않는다. 펼침 state는 RankListSection 안에만 있어 isLoading을 다시 true로 만들지 않고, 로딩 분기로 전체가 언마운트되며 문서 높이가 줄어 스크롤이 맨 위로 잘리는 경로는 없다. 버튼 클릭은 stopPropagation으로 상위 카드 클릭과 분리했다. 접기 때는 목록이 사라져 문서가 짧아지고, 펼친 목록 아래 있던 접기 버튼 위치가 위로 옮겨지며 브라우저가 스크롤을 문서 끝에 맞춰 줄일 수 있다. 접기 직후 버튼이 화면 밖이면 nearest로 버튼이 보이게만 맞춘다. 맨 위로 보내는 scrollTo는 없다.\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 @next/next/no-img-element warning 3건, 이번 변경 파일 아님).\ngit diff --stat: dashboard-insights.md | 2 +-, AlbumsTopContent.tsx | 34 ++++++++++++++--, ArtistsTopContent.tsx | 27 +++++++++++--, RankListSection.tsx 신규(untracked라 diff --stat에 없음). feature_list/STATS.json과 docs/prototype, docs/tasks/T-200.json, TASK.json은 이번 구현에서 STATS를 수정하지 않았고 TASK.json은 status·result만 갱신했다."
+}
