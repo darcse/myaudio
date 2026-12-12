@@ -1,0 +1,36 @@
+{
+  "id": "T-215",
+  "feature_id": "CLASSIC-006",
+  "reason": "spec-change",
+  "origin": "JW 화면 확인(2026-12-12) — 앨범 상세에서 추가 아티스트를 상단 대신 작곡가 영역 상단에 '이름(구분) 국가'로 표시하고, 클릭하면 Pop & Rock 아티스트 화면으로 가서 끝나는 문제를 해결",
+  "review": "codex",
+  "goal": "(1) 앨범 상세에서 추가 아티스트를 상단 표시에서 빼고 작곡가 표시 영역 상단에 '이름(구분) 국기 국가명'으로 표시하며, 이름 클릭 시 Classic 연주자 화면으로 이동시킨다. (2) Classic 아티스트 메뉴의 연주자 목록·상세에 co_artists로만 등장하는 사람도 나오고 참여한 앨범이 보이게 한다.",
+  "context": "스펙: docs/specs/album.md '추가 아티스트' 절(34~35행 갱신됨), 아티스트 메뉴 규칙. feature_list/CLASSIC.json CLASSIC-005 step 4, CLASSIC-006 step 1~2. T-212~214는 커밋 완료(미푸시), 이전 TASK의 scope·done은 잊고 이 TASK만 따른다. 원인: 상세의 추가 아티스트 링크가 /artists?role=artist&artist=이름(Pop & Rock)으로 가고, src/app/artists/_components/ArtistsLibraryContent.tsx 약 306~324행의 자동 이동은 buildArtistSummaries(src/app/artists/utils.ts 76행~)가 album.artist만 집계해서 co_artists로만 등장하는 이름은 Classic 목록에도 없어 이동하지 못한다. 구현: (A) src/app/albums/_components/AlbumInfoSection.tsx: AlbumInfoHeroSection 상단(약 209~260행)에서 T-212가 넣은 추가 아티스트 표시를 제거해 대표만 남기고(T-212 이전 표시 형태로 복원), 작곡가 표시 영역(약 727~750행의 composerEntries 카드) 상단에 Classic 앨범이고 co_artists가 있을 때 한 줄씩 '이름(구분) 국기 국가명'을 표시한다. 구분·국가가 없으면 그 부분은 생략한다. 이름은 링크이며 href는 /classic/artists?artist=<encodeURIComponent(이름)>, onClick은 onClose. 작곡가가 없고 추가 아티스트만 있어도 영역이 보여야 한다. 국기·국가명은 기존 countryOptions를 쓴다. (B) buildArtistSummaries가 Classic 범위에서 co_artists[].name도 해당 앨범의 연주자로 집계하게 한다. buildArtistSummaries는 ArtistsLibraryContent와 ArtistDetailModal(Insights)에서도 쓰이므로, Pop & Rock·Insights의 기존 집계 결과가 바뀌지 않게 옵션 인자 등 최소 방식으로 Classic 아티스트 메뉴(catalogScope==='classic')에서만 켠다. co_artists는 Classic 앨범에만 저장되므로 popular 범위에는 영향이 없어야 한다. 한 앨범에서 같은 이름이 대표와 추가에 중복 집계되지 않게 한다(폼에서 막지만 방어). 추가 아티스트로만 등장하는 사람의 country·artistType은 co_artists에 적힌 값의 최빈값, 대표로도 등록된 이름이면 대표 값을 우선한다. 이름 변경·병합(updateArtistNames, updateArtistProfileFields)은 이번 TASK 범위가 아니다(T-216) — 건드리지 말고, 추가 아티스트 이름을 이 메뉴에서 변경하면 co_artists가 갱신되지 않는 위험이 있음을 result에 적는다.",
+  "scope": {
+    "in": [
+      "src/app/albums/_components/AlbumInfoSection.tsx",
+      "src/app/artists/utils.ts (buildArtistSummaries 및 필요한 헬퍼)",
+      "src/app/artists/_components/ArtistsLibraryContent.tsx (집계 옵션 전달·자동 이동 판정에 필요한 최소 수정)"
+    ],
+    "out": [
+      "updateArtistNames.ts·updateArtistProfileFields.ts 등 이름 변경·병합·프로필 수정 로직",
+      "ArtistDetailModal(Insights)·통계·주간 인기 집계",
+      "Pop & Rock 아티스트 화면 동작 변경",
+      "AlbumForm·콤보·저장 로직",
+      "DB·SQL",
+      "feature_list·docs/specs·passes 수정"
+    ]
+  },
+  "done": [
+    "앨범 상세 상단(제목 아래)에는 대표 아티스트만 표시되고 추가 아티스트는 없다",
+    "Classic 앨범 상세의 작곡가 표시 영역 상단에 추가 아티스트가 '이름(구분) 국기 국가명'으로 한 줄씩 보이고, 구분·국가가 없으면 그 부분이 생략된다. 작곡가가 없어도 추가 아티스트만으로 영역이 보인다",
+    "추가 아티스트 이름 링크의 href가 /classic/artists?artist=<이름>이다",
+    "Classic 아티스트 메뉴의 연주자 목록·상세에 co_artists로만 등장하는 사람이 나오고 상세 앨범 목록에 참여 앨범이 보인다(코드로 집계 확인)",
+    "Pop & Rock 아티스트 메뉴·Insights의 아티스트 집계 결과는 이전과 같다(옵션이 꺼진 기본 경로 확인)",
+    "추가 아티스트가 없는 앨범의 상세와 Pop & Rock 앨범 상세는 이전과 같다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "git add·commit·push·dev 서버·브라우저 조작을 하지 않았다"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- AlbumInfoSection: 히어로 상단 추가 아티스트 제거(대표만), 작곡가 카드 상단에 Classic co_artists를 '이름(구분) 국기 국가명' 줄로 표시, 링크 /classic/artists?artist=이름. 작곡가 없어도 영역 표시\n- buildArtistSummaries(albums, { includeCoArtists? }): Classic에서만 co_artists 집계, 대표 우선 country/artistType, 동일 앨범 중복 방지. 기본 경로는 이전과 동일\n- ArtistsLibraryContent: catalogScope==='classic'일 때 includeCoArtists, /artists→classic 자동 이동 판정에도 동일 옵션\n\n건너뛴 항목:\n- 이름 변경·병합·프로필 수정(T-216 / scope.out)\n- Insights ArtistDetailModal·통계 집계(옵션 기본 off 유지)\n- AlbumForm·DB·feature_list·passes\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과 (기존 no-img-element warning 3건, 무관)\n\ngit diff --stat: AlbumInfoSection.tsx, artists/utils.ts, ArtistsLibraryContent.tsx, TASK.json — 4 files, +147/-78\n\n범위 밖 발견:\n- 이름 변경·병합(updateArtistNames 등)은 이번 미포함. Classic 메뉴에서 추가 아티스트로만 등장하는 이름을 바꾸면 album.co_artists[].name이 갱신되지 않아 목록/상세가 어긋날 수 있음(T-216 필요).\n검수 반영: ① 대표·추가 이름 정규화 병합 ② URL 이름 정규화 선택\n\n검수: 지적 6 / 반영 2 / 반박 0 (범위 밖 4건 T-216 이월)\n- 반영: 대표·추가 이름 정규화 병합(utils.ts buildArtistSummaries)\n- 반영: URL 이름 정규화 선택·자동 이동(ArtistsLibraryContent.tsx)\n- 이월(T-216): 추가 아티스트 상세 위키 읽기(utils.ts 235~239), artist-bio 조회, updateArtistProfileFields, updateArtistNames"
+}
