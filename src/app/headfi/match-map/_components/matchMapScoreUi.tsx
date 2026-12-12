@@ -55,6 +55,15 @@ export function averageScoreBarWidth(average: number): number {
   return Math.max(8, Math.min(100, ((average - 190) / 80) * 100));
 }
 
+export function averageScoreBarColor(average: number): string {
+  if (average >= 261) return 'var(--gold)';
+  if (average >= 256) return 'color-mix(in srgb, var(--accent) 90%, var(--foreground))';
+  if (average >= 251) return 'var(--accent)';
+  if (average >= 246) return 'color-mix(in srgb, var(--accent) 70%, var(--muted))';
+  if (average >= 240) return 'color-mix(in srgb, var(--accent) 45%, var(--muted))';
+  return 'var(--muted)';
+}
+
 export function AverageScoreBar({ average }: { average: number | null }) {
   return (
     <div className="h-1 overflow-hidden rounded-full" style={{ background: 'var(--badge-bg)' }}>
@@ -63,7 +72,7 @@ export function AverageScoreBar({ average }: { average: number | null }) {
           className="h-full rounded-full"
           style={{
             width: `${averageScoreBarWidth(average)}%`,
-            background: scoreCellBackground(average),
+            background: averageScoreBarColor(average),
           }}
         />
       ) : null}
