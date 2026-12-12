@@ -10,6 +10,7 @@ import {
   buildGearByIdMap,
   HEADFI_COMBO_SELECT,
   HEADFI_COMBOS_CHANGED_EVENT,
+  HEADFI_MATCHING_COMBOS_OR,
   isMatchExcludedCombo,
 } from '../../headfiComboUtils';
 import type { Headfi, HeadfiCombo } from '../../types';
@@ -65,7 +66,7 @@ export function HeadfiMatchMapContent() {
               .from('headfi_combos')
               .select(HEADFI_COMBO_SELECT, selectCountOptions(countExact))
               .is('deleted_at', null)
-              .eq('is_matching', true)
+              .or(HEADFI_MATCHING_COMBOS_OR)
               .order('created_at', { ascending: true }),
           ),
         ]);

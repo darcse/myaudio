@@ -7,6 +7,7 @@ import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import type { Headfi, HeadfiCombo } from '@/app/headfi/types';
 import {
   buildGearByIdMap,
+  comboMatchesTargetCategory,
   formatComboConnectionParts,
   formatComboMapLabel,
   formatListenHistoryComboBaseLabel,
@@ -94,6 +95,10 @@ export function MatchMapTab({
   const analyzeCell = useCallback(
     async (combo: HeadfiCombo, hp: Headfi, force = false, silent = false) => {
       if (!isAuthenticated) return null;
+      if (!comboMatchesTargetCategory(combo, hp.category)) {
+        if (!silent) toast.info('선택한 기기 종류에 맞는 매칭 조합이 아닙니다.');
+        return 'skipped';
+      }
       const key = cellKey(combo.id, hp.id);
       if (!setCellLoading(key, true)) return 'skipped';
       try {
@@ -234,6 +239,7 @@ export function MatchMapTab({
 
     for (const hp of allHpRows) {
       for (const combo of combos) {
+        if (!comboMatchesTargetCategory(combo, hp.category)) continue;
         const entry = cacheByKey.get(cellKey(combo.id, hp.id));
         if (!entry) continue;
         const scoreDisplay = computeMatchScoreDisplay(
@@ -284,10 +290,13 @@ export function MatchMapTab({
 
     const nextReceiverStats = new Map<number, MatchMapReceiverCardStats>();
     for (const [hpId, acc] of receiverAcc) {
+      const matchingComboCount = scorableCombos.filter((combo) =>
+        comboMatchesTargetCategory(combo, acc.hp.category),
+      ).length;
       nextReceiverStats.set(hpId, {
         average: acc.count > 0 ? acc.sum / acc.count : null,
         evalCount: acc.count,
-        total: scorableCombos.length,
+        total: matchingComboCount,
         bestLabel: acc.bestLabel,
         bestTotal: acc.bestTotal,
         hasMaster: acc.hasMaster,
@@ -296,10 +305,13 @@ export function MatchMapTab({
 
     const nextComboStats = new Map<string, MatchMapComboCardStats>();
     for (const [comboId, acc] of comboAcc) {
+      const matchingReceiverCount = allHpRows.filter((hp) =>
+        comboMatchesTargetCategory(acc.combo, hp.category),
+      ).length;
       nextComboStats.set(comboId, {
         average: acc.count > 0 ? acc.sum / acc.count : null,
         evalCount: acc.count,
-        total: allHpRows.length,
+        total: matchingReceiverCount,
         bestLabel: acc.bestLabel,
         bestTotal: acc.bestTotal,
         hasMaster: acc.hasMaster,

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Loader2 } from 'lucide-react';
 import type { Headfi, HeadfiCombo } from '@/app/headfi/types';
 import {
+  comboMatchesTargetCategory,
   formatComboConnectionParts,
   formatComboMapLabel,
   formatListenHistoryComboBaseLabel,
@@ -101,13 +102,20 @@ export function MatchMapScoreListModal({
   const batchRunning = Boolean(batch?.running);
   const failedCount = batch?.failedIds.length ?? 0;
 
-  const scorableCombos = useMemo(
-    () =>
-      combos.filter(
-        (combo) => !isReleasedHeadfiCombo(combo, gearById) && !isMatchExcludedCombo(combo, gearById),
-      ),
-    [combos, gearById],
-  );
+  const scorableCombos = useMemo(() => {
+    const base = combos.filter(
+      (combo) => !isReleasedHeadfiCombo(combo, gearById) && !isMatchExcludedCombo(combo, gearById),
+    );
+    if (target.mode === 'receiver') {
+      return base.filter((combo) => comboMatchesTargetCategory(combo, target.hp.category));
+    }
+    return base;
+  }, [combos, gearById, target]);
+
+  const matchingReceivers = useMemo(() => {
+    if (target.mode !== 'combo') return receivers;
+    return receivers.filter((hp) => comboMatchesTargetCategory(target.combo, hp.category));
+  }, [receivers, target]);
 
   const batchDisabled =
     !isAuthenticated ||
@@ -120,7 +128,7 @@ export function MatchMapScoreListModal({
     const built: ListRow[] = [];
     if (target.mode === 'receiver') {
       const hp = target.hp;
-      for (const combo of combos) {
+      for (const combo of scorableCombos) {
         const entry = cacheByKey.get(cellKey(combo.id, hp.id)) ?? null;
         const scoreDisplay = entry
           ? computeMatchScoreDisplay(
@@ -145,7 +153,7 @@ export function MatchMapScoreListModal({
       }
     } else {
       const combo = target.combo;
-      const sortedReceivers = [...receivers].sort(compareHpModelNames);
+      const sortedReceivers = [...matchingReceivers].sort(compareHpModelNames);
       for (const hp of sortedReceivers) {
         const entry = cacheByKey.get(cellKey(combo.id, hp.id)) ?? null;
         const scoreDisplay = entry
@@ -170,7 +178,7 @@ export function MatchMapScoreListModal({
       }
     }
     return sortRows(built);
-  }, [cacheByKey, combos, gearById, receivers, target]);
+  }, [cacheByKey, gearById, matchingReceivers, scorableCombos, target]);
 
   useEffect(() => {
     setSelectedId(null);
@@ -197,7 +205,7 @@ export function MatchMapScoreListModal({
       return true;
     });
     const totalTargets =
-      target.mode === 'receiver' ? scorableCombos.length : receivers.length;
+      target.mode === 'receiver' ? scorableCombos.length : matchingReceivers.length;
     if (scored.length === 0) {
       return { average: null as number | null, evaluated: 0, total: totalTargets, max: null as number | null };
     }
@@ -209,7 +217,7 @@ export function MatchMapScoreListModal({
       total: totalTargets,
       max,
     };
-  }, [receivers.length, rows, scorableCombos, target.mode]);
+  }, [matchingReceivers.length, rows, scorableCombos, target.mode]);
 
   const selectedRow = useMemo(
     () => rows.find((row) => row.id === selectedId) ?? null,

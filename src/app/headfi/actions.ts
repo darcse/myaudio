@@ -632,24 +632,29 @@ export async function saveHeadfiComboToDB(data: HeadfiComboFormData) {
     .from('headfi_combos')
     .insert([mapHeadfiComboData(data)])
     .select(
-      'id, source_id, select1_id, select2_id, source_media, source_link, device_link, is_matching, created_at',
+      'id, source_id, select1_id, select2_id, source_media, source_link, device_link, is_matching, is_matching_earphone, created_at',
     )
     .single();
   if (error) throw new Error(toSupabaseErrorMessage(error));
   return result;
 }
 
-export async function updateHeadfiComboMatchingInDB(id: string, isMatching: boolean) {
+export async function updateHeadfiComboMatchingInDB(
+  id: string,
+  kind: 'headphone' | 'earphone',
+  isMatching: boolean,
+) {
   const user = await getCurrentUser();
   if (!user) throw new Error('Unauthorized');
   const supabase = await createClient();
+  const column = kind === 'headphone' ? 'is_matching' : 'is_matching_earphone';
   const { data: result, error } = await supabase
     .from('headfi_combos')
-    .update({ is_matching: isMatching })
+    .update({ [column]: isMatching })
     .eq('id', id)
     .is('deleted_at', null)
     .select(
-      'id, source_id, select1_id, select2_id, source_media, source_link, device_link, is_matching, created_at, deleted_at',
+      'id, source_id, select1_id, select2_id, source_media, source_link, device_link, is_matching, is_matching_earphone, created_at, deleted_at',
     )
     .single();
   if (error) throw new Error(toSupabaseErrorMessage(error));
@@ -693,7 +698,7 @@ export async function updateHeadfiComboLinksInDB(id: string, data: HeadfiComboLi
     .eq('id', id)
     .is('deleted_at', null)
     .select(
-      'id, source_id, select1_id, select2_id, source_media, source_link, device_link, is_matching, created_at, deleted_at',
+      'id, source_id, select1_id, select2_id, source_media, source_link, device_link, is_matching, is_matching_earphone, created_at, deleted_at',
     )
     .single();
   if (error) throw new Error(toSupabaseErrorMessage(error));

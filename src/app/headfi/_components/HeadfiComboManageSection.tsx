@@ -265,10 +265,18 @@ export function HeadfiComboManageSection({
     }
   };
 
-  const handleMatchingChange = async (combo: HeadfiCombo, nextMatching: boolean) => {
+  const handleMatchingChange = async (
+    combo: HeadfiCombo,
+    kind: 'headphone' | 'earphone',
+    nextMatching: boolean,
+  ) => {
     setMatchingId(combo.id);
     try {
-      const updated = (await updateHeadfiComboMatchingInDB(combo.id, nextMatching)) as HeadfiCombo;
+      const updated = (await updateHeadfiComboMatchingInDB(
+        combo.id,
+        kind,
+        nextMatching,
+      )) as HeadfiCombo;
       const next = combos.map((item) => (item.id === combo.id ? { ...item, ...updated } : item));
       setCombos(next);
       notifyHeadfiCombosChanged();
@@ -435,11 +443,11 @@ export function HeadfiComboManageSection({
       ) : (
         <div className="space-y-2">
           <div
-            className="hidden gap-3 px-3 text-[11px] font-semibold opacity-50 md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_7.5rem_auto]"
+            className="hidden gap-3 px-3 text-[11px] font-semibold opacity-50 md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_9rem_auto]"
           >
             <span>구성</span>
             <span>연결</span>
-            <span>매칭</span>
+            <span>매칭 조합</span>
             <span className="text-right">관리</span>
           </div>
           <ul className="space-y-2">
@@ -449,7 +457,8 @@ export function HeadfiComboManageSection({
               const isMatchingBusy = matchingId === combo.id;
               const isSavingLinks = savingLinksId === combo.id;
               const released = isReleasedHeadfiCombo(combo, gearById);
-              const matching = combo.is_matching !== false;
+              const matchingHeadphone = combo.is_matching === true;
+              const matchingEarphone = combo.is_matching_earphone === true;
               const draft = linkDrafts[combo.id] ?? comboLinkDraftFromCombo(combo);
               const baseline = comboLinkDraftFromCombo(combo);
               const linksDirty =
@@ -460,7 +469,7 @@ export function HeadfiComboManageSection({
               return (
                 <li
                   key={combo.id}
-                  className="rounded-xl px-3 py-3 md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_7.5rem_auto] md:items-start md:gap-3"
+                  className="rounded-xl px-3 py-3 md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_9rem_auto] md:items-start md:gap-3"
                   style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)' }}
                 >
                   <div className="min-w-0 space-y-1.5">
@@ -562,11 +571,25 @@ export function HeadfiComboManageSection({
                       <input
                         type="checkbox"
                         className="size-3.5 accent-[var(--foreground)]"
-                        checked={matchExcluded ? false : matching}
+                        checked={matchExcluded ? false : matchingHeadphone}
                         disabled={matchExcluded || isMatchingBusy || deletingId != null}
-                        onChange={(e) => void handleMatchingChange(combo, e.target.checked)}
+                        onChange={(e) =>
+                          void handleMatchingChange(combo, 'headphone', e.target.checked)
+                        }
                       />
-                      매칭 조합
+                      헤드폰
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-xs opacity-75">
+                      <input
+                        type="checkbox"
+                        className="size-3.5 accent-[var(--foreground)]"
+                        checked={matchExcluded ? false : matchingEarphone}
+                        disabled={matchExcluded || isMatchingBusy || deletingId != null}
+                        onChange={(e) =>
+                          void handleMatchingChange(combo, 'earphone', e.target.checked)
+                        }
+                      />
+                      이어폰
                     </label>
                     {matchExcluded ? (
                       <p className="text-[11px] opacity-55">

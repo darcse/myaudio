@@ -193,6 +193,7 @@ export interface HeadfiCombo {
   source_link?: string | null;
   device_link?: string | null;
   is_matching?: boolean;
+  is_matching_earphone?: boolean;
   created_at?: string | null;
   deleted_at?: string | null;
 }

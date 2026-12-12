@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  comboMatchesTargetCategory,
   formatComboConnectionParts,
   formatComboPromptChainLabel,
   isMatchExcludedCombo,
@@ -56,11 +57,10 @@ export async function POST(req: NextRequest) {
       supabase
         .from('headfi_combos')
         .select(
-          'id, source_id, select1_id, select2_id, source_media, source_link, device_link, is_matching, deleted_at',
+          'id, source_id, select1_id, select2_id, source_media, source_link, device_link, is_matching, is_matching_earphone, deleted_at',
         )
         .eq('id', comboId)
         .is('deleted_at', null)
-        .eq('is_matching', true)
         .maybeSingle(),
       supabase
         .from('headfi')
@@ -133,6 +133,12 @@ export async function POST(req: NextRequest) {
 
     if (!WIRED_CATEGORIES.has(hpRes.data.category)) {
       return NextResponse.json({ error: '유선 헤드폰·이어폰을 선택해 주세요.' }, { status: 400 });
+    }
+    if (!comboMatchesTargetCategory(combo, hpRes.data.category)) {
+      return NextResponse.json(
+        { error: '선택한 기기 종류에 맞는 매칭 조합이 아닙니다.' },
+        { status: 400 },
+      );
     }
     if (hpRes.data.status2 !== '보유중') {
       return NextResponse.json({ error: '보유중인 기기만 추천할 수 있습니다.' }, { status: 400 });

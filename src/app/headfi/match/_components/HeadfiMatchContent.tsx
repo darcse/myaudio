@@ -10,9 +10,11 @@ import { HeadfiDetailModal } from '@/app/headfi/_components/HeadfiDetailModal';
 import { HeadfiPageHeader, HeadfiSubHeader } from '@/app/headfi/_components/HeadfiPageHeader';
 import {
   buildGearByIdMap,
+  comboMatchesTargetCategory,
   formatComboConnectionParts,
   formatListenHistoryComboBaseLabel,
   HEADFI_COMBO_SELECT,
+  HEADFI_MATCHING_COMBOS_OR,
   isMatchExcludedCombo,
   isReleasedHeadfiCombo,
 } from '@/app/headfi/headfiComboUtils';
@@ -132,7 +134,7 @@ export function HeadfiMatchContent() {
               .from('headfi_combos')
               .select(HEADFI_COMBO_SELECT, selectCountOptions(countExact))
               .is('deleted_at', null)
-              .eq('is_matching', true)
+              .or(HEADFI_MATCHING_COMBOS_OR)
               .order('created_at', { ascending: true }),
           ),
         ]);
@@ -229,10 +231,13 @@ export function HeadfiMatchContent() {
   );
 
   const receiverPickerItems = useMemo<MatchPickerItem[]>(() => {
+    const matchingReceivers = selectedCombo
+      ? ownedReceivers.filter((item) => comboMatchesTargetCategory(selectedCombo, item.category))
+      : ownedReceivers;
     const filtered =
       receiverFilter === 'all'
-        ? ownedReceivers
-        : ownedReceivers.filter((item) => item.category === receiverFilter);
+        ? matchingReceivers
+        : matchingReceivers.filter((item) => item.category === receiverFilter);
 
     const sorted = [...filtered].sort((a, b) => {
       if (selectedComboId) {
@@ -272,9 +277,19 @@ export function HeadfiMatchContent() {
           ),
       };
     });
-  }, [ownedReceivers, receiverFilter, scoreByReceiverId, selectedComboId]);
+  }, [ownedReceivers, receiverFilter, scoreByReceiverId, selectedCombo, selectedComboId]);
 
-  const canRecommend = selectedComboId != null && selectedHeadphoneId != null;
+  useEffect(() => {
+    if (!selectedCombo || !selectedHeadphone) return;
+    if (!comboMatchesTargetCategory(selectedCombo, selectedHeadphone.category)) {
+      setSelectedHeadphoneId(null);
+    }
+  }, [selectedCombo, selectedHeadphone]);
+
+  const canRecommend =
+    selectedCombo != null &&
+    selectedHeadphone != null &&
+    comboMatchesTargetCategory(selectedCombo, selectedHeadphone.category);
 
   const comboSlotPrimary = selectedCombo
     ? formatListenHistoryComboBaseLabel(selectedCombo, gearById)

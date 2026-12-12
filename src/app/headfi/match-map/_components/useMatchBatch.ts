@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { Headfi, HeadfiCombo } from '@/app/headfi/types';
 import {
+  comboMatchesTargetCategory,
   isMatchExcludedCombo,
   isReleasedHeadfiCombo,
 } from '@/app/headfi/headfiComboUtils';
@@ -174,7 +175,10 @@ export function useMatchBatch({
       const currentCache = getCache();
       const prevFailed = batchByKeyRef.current[key]?.failedIds ?? [];
       const scorableCombos = combos.filter(
-        (combo) => !isReleasedHeadfiCombo(combo, gearById) && !isMatchExcludedCombo(combo, gearById),
+        (combo) =>
+          !isReleasedHeadfiCombo(combo, gearById) &&
+          !isMatchExcludedCombo(combo, gearById) &&
+          comboMatchesTargetCategory(combo, hp.category),
       );
 
       let targetCombos: HeadfiCombo[];
@@ -217,13 +221,17 @@ export function useMatchBatch({
       const currentCache = getCache();
       const prevFailed = batchByKeyRef.current[key]?.failedIds ?? [];
 
+      const matchingReceivers = receivers.filter((hp) =>
+        comboMatchesTargetCategory(combo, hp.category),
+      );
+
       let targetReceivers: Headfi[];
       if (options.onlyFailed) {
-        targetReceivers = receivers.filter((hp) => prevFailed.includes(String(hp.id)));
+        targetReceivers = matchingReceivers.filter((hp) => prevFailed.includes(String(hp.id)));
       } else if (options.force) {
-        targetReceivers = [...receivers];
+        targetReceivers = [...matchingReceivers];
       } else {
-        targetReceivers = receivers.filter(
+        targetReceivers = matchingReceivers.filter(
           (hp) => !findCacheEntry(currentCache, combo.id, hp.id),
         );
       }

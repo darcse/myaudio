@@ -2,7 +2,12 @@ import { HEADFI_STATUS2_OWNED } from './headfiStatus';
 import type { Headfi, HeadfiCombo } from './types';
 
 export const HEADFI_COMBO_SELECT =
-  'id, source_id, select1_id, select2_id, source_media, source_link, device_link, is_matching, created_at, deleted_at';
+  'id, source_id, select1_id, select2_id, source_media, source_link, device_link, is_matching, is_matching_earphone, created_at, deleted_at';
+
+export const HEADFI_MATCHING_COMBOS_OR =
+  'is_matching.eq.true,is_matching_earphone.eq.true';
+
+export type HeadfiMatchingKind = 'headphone' | 'earphone';
 
 export const COMBO_SOURCE_MEDIA_OPTIONS = [
   '스트리밍',
@@ -80,10 +85,22 @@ export function isActiveHeadfiCombo(combo: Pick<HeadfiCombo, 'deleted_at'>): boo
   return combo.deleted_at == null;
 }
 
-export function isMatchingHeadfiCombo(
-  combo: Pick<HeadfiCombo, 'is_matching' | 'deleted_at'>,
+export function matchingKindFromCategory(
+  category: string | null | undefined,
+): HeadfiMatchingKind | null {
+  if (category === '헤드폰') return 'headphone';
+  if (category === '이어폰') return 'earphone';
+  return null;
+}
+
+export function comboMatchesTargetCategory(
+  combo: Pick<HeadfiCombo, 'is_matching' | 'is_matching_earphone'>,
+  category: string | null | undefined,
 ): boolean {
-  return isActiveHeadfiCombo(combo) && combo.is_matching !== false;
+  const kind = matchingKindFromCategory(category);
+  if (!kind) return false;
+  if (kind === 'headphone') return combo.is_matching === true;
+  return combo.is_matching_earphone === true;
 }
 
 export function isComboSourceCategory(category: string | null | undefined): boolean {
