@@ -12,6 +12,20 @@ export type AlbumComposerFormEntry = {
   wiki_url: string;
 };
 
+export type AlbumCoArtistStored = {
+  name: string;
+  artist_type: string | null;
+  country: string | null;
+  wiki_url: string | null;
+};
+
+export type AlbumCoArtistFormEntry = {
+  name: string;
+  artist_type: string;
+  country: string;
+  wiki_url: string;
+};
+
 export type AlbumTrack = {
   disc: number;
   no: number;
@@ -38,6 +52,7 @@ export interface Album {
   composer_era?: string | null;
   composer_wiki_url?: string | null;
   composers?: AlbumComposerStored[] | null;
+  co_artists?: AlbumCoArtistStored[] | null;
   cover_image_url: string | null;
   dominant_colors?: string[] | null;
   matching1: string | null;
@@ -82,6 +97,7 @@ export interface AlbumFormData {
   composer_era: string;
   composer_wiki_url: string;
   composers: AlbumComposerFormEntry[];
+  co_artists: AlbumCoArtistFormEntry[];
   cover_image_url: string;
   matching1: string;
   matching2: string;

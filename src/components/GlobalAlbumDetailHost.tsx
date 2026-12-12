@@ -36,6 +36,7 @@ const emptyFormData: AlbumFormData = {
   composer_era: '',
   composer_wiki_url: '',
   composers: [{ name: '', country: '', era: '', wiki_url: '' }],
+  co_artists: [],
   cover_image_url: '',
   matching1: '',
   matching2: '',

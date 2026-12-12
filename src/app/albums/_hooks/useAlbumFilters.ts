@@ -17,6 +17,7 @@ import {
   albumMatchesYearFilter,
   buildAlbumTagFilterOptions,
   buildDynamicYearOptions,
+  coArtistsFromAlbum,
   composersFromAlbum,
   parseAlbumLibraryTag,
 } from '../utils';
@@ -135,6 +136,9 @@ export function useAlbumFilters(
       const matchesComposer = composersFromAlbum(item).some((entry) =>
         entry.name.trim().toLowerCase().includes(lowerQuery),
       );
+      const matchesCoArtist = coArtistsFromAlbum(item).some((entry) =>
+        entry.name.trim().toLowerCase().includes(lowerQuery),
+      );
       const matchesTagSearch = (item.tags ?? []).some(
         (tag) => typeof tag === 'string' && tag.toLowerCase().includes(lowerQuery),
       );
@@ -144,6 +148,7 @@ export function useAlbumFilters(
         matchesArtistNameSearch(lowerQuery, artistName, nameAlt) ||
         (item.genre2 && item.genre2.toLowerCase().includes(lowerQuery)) ||
         matchesComposer ||
+        matchesCoArtist ||
         matchesTagSearch;
       return (
         matchesGenre &&

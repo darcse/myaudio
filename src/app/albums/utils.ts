@@ -1,5 +1,7 @@
 import type {
   Album,
+  AlbumCoArtistFormEntry,
+  AlbumCoArtistStored,
   AlbumComposerFormEntry,
   AlbumComposerStored,
   AlbumFormData,
@@ -20,6 +22,10 @@ export function albumFormModeFromGenre1(genre1: string | null | undefined): Albu
 
 export function emptyComposerFormEntry(): AlbumComposerFormEntry {
   return { name: '', country: '', era: '', wiki_url: '' };
+}
+
+export function emptyCoArtistFormEntry(): AlbumCoArtistFormEntry {
+  return { name: '', artist_type: '', country: '', wiki_url: '' };
 }
 
 export function emptyAlbumTrack(disc = 1, no = 1): AlbumTrack {
@@ -94,6 +100,10 @@ export function normalizeAlbumTracksFromDb(value: unknown): AlbumTrack[] {
 }
 
 export function normalizeComposerNameKey(name: string): string {
+  return name.trim().normalize('NFKC').toLocaleLowerCase();
+}
+
+export function normalizeCoArtistNameKey(name: string): string {
   return name.trim().normalize('NFKC').toLocaleLowerCase();
 }
 
@@ -265,6 +275,61 @@ export function sanitizeComposersForSave(
   return out;
 }
 
+function parseStoredCoArtistEntry(raw: unknown): AlbumCoArtistFormEntry | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const row = raw as Record<string, unknown>;
+  const name = typeof row.name === 'string' ? row.name : '';
+  return {
+    name,
+    artist_type: typeof row.artist_type === 'string' ? row.artist_type : '',
+    country: typeof row.country === 'string' ? row.country : '',
+    wiki_url: typeof row.wiki_url === 'string' ? row.wiki_url : '',
+  };
+}
+
+export function coArtistsFromAlbum(
+  item: Pick<Album, 'co_artists'>,
+): AlbumCoArtistFormEntry[] {
+  if (!Array.isArray(item.co_artists) || item.co_artists.length === 0) return [];
+  return item.co_artists
+    .map(parseStoredCoArtistEntry)
+    .filter((entry): entry is AlbumCoArtistFormEntry => entry != null);
+}
+
+export function sanitizeCoArtistsForSave(
+  entries: AlbumCoArtistFormEntry[] | null | undefined,
+): AlbumCoArtistStored[] {
+  const out: AlbumCoArtistStored[] = [];
+  const seen = new Set<string>();
+  for (const entry of entries ?? []) {
+    const name = entry.name.trim();
+    if (!name) continue;
+    const key = normalizeCoArtistNameKey(name);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      name,
+      artist_type: entry.artist_type.trim() || null,
+      country: entry.country.trim() || null,
+      wiki_url: entry.wiki_url.trim() || null,
+    });
+  }
+  return out;
+}
+
+export function getAlbumArtistNames(
+  album: Pick<Album, 'artist' | 'co_artists'>,
+): string[] {
+  const names: string[] = [];
+  const primary = album.artist?.trim() ?? '';
+  if (primary) names.push(primary);
+  for (const entry of coArtistsFromAlbum(album)) {
+    const name = entry.name.trim();
+    if (name) names.push(name);
+  }
+  return names;
+}
+
 export type ComposerComboOption = {
   name: string;
   country: string | null;
@@ -334,6 +399,68 @@ export function buildComposerComboOptions(rows: ComposerComboRow[]): ComposerCom
     .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
 
+export type CoArtistComboOption = {
+  name: string;
+  artistType: string | null;
+  country: string | null;
+  wikiUrl: string | null;
+};
+
+export type CoArtistComboRow = {
+  artist: string | null;
+  artist_type: string | null;
+  country: string | null;
+  wiki_url?: string | null;
+  co_artists?: AlbumCoArtistStored[] | null;
+  created_at: string | null;
+};
+
+export function buildCoArtistComboOptions(rows: CoArtistComboRow[]): CoArtistComboOption[] {
+  type Meta = { artist_type: string; country: string; wiki_url: string; createdAt: string };
+  const byName = new Map<string, { displayName: string; metas: Meta[] }>();
+  const pushMeta = (displayName: string, meta: Meta) => {
+    const key = normalizeCoArtistNameKey(displayName);
+    if (!key) return;
+    const bucket = byName.get(key) ?? { displayName, metas: [] };
+    bucket.metas.push(meta);
+    if (!byName.has(key)) byName.set(key, bucket);
+  };
+  for (const row of rows) {
+    const createdAt = row.created_at ?? '';
+    const primaryName = row.artist?.trim() ?? '';
+    if (primaryName) {
+      pushMeta(primaryName, {
+        artist_type: row.artist_type?.trim() ?? '',
+        country: row.country?.trim() ?? '',
+        wiki_url: row.wiki_url?.trim() ?? '',
+        createdAt,
+      });
+    }
+    for (const entry of coArtistsFromAlbum(row)) {
+      const displayName = entry.name.trim();
+      if (!displayName) continue;
+      pushMeta(displayName, {
+        artist_type: entry.artist_type.trim(),
+        country: entry.country.trim(),
+        wiki_url: entry.wiki_url.trim(),
+        createdAt,
+      });
+    }
+  }
+  return [...byName.values()]
+    .map(({ displayName, metas }) => ({
+      name: displayName,
+      artistType: pickModeOrLatest(
+        metas.map((m) => ({ value: m.artist_type, createdAt: m.createdAt })),
+      ),
+      country: pickModeOrLatest(metas.map((m) => ({ value: m.country, createdAt: m.createdAt }))),
+      wikiUrl: pickModeOrLatest(
+        metas.map((m) => ({ value: m.wiki_url, createdAt: m.createdAt })),
+      ),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+}
+
 function formYearsFromAlbum(year: Album['year']): string[] {
   if (year == null) return ['2026'];
   if (Array.isArray(year)) return year.length > 0 ? [...year] : ['2026'];
@@ -359,6 +486,7 @@ export function albumToFormData(item: Album, overrides?: Partial<AlbumFormData>)
       const composers = composersFromAlbum(item);
       return { composers, ...primaryComposerFieldsFromEntries(composers) };
     })(),
+    co_artists: coArtistsFromAlbum(item),
     cover_image_url: item.cover_image_url ?? '',
     matching1: item.matching1 ?? '',
     matching2: item.matching2 ?? '',

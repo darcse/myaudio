@@ -15,6 +15,7 @@ import {
   normalizeStagePlusUrl,
   sanitizeAlbumTagsForSave,
   sanitizeAlbumTracksForSave,
+  sanitizeCoArtistsForSave,
   sanitizeComposersForSave,
 } from './utils';
 
@@ -78,12 +79,14 @@ function mapAlbumData(data: AlbumFormData) {
       ? (() => {
           const composers = sanitizeComposersForSave(data.composers);
           const primary = composers[0];
+          const coArtists = sanitizeCoArtistsForSave(data.co_artists);
           return {
             composers: composers.length > 0 ? composers : null,
             composer: primary?.name ?? null,
             composer_country: primary?.country ?? null,
             composer_era: primary?.era ?? null,
             composer_wiki_url: primary?.wiki_url ?? null,
+            co_artists: coArtists.length > 0 ? coArtists : null,
           };
         })()
       : {
