@@ -86,12 +86,83 @@ export function formatAmpTypeDisplay(v: string | null | undefined): string {
   return trimmed;
 }
 
+function formatCompactNumber(n: number): string {
+  if (!Number.isFinite(n)) return '';
+  return String(Number(n.toPrecision(12)));
+}
+
+function formatMatchPromptGain(gain: HeadfiSpecGainStage[] | undefined): string | null {
+  if (!gain || gain.length === 0) return null;
+  const parts = gain
+    .map((g) => {
+      const name = typeof g.name === 'string' ? g.name.trim() : '';
+      const hasDb = typeof g.db === 'number' && Number.isFinite(g.db);
+      if (!name && !hasDb) return null;
+      if (!hasDb) return name || null;
+      const db = formatCompactNumber(g.db as number);
+      return name ? `${name} ${db}dB` : `${db}dB`;
+    })
+    .filter((part): part is string => Boolean(part));
+  return parts.length > 0 ? `게인: ${parts.join(' / ')}` : null;
+}
+
+function formatMatchPromptOutputMw(
+  p32Mw: number | null | undefined,
+  phighMw: number | null | undefined,
+  rhighOhm: number | null | undefined,
+): string | null {
+  const parts: string[] = [];
+  if (typeof p32Mw === 'number' && Number.isFinite(p32Mw)) {
+    parts.push(`32Ω ${formatCompactNumber(p32Mw)}mW`);
+  }
+  const hasPhigh = typeof phighMw === 'number' && Number.isFinite(phighMw);
+  const hasRhigh = typeof rhighOhm === 'number' && Number.isFinite(rhighOhm);
+  if (hasPhigh && hasRhigh) {
+    parts.push(`${formatCompactNumber(rhighOhm)}Ω ${formatCompactNumber(phighMw)}mW`);
+  } else if (hasPhigh) {
+    parts.push(`${formatCompactNumber(phighMw)}mW`);
+  } else if (hasRhigh) {
+    parts.push(`${formatCompactNumber(rhighOhm)}Ω`);
+  }
+  return parts.length > 0 ? `출력(mW): ${parts.join(' / ')}` : null;
+}
+
+export function formatDacAmpExtraSpecsForPrompt(item: {
+  p32_mw?: number | null;
+  phigh_mw?: number | null;
+  rhigh_ohm?: number | null;
+  spec_detail?: HeadfiSpecDetail | null | unknown;
+}): string[] {
+  const detail = parseSpecDetail(item.spec_detail);
+  const parts: string[] = [];
+
+  if (typeof detail?.output_z === 'number' && Number.isFinite(detail.output_z)) {
+    parts.push(`출력임피던스(Zout): ${formatCompactNumber(detail.output_z)}Ω`);
+  }
+  if (typeof detail?.topology === 'string' && detail.topology.trim()) {
+    parts.push(`토폴로지: ${detail.topology.trim()}`);
+  }
+  const gain = formatMatchPromptGain(detail?.gain);
+  if (gain) parts.push(gain);
+  if (Array.isArray(detail?.output) && detail.output.length > 0) {
+    const outputs = detail.output.filter((v): v is HeadfiSpecOutput => v === 'SE' || v === 'BAL');
+    if (outputs.length > 0) parts.push(`지원단자: ${outputs.join(', ')}`);
+  }
+  const outputMw = formatMatchPromptOutputMw(item.p32_mw, item.phigh_mw, item.rhigh_ohm);
+  if (outputMw) parts.push(outputMw);
+
+  return parts;
+}
+
 export function formatDacAmpSpecsForPrompt(item: {
   amp_type?: string | null;
   chipset?: string | null;
   output_impedance?: number | null;
   vrms_bal?: number | null;
   vrms_single?: number | null;
+  p32_mw?: number | null;
+  phigh_mw?: number | null;
+  rhigh_ohm?: number | null;
   spec_detail?: HeadfiSpecDetail | null | unknown;
 }): {
   driveGrade: string;
@@ -99,26 +170,15 @@ export function formatDacAmpSpecsForPrompt(item: {
   rk: string;
   vrms32: string;
   vrms300: string;
-  output: string;
-  topology: string;
-  outputZ: string;
-  gain: string;
+  extraSpecParts: string[];
 } {
-  const detail = parseSpecDetail(item.spec_detail);
-  const topology =
-    typeof detail?.topology === 'string' && detail.topology.trim()
-      ? detail.topology.trim()
-      : '-';
   return {
     driveGrade: formatAmpTypeDisplay(item.amp_type),
     chipset: item.chipset?.trim() || '-',
     rk: formatRkDisplay(item.output_impedance),
     vrms32: formatVrms(item.vrms_bal) || '-',
     vrms300: formatVrms(item.vrms_single) || '-',
-    output: formatSpecOutputDisplay(detail?.output),
-    topology,
-    outputZ: formatOutputZDisplay(detail?.output_z),
-    gain: formatSpecGainDisplay(detail?.gain),
+    extraSpecParts: formatDacAmpExtraSpecsForPrompt(item),
   };
 }
 

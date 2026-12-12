@@ -214,13 +214,8 @@ function buildComboGearSpecBlock(
   if (isDacAmpDapCategory(item.category) || options?.forceOutputSpecs) {
     const specs = formatDacAmpSpecsForPrompt(item);
     let specLine = `  구동방식/등급:${specs.driveGrade} | Chipset:${specs.chipset} | Rk:${specs.rk} | Vrms(밸런스):${specs.vrms32} | Vrms(싱글엔드):${specs.vrms300}`;
-    const hasExtraSpec =
-      specs.output !== '-' ||
-      specs.topology !== '-' ||
-      specs.outputZ !== '-' ||
-      specs.gain !== '-';
-    if (hasExtraSpec) {
-      specLine += ` | 출력:${specs.output} | 토폴로지:${specs.topology} | 출력임피던스:${specs.outputZ} | 게인:${specs.gain}`;
+    if (specs.extraSpecParts.length > 0) {
+      specLine += ` | ${specs.extraSpecParts.join(' | ')}`;
     }
     lines.push(specLine);
   }
