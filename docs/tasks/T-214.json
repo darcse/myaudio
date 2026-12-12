@@ -1,0 +1,32 @@
+{
+  "id": "T-214",
+  "feature_id": "CLASSIC-005",
+  "reason": "rework",
+  "origin": "JW 화면 확인(2026-12-12) — 협연 연주자/지휘자 탭의 이름 콤보에 Pop & Rock 아티스트까지 모두 나오고, 행 필드 순서를 국가-구분으로 바꾸길 원함",
+  "review": "none",
+  "goal": "협연 연주자/지휘자 탭의 이름 콤보 후보를 Classic 앨범의 아티스트로만 한정하고, 추가 아티스트 행의 필드 순서를 이름 → 국가 → 구분 → 위키로 바꾼다.",
+  "context": "T-213은 커밋 완료(0532f42, 미푸시)이고 이번은 같은 CLASSIC-005의 수정이다. 이전 TASK의 scope·done은 잊고 이 TASK만 따른다. 스펙: docs/specs/album.md '추가 아티스트' 절(콤보 후보·필드 순서 문장 갱신됨). 원인: src/app/albums/_components/CoArtistComboSelect.tsx 약 118행의 album 조회에 장르 조건이 없어 모든 앨범의 artist가 후보가 된다. Classic 판별은 album.genre1이 'Classic'인지(utils의 isClassicGenre 참고)다. 조회에 genre1 = 'Classic' 조건을 추가한다. 그 외 후보 가공·자동 채움 로직은 바꾸지 않는다. 필드 순서: src/app/albums/_components/AlbumForm.tsx의 'coartists' 탭 행(약 1119행 이름, 1168행 구분, 1193행 국가, 위키)에서 구분 블록과 국가 블록의 위치만 바꿔 이름 → 국가 → 구분 → 위키가 되게 한다. 레이아웃 그리드(sm:grid-cols-2)가 어색해지지 않게 필요한 최소한만 손본다.",
+  "scope": {
+    "in": [
+      "src/app/albums/_components/CoArtistComboSelect.tsx (조회 조건 한 줄)",
+      "src/app/albums/_components/AlbumForm.tsx ('coartists' 탭 행의 구분·국가 블록 순서)"
+    ],
+    "out": [
+      "ComposerComboSelect·작곡가 탭",
+      "기본 정보 탭의 대표 아티스트 입력",
+      "utils.ts·actions.ts·types.ts",
+      "상세 표시·검색",
+      "DB·SQL",
+      "feature_list·docs/specs·passes 수정"
+    ]
+  },
+  "done": [
+    "이름 콤보를 열었을 때 후보가 Classic 앨범의 대표·추가 아티스트로만 구성되고 Pop & Rock 앨범에만 있는 아티스트는 나오지 않는다(코드로 조회 조건 확인)",
+    "추가 아티스트 행의 필드가 이름, 국가, 구분, 위키 순서로 보인다",
+    "목록 선택 시 자동 채움·중복 이름 검증·저장 동작은 이전과 같다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "git add·commit·push·dev 서버·브라우저 조작을 하지 않았다"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- CoArtistComboSelect: album 조회에 .eq('genre1', 'Classic') 추가해 콤보 후보를 Classic만으로 한정\n- AlbumForm coartists 탭 행: 구분·국가 블록 순서를 바꿔 이름 → 국가 → 구분 → 위키\n\n건너뛴 항목:\n- ComposerComboSelect·대표 아티스트·utils/actions/types·상세·검색·DB·feature_list (scope.out)\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과 (기존 no-img-element warning 3건, 무관)\n\ngit diff --stat: CoArtistComboSelect.tsx, AlbumForm.tsx, TASK.json\n\n범위 밖 발견: 없음\n"
+}
