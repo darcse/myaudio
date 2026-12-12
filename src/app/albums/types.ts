@@ -17,6 +17,7 @@ export type AlbumCoArtistStored = {
   artist_type: string | null;
   country: string | null;
   wiki_url: string | null;
+  instrument: string | null;
 };
 
 export type AlbumCoArtistFormEntry = {
@@ -24,6 +25,7 @@ export type AlbumCoArtistFormEntry = {
   artist_type: string;
   country: string;
   wiki_url: string;
+  instrument: string;
 };
 
 export type AlbumTrack = {

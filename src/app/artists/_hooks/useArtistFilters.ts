@@ -8,7 +8,7 @@ import {
   type AlbumTagFilterOption,
 } from '@/app/albums/utils';
 import type { ArtistSummary } from '../types';
-import { matchesArtistNameSearch } from '../utils';
+import { getClassicInstrumentFromAlbum, matchesArtistNameSearch } from '../utils';
 
 export type ArtistSortOption = 'nameAsc' | 'nameDesc' | 'albumDesc' | 'albumAsc';
 
@@ -165,7 +165,7 @@ export function useArtistFilters(summaries: ArtistSummary[]) {
       }
       if (instrumentFilter !== '전체') {
         const hasInstrument = artist.albums.some(
-          (album) => album.classic_instrument?.trim() === instrumentFilter,
+          (album) => getClassicInstrumentFromAlbum(album, artist.name) === instrumentFilter,
         );
         if (!hasInstrument) return false;
       }

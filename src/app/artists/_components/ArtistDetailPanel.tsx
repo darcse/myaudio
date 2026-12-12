@@ -242,6 +242,7 @@ export function ArtistDetailPanel({
         wikiUrl={wikiUrl}
         artistType={artist.artistType}
         era={artist.era ?? null}
+        instrument={primaryInstrument}
         saving={nameSaving || profileFieldsSaving}
         isAuthenticated={isAuthenticated}
         onSaveNames={onSaveNames}

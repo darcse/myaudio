@@ -1,0 +1,41 @@
+{
+  "id": "T-217",
+  "feature_id": "CLASSIC-006",
+  "reason": "rework",
+  "origin": "T-215 Codex 검수 이월 4건(범위 밖) + JW 요청(2026-12-12) '아직 안 되는 것도 함께 고쳐라' — 추가 아티스트 위키 읽기·프로필 필드 수정·이름 변경·병합·AI 소개 입력",
+  "review": "codex",
+  "goal": "Classic 아티스트 메뉴에서 co_artists로만 등장하는 연주자도 (1) 상세의 위키가 본인 위키로 나오고 (2) 국가·구분·위키 수정이 co_artists에 실제로 저장되고 (3) 이름 변경·병합 시 co_artists[].name이 함께 바뀌고 (4) AI 소개 생성 입력에 co_artists의 국가·구분이 쓰이게 한다.",
+  "context": "스펙: docs/specs/album.md '추가 아티스트' 절 35행(갱신됨), 아티스트 메뉴 규칙. feature_list/CLASSIC.json CLASSIC-006. 이전 TASK(T-212~216)의 scope·done은 잊고 이 TASK만 따른다. co_artists는 album.co_artists jsonb [{name, artist_type, country, wiki_url}]이고 Classic 앨범에만 저장된다. 헬퍼: src/app/albums/utils.ts의 coArtistsFromAlbum·normalizeCoArtistNameKey·sanitizeCoArtistsForSave. 이름 비교는 기존 isSameArtistName(대소문자·전각/반각 정규화)을 쓴다. Codex 검수 지적(T-215)의 근거: (1) 위키 읽기: src/app/artists/utils.ts findArtistWikiUrl(약 244행)이 album.wiki_url만 읽어 추가 아티스트 상세(ArtistDetailPanel.tsx 약 170~173행)와 ArtistsLibraryContent.tsx 약 134행의 신규 앨범 기본값에 대표의 위키가 나온다. findArtistWikiUrl이 이름을 받아, 이름이 대표(album.artist 일치)인 앨범의 wiki_url을 먼저 쓰고 없으면 co_artists에서 해당 이름 항목의 첫 비어 있지 않은 wiki_url을 쓰게 한다(Pop & Rock·Insights 호출은 이전과 같은 결과여야 하므로 이름 인자는 선택). (2) 프로필 필드 수정: src/app/artists/lib/updateArtistProfileFields.ts의 SELECT_COLS·fetchTargetAlbums(약 189행~)·buildAlbumUpdate(약 100~180행)·applyAlbumProfileFieldsRetarget(낙관적 갱신)이 대표·작곡가만 대상이라 co_artists 전용 이름은 0행 처리 후 성공 토스트가 뜬다. role==='artist'일 때 album.co_artists에 해당 이름이 있는 앨범도 조회해, 그 항목의 country·artist_type·wiki_url을 patch대로 갱신하는 update를 만든다(대표 앨범은 기존 컬럼 갱신 그대로, 같은 앨범에서 대표와 추가가 겹치는 일은 폼이 막지만 대표 우선). co_artists 조회는 supabase .not('co_artists','is',null) 후 클라이언트에서 이름 비교하는 방식(작곡가 composers 방식)을 따른다. 저장 후 낙관적 갱신(applyAlbumProfileFieldsRetarget)도 co_artists를 반영해 화면이 새로고침 없이 맞게 한다. (3) 이름 변경·병합: src/app/artists/lib/updateArtistNames.ts의 updateAlbumArtistNames(약 156~176행)가 album.artist와 composers만 바꾼다. 같은 지점에서 oldName과 같은 이름의 co_artists 항목을 새 이름으로 바꾸고(항목의 국가·구분·위키는 유지, 같은 앨범의 album.artist가 새 이름과 같아지면 그 추가 항목은 제거, 추가 항목끼리 겹치면 중복 제거) 갱신한다. 클라이언트 낙관적 갱신 함수 applyAlbumNameRetarget(약 330행~)도 co_artists를 같이 바꾼다. 병합 경로(mergeArtistRename)는 updateAlbumArtistNames를 거치므로 함께 처리된다. 오류 메시지는 기존 문구 형식을 따른다. (4) AI 소개 입력: src/app/api/artist-bio/route.ts 약 59~72행이 .eq('artist', artistName)만 조회해 co_artists 전용 이름은 국가·구분·장르가 빈 채로 생성된다. role==='artist'이고 album.artist 일치 행이 없으면 album.co_artists에 해당 이름이 있는 Classic 앨범에서 항목의 country·artist_type을 모으고 genre1을 합쳐 getArtistMetaFromAlbums 형태로 meta를 만든다. 대표로 등록된 이름의 기존 동작은 바꾸지 않는다. 모든 변경은 Pop & Rock 동작을 바꾸지 않아야 한다(co_artists는 Classic 앨범에만 있다). 이 로직은 앨범 데이터를 직접 바꾸므로 검수 대상이다. DB 스키마 변경·SQL은 없다.",
+  "scope": {
+    "in": [
+      "src/app/artists/utils.ts (findArtistWikiUrl 및 필요한 헬퍼)",
+      "src/app/artists/_components/ArtistDetailPanel.tsx (위키 호출부)",
+      "src/app/artists/_components/ArtistsLibraryContent.tsx (신규 앨범 기본값 위키 호출부, 낙관적 갱신 연결에 필요한 최소 수정)",
+      "src/app/artists/lib/updateArtistProfileFields.ts",
+      "src/app/artists/lib/updateArtistNames.ts",
+      "src/app/api/artist-bio/route.ts"
+    ],
+    "out": [
+      "buildArtistSummaries 집계 로직(T-215 완료)",
+      "통계·Insights·주간 인기 집계(CLASSIC-007)",
+      "AlbumForm·콤보·앨범 저장 액션",
+      "앨범 상세 표시",
+      "DB 스키마·SQL, artists 테이블 구조",
+      "Pop & Rock 동작 변경",
+      "feature_list·docs/specs·passes 수정"
+    ]
+  },
+  "done": [
+    "연주자 상세의 위키 링크가 추가 아티스트 본인의 wiki_url이고, 대표 앨범이 없으면 co_artists 항목의 값, 있으면 대표 앨범 값이며, 대표의 위키가 추가 아티스트에게 나오지 않는다(코드로 호출부 확인)",
+    "findArtistWikiUrl의 이름 인자 없는 기존 호출은 이전과 같은 결과다",
+    "co_artists 전용 이름의 국가·구분·위키 수정이 해당 앨범들의 co_artists 항목에 저장되고 낙관적 갱신에도 반영된다. 0행 처리 후 성공을 반환하지 않는다",
+    "이름 변경·병합 시 album.artist와 함께 co_artists[].name이 새 이름으로 바뀌고 국가·구분·위키는 유지되며, 대표와 겹치는 추가 항목·추가끼리 중복은 제거된다. 낙관적 갱신 함수도 같은 결과를 낸다",
+    "대표이자 추가로도 쓰인 이름을 변경하면 두 위치가 모두 새 이름이 된다",
+    "AI 소개 생성 입력에 co_artists 전용 이름의 국가·구분·장르가 채워진다. 대표로 등록된 이름의 기존 동작은 같다",
+    "Pop & Rock 화면의 이름 변경·프로필 수정·소개 생성 동작은 이전과 같다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "git add·commit·push·dev 서버·브라우저 조작을 하지 않았다"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- findArtistWikiUrl(albums, artistName?): 이름 있으면 대표 album.wiki_url 우선, 없으면 co_artists wiki. 이름 없으면 기존과 동일. ArtistDetailPanel·ArtistsLibraryContent(연주자) 호출부에 이름 전달\n- updateArtistProfileFields: co_artists 조회·항목 country/artist_type/wiki_url 패치, 대표 행 우선, 0행/미반영 시 오류. applyAlbumProfileFieldsRetarget 동일 경로\n- updateArtistNames: updateAlbumArtistNames에서 co_artists[].name 갱신(메타 유지, 대표 겹침·중복 제거). applyAlbumNameRetarget도 동일\n- artist-bio: role=artist이고 대표 앨범 0건이면 co_artists에서 country·artist_type·genre1로 meta 구성\n\n건너뛴 항목:\n- buildArtistSummaries·통계(CLASSIC-007)·AlbumForm·상세·DB·Pop 동작 변경·feature_list (scope.out)\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과 (기존 no-img-element warning 3건, 무관)\n- 실제 DB 갱신은 실행하지 않음. 코드 경로상 updateArtistProfileFields/updateArtistNames가 album.co_artists를 update하고 artist-bio는 co_artists 조회 폴백을 탄다\n\ngit diff --stat: 7 files, +293/-32\n\n범위 밖 발견: 없음. CLASSIC-007 통계 집계는 여전히 co_artists 미반영\n검수 반영: ① 대표 겹침 제거 ② 0행 갱신 감지 ③ 소개 폴백 Classic 한정\n\n검수: 지적 3 / 반영 3 / 반박 0\n- 반영(중요): 이름 변경·병합 시 대표와 겹치는 co_artists 항목 제거 판정 확대(updateArtistNames.ts updateCoArtistNamesInAlbums)\n- 반영: co_artists 프로필 update의 실제 반영 0행 감지(updateArtistProfileFields.ts)\n- 반영: artist-bio 소개 폴백을 Classic 앨범으로 한정(route.ts)"
+}

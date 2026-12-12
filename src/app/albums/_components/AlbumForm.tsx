@@ -1147,6 +1147,7 @@ export function AlbumForm({
                                       artist_type: option.artistType ?? row.artist_type,
                                       country: option.country ?? row.country,
                                       wiki_url: option.wikiUrl ?? row.wiki_url,
+                                      instrument: row.instrument,
                                     }
                                   : row,
                               ),

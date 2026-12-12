@@ -6,7 +6,9 @@ import { Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   artistTypeOptionsForCatalog,
+  CLASSIC_INSTRUMENT_OPTIONS,
   COMPOSER_ERA_OPTIONS,
+  isClassicInstrumentOption,
 } from '@/app/albums/constants';
 import type { Album } from '@/app/albums/types';
 import {
@@ -45,6 +47,7 @@ type ArtistInfoEditModalProps = {
   wikiUrl: string | null;
   artistType?: string | null;
   era?: string | null;
+  instrument?: string | null;
   saving: boolean;
   isAuthenticated: boolean | null;
   onSaveNames: (
@@ -72,6 +75,7 @@ export function ArtistInfoEditModal({
   wikiUrl,
   artistType = null,
   era = null,
+  instrument = null,
   saving,
   isAuthenticated,
   onSaveNames,
@@ -84,6 +88,7 @@ export function ArtistInfoEditModal({
   const [wikiDraft, setWikiDraft] = useState(wikiUrl ?? '');
   const [artistTypeDraft, setArtistTypeDraft] = useState(artistType ?? '');
   const [eraDraft, setEraDraft] = useState(era ?? '');
+  const [instrumentDraft, setInstrumentDraft] = useState(instrument ?? '');
   const [submitting, setSubmitting] = useState(false);
   const catalogAlbums = useSyncExternalStore(
     subscribeCatalogLibraryCache,
@@ -107,7 +112,8 @@ export function ArtistInfoEditModal({
     setWikiDraft(wikiUrl ?? '');
     setArtistTypeDraft(artistType ?? '');
     setEraDraft(era ?? '');
-  }, [open, artistName, nameAlt, country, wikiUrl, artistType, era]);
+    setInstrumentDraft(instrument ?? '');
+  }, [open, artistName, nameAlt, country, wikiUrl, artistType, era, instrument]);
 
   useEffect(() => {
     if (!open) return;
@@ -151,12 +157,14 @@ export function ArtistInfoEditModal({
         wikiUrl,
         artistType,
         era,
+        instrument,
       },
       next: {
         country: toNullable(countryDraft),
         wikiUrl: toNullable(wikiDraft),
         artistType: toNullable(artistTypeDraft),
         era: toNullable(eraDraft),
+        instrument: toNullable(instrumentDraft),
       },
     });
     const profileChanged = Object.keys(profilePatch).length > 0;
@@ -311,6 +319,27 @@ export function ArtistInfoEditModal({
                   {eraDraft && !(COMPOSER_ERA_OPTIONS as readonly string[]).includes(eraDraft) ? (
                     <option value={eraDraft}>{eraDraft}</option>
                   ) : null}
+                </select>
+              </div>
+            ) : null}
+            {role === 'artist' && catalogScope === 'classic' ? (
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold opacity-70">대표 악기</label>
+                <select
+                  className="select-apple h-[38px] w-full px-3 text-sm"
+                  value={instrumentDraft}
+                  onChange={(e) => setInstrumentDraft(e.target.value)}
+                  disabled={busy}
+                >
+                  <option value="">선택</option>
+                  {instrumentDraft.trim() && !isClassicInstrumentOption(instrumentDraft) ? (
+                    <option value={instrumentDraft}>{instrumentDraft}</option>
+                  ) : null}
+                  {CLASSIC_INSTRUMENT_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
                 </select>
               </div>
             ) : null}

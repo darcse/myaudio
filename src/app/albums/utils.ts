@@ -25,7 +25,7 @@ export function emptyComposerFormEntry(): AlbumComposerFormEntry {
 }
 
 export function emptyCoArtistFormEntry(): AlbumCoArtistFormEntry {
-  return { name: '', artist_type: '', country: '', wiki_url: '' };
+  return { name: '', artist_type: '', country: '', wiki_url: '', instrument: '' };
 }
 
 export function emptyAlbumTrack(disc = 1, no = 1): AlbumTrack {
@@ -284,6 +284,7 @@ function parseStoredCoArtistEntry(raw: unknown): AlbumCoArtistFormEntry | null {
     artist_type: typeof row.artist_type === 'string' ? row.artist_type : '',
     country: typeof row.country === 'string' ? row.country : '',
     wiki_url: typeof row.wiki_url === 'string' ? row.wiki_url : '',
+    instrument: typeof row.instrument === 'string' ? row.instrument : '',
   };
 }
 
@@ -312,6 +313,7 @@ export function sanitizeCoArtistsForSave(
       artist_type: entry.artist_type.trim() || null,
       country: entry.country.trim() || null,
       wiki_url: entry.wiki_url.trim() || null,
+      instrument: entry.instrument.trim() || null,
     });
   }
   return out;

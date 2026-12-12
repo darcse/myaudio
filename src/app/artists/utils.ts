@@ -342,10 +342,26 @@ export function getPrimaryGenre1(artist: ArtistSummary): string | null {
   return pickMostCommon(artist.albums.map((a) => a.genre1 ?? ''));
 }
 
+export function getClassicInstrumentFromAlbum(
+  album: Pick<Album, 'artist' | 'classic_instrument' | 'co_artists'>,
+  artistName: string,
+): string | null {
+  if (isSameArtistName(album.artist ?? '', artistName)) {
+    const value = album.classic_instrument?.trim();
+    return value || null;
+  }
+  for (const entry of coArtistsFromAlbum(album)) {
+    if (!isSameArtistName(entry.name, artistName)) continue;
+    const value = entry.instrument?.trim();
+    return value || null;
+  }
+  return null;
+}
+
 export function getPrimaryClassicInstrument(artist: ArtistSummary): string | null {
   const counts = new Map<string, number>();
   for (const album of artist.albums) {
-    const value = album.classic_instrument?.trim();
+    const value = getClassicInstrumentFromAlbum(album, artist.name);
     if (!value) continue;
     counts.set(value, (counts.get(value) ?? 0) + 1);
   }

@@ -9,6 +9,7 @@ import type {
 import {
   coArtistsFromAlbum,
   composersFromAlbum,
+  isClassicGenre,
   normalizeComposerNameKey,
   sanitizeCoArtistsForSave,
   sanitizeComposersForSave,
@@ -22,6 +23,7 @@ export type ArtistProfileFieldsPatch = {
   wikiUrl?: string | null;
   artistType?: string | null;
   era?: string | null;
+  instrument?: string | null;
 };
 
 export type UpdateArtistProfileFieldsParams = {
@@ -43,6 +45,7 @@ type AlbumProfileRow = Pick<
   | 'country'
   | 'wiki_url'
   | 'genre1'
+  | 'classic_instrument'
   | 'composer'
   | 'composer_country'
   | 'composer_era'
@@ -52,7 +55,7 @@ type AlbumProfileRow = Pick<
 >;
 
 const SELECT_COLS =
-  'id, artist, artist_type, country, wiki_url, genre1, composer, composer_country, composer_era, composer_wiki_url, composers, co_artists';
+  'id, artist, artist_type, country, wiki_url, genre1, classic_instrument, composer, composer_country, composer_era, composer_wiki_url, composers, co_artists';
 
 const PARTIAL_FAIL_HINT = '일부 앨범만 반영됐을 수 있습니다. 다시 저장하면 맞춰집니다.';
 
@@ -65,7 +68,8 @@ function patchIsEmpty(patch: ArtistProfileFieldsPatch): boolean {
     !hasOwnPatchKey(patch, 'country') &&
     !hasOwnPatchKey(patch, 'wikiUrl') &&
     !hasOwnPatchKey(patch, 'artistType') &&
-    !hasOwnPatchKey(patch, 'era')
+    !hasOwnPatchKey(patch, 'era') &&
+    !hasOwnPatchKey(patch, 'instrument')
   );
 }
 
@@ -113,7 +117,12 @@ function applyComposerEntryPatch(
 function applyCoArtistEntryPatch(
   entry: AlbumCoArtistFormEntry,
   patch: ArtistProfileFieldsPatch,
-  options: { applyCountry: boolean; applyArtistType: boolean; applyWiki: boolean },
+  options: {
+    applyCountry: boolean;
+    applyArtistType: boolean;
+    applyWiki: boolean;
+    applyInstrument: boolean;
+  },
 ): AlbumCoArtistFormEntry {
   let next = entry;
   if (options.applyCountry && hasOwnPatchKey(patch, 'country')) {
@@ -124,6 +133,9 @@ function applyCoArtistEntryPatch(
   }
   if (options.applyWiki && hasOwnPatchKey(patch, 'wikiUrl')) {
     next = { ...next, wiki_url: patch.wikiUrl ?? '' };
+  }
+  if (options.applyInstrument && hasOwnPatchKey(patch, 'instrument')) {
+    next = { ...next, instrument: patch.instrument ?? '' };
   }
   return next;
 }
@@ -166,6 +178,11 @@ function buildAlbumUpdate(
     hasOwnPatchKey(patch, 'artistType') &&
     catalogScope != null &&
     albumBelongsToScope(row, catalogScope);
+  const applyPrimaryInstrument =
+    isArtistRow &&
+    role === 'artist' &&
+    hasOwnPatchKey(patch, 'instrument') &&
+    isClassicGenre(row.genre1);
   const applyComposerFields =
     hasComposerMatch &&
     (role === 'composer' ||
@@ -177,12 +194,16 @@ function buildAlbumUpdate(
     hasCoArtistMatch &&
     (hasOwnPatchKey(patch, 'country') ||
       hasOwnPatchKey(patch, 'wikiUrl') ||
+      hasOwnPatchKey(patch, 'instrument') ||
       (hasOwnPatchKey(patch, 'artistType') &&
         catalogScope != null &&
         albumBelongsToScope(row, catalogScope)));
 
   if (applyArtistType) {
     update.artist_type = patch.artistType ?? null;
+  }
+  if (applyPrimaryInstrument) {
+    update.classic_instrument = patch.instrument ?? null;
   }
   if (applyArtistCountryWiki && hasOwnPatchKey(patch, 'country')) {
     update.country = patch.country ?? null;
@@ -224,6 +245,7 @@ function buildAlbumUpdate(
   if (applyCoArtistFields) {
     const applyCountry = hasOwnPatchKey(patch, 'country');
     const applyWiki = hasOwnPatchKey(patch, 'wikiUrl');
+    const applyInstrument = hasOwnPatchKey(patch, 'instrument');
     const applyArtistTypeOnCo =
       hasOwnPatchKey(patch, 'artistType') &&
       catalogScope != null &&
@@ -234,6 +256,7 @@ function buildAlbumUpdate(
             applyCountry,
             applyArtistType: applyArtistTypeOnCo,
             applyWiki,
+            applyInstrument,
           })
         : entry,
     );
@@ -413,12 +436,14 @@ export function buildProfileFieldsPatchDiff(args: {
     wikiUrl: string | null;
     artistType?: string | null;
     era?: string | null;
+    instrument?: string | null;
   };
   next: {
     country: string | null;
     wikiUrl: string | null;
     artistType?: string | null;
     era?: string | null;
+    instrument?: string | null;
   };
 }): ArtistProfileFieldsPatch {
   const patch: ArtistProfileFieldsPatch = {};
@@ -431,6 +456,9 @@ export function buildProfileFieldsPatchDiff(args: {
   if (args.role === 'artist') {
     if ((args.next.artistType ?? null) !== (args.current.artistType ?? null)) {
       patch.artistType = args.next.artistType ?? null;
+    }
+    if ((args.next.instrument ?? null) !== (args.current.instrument ?? null)) {
+      patch.instrument = args.next.instrument ?? null;
     }
   }
   if (args.role === 'composer') {
