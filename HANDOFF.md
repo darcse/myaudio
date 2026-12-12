@@ -7,10 +7,10 @@
 
 ## 현재 상태
 
-- **Classic 추가 아티스트(`album.co_artists`) 1~2단계 완료·JW 확인**: T-212~T-217(feature CLASSIC-005·006, passes true). 스펙은 `docs/specs/album.md` '추가 아티스트' 절이 원본이다
+- **Classic 추가 아티스트(`album.co_artists`) 전 단계 완료·JW 확인**: T-212~T-219(feature CLASSIC-005·006·007, passes true). 스펙은 `docs/specs/album.md` '추가 아티스트' 절이 원본이다
   - T-212 폼·상세·검색, T-213 별도 탭(기본 정보 → 협연 연주자/지휘자 → 작곡가 정보 → 트랙리스트), T-214 콤보 후보 Classic 한정·국가-구분 순서, T-215 상세 표시·Classic 연주자 메뉴 집계(`buildArtistSummaries`의 `includeCoArtists`), T-216 상세 협연 아티스트/작곡가 제목 블록(작곡가 얼굴 제거)·폼 이름·국가/구분(시대)·위키 두 줄 배치, T-217 위키 읽기·프로필 필드 수정·이름 변경·병합·AI 소개 입력
   - DB: `album.co_artists` jsonb nullable 추가(`docs/sql/261212_T-212.sql`, 비파괴). 데이터 형태 `[{name, artist_type, country, wiki_url}]`, Classic 앨범에서만 저장
-- **남은 것: CLASSIC-007(통계에 추가 아티스트 반영, passes false)**. Top 아티스트·청취 통계·주간 인기 등에서 추가 아티스트를 앨범 1건으로 집계. 점수(Favorite 가산점·취향 점수)는 제외(Classic은 점수 없음)
+  - T-218 협연자 대표 악기(`co_artists[].instrument`, 정보 편집에서 수정), T-219 통계 집계 반영(`getAlbumStatArtistNames`, Classic만 대표+추가, Various 제외는 원래 3곳만). 취향 점수·Favorite 가산점은 의도적 제외
 - 매칭 평가 채점 개편은 마무리 상태(T-209~T-211, 재채점 완료). 평균이 기준 225보다 28 높은 점은 JW가 추가 조정 안 함
 - 미커밋 변경: 없음(.claude/는 커밋 대상 아님). 이번 작업 커밋은 모두 푸시됨
 
@@ -40,6 +40,5 @@
 
 ## 다음 첫 액션
 
-1. CLASSIC-007 착수 여부는 JW 판단. 하면 `grep -rn "\.artist\b" src/app/albums/stats src/app/insights src/lib/weeklyHot.ts`로 아티스트 집계 지점을 확인하고, Classic 앨범만 `getAlbumArtistNames`(`src/app/albums/utils.ts`)로 대표+추가를 집계하도록 TASK.json(T-218, feature CLASSIC-007)을 쓴다. `ArtistDetailModal`(Insights)은 `buildArtistSummaries` 옵션이 꺼진 상태라는 점에 주의
-2. 포지션 맵 프롬프트에 새 스펙 반영은 JW가 "다음에"로 보류
-3. 다음 작업은 JW가 새 세션에서 정한다
+1. 포지션 맵 프롬프트에 새 스펙 반영은 JW가 "다음에"로 보류
+2. 다음 작업은 JW가 새 세션에서 정한다. 열린 feature(passes false)는 폐기 항목 ALBUM-055뿐
