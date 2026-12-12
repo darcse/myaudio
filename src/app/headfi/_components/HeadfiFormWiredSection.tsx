@@ -4,11 +4,14 @@ import { useState } from 'react';
 import {
   HeadfiFormDacPurchaseRow,
   HeadfiFormMemoField,
-  HeadfiFormPriceStatusRow,
-  HeadfiFormPurchaseStatusRow,
   HeadfiFormTextInput,
 } from './HeadfiFormSharedFields';
-import { calculateReceiverDriveProfile } from '../driveProfile';
+import { calculateReceiverDriveProfile, isEarphonePlanarOnly } from '../driveProfile';
+import {
+  EARPHONE_TYPE2_OPTIONS,
+  parseEarphoneType2,
+  toggleEarphoneType2,
+} from '../earphoneType2';
 import {
   applySensitivityFromDb1,
   applySensitivityFromDb2,
@@ -22,13 +25,14 @@ import { getHeadfiFormCategoryFlags, INPUT_BASE_CLASS } from './headfiFormUtils'
 
 function applyDriveProfileIfReady(
   next: HeadfiFormData,
+  kind: 'headphone' | 'earphone',
 ): Pick<HeadfiFormData, 'volume' | 'volume_type'> | null {
   const profile = calculateReceiverDriveProfile({
     impedance: next.impedance,
     dbV: next.db1,
     dbMw: next.db2,
-    isPlanar: next.type2 === '평판형',
-    isElectrostatic: next.type2 === '정전형',
+    isPlanar: kind === 'headphone' ? next.type2 === '평판형' : isEarphonePlanarOnly(next.type2),
+    isElectrostatic: kind === 'headphone' ? next.type2 === '정전형' : false,
   });
   if (!profile) return null;
   return { volume: profile.volume, volume_type: profile.volumeType };
@@ -98,82 +102,59 @@ function RadioGroupField({
   );
 }
 
+function CheckboxGroupField({
+  label,
+  options,
+  selected,
+  onToggle,
+}: {
+  label: string;
+  options: readonly string[];
+  selected: readonly string[];
+  onToggle: (option: string, checked: boolean) => void;
+}) {
+  const selectedSet = new Set(selected);
+  return (
+    <div className="col-span-2">
+      <label className="mb-1 block text-sm font-semibold opacity-90">{label}</label>
+      <div className="flex flex-wrap gap-x-5 gap-y-2 py-2">
+        {options.map((option) => (
+          <label key={option} className="flex cursor-pointer items-center gap-1.5 text-sm">
+            <input
+              type="checkbox"
+              checked={selectedSet.has(option)}
+              onChange={(e) => onToggle(option, e.target.checked)}
+            />
+            {option}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function HeadfiFormWiredSection({
   formData,
   setFormData,
   comboOptions,
 }: HeadfiFormWiredSectionProps) {
-  const { cat, isHeadphone, isEarphoneType } = getHeadfiFormCategoryFlags(formData.category);
+  const { isHeadphone } = getHeadfiFormCategoryFlags(formData.category);
+  const driveKind: 'headphone' | 'earphone' = isHeadphone ? 'headphone' : 'earphone';
   const [sensitivityBasis, setSensitivityBasis] = useState<SensitivityBasis>('db1');
+  const earphoneType2Selected = parseEarphoneType2(formData.type2);
 
-  const renderImpedanceFields = (impedanceClass: string) => (
+  const applySensitivityAndDrive = (
+    prev: HeadfiFormData,
+    sensitivityPatch: Partial<Pick<HeadfiFormData, 'impedance' | 'db1' | 'db2'>>,
+  ) => {
+    const next = { ...prev, ...sensitivityPatch };
+    const drive = applyDriveProfileIfReady(next, driveKind);
+    return drive ? { ...next, ...drive } : next;
+  };
+
+  return (
     <>
-      <div className={impedanceClass}>
-        <HeadfiFormTextInput
-          label="임피던스 (Ω)"
-          field="impedance"
-          type="number"
-          formData={formData}
-          setFormData={setFormData}
-          onValueChange={(value) => {
-            setFormData((prev) => {
-              const next = {
-                ...prev,
-                ...applySensitivityFromImpedance(prev, value, sensitivityBasis),
-              };
-              if (!isHeadphone) return next;
-              const drive = applyDriveProfileIfReady(next);
-              return drive ? { ...next, ...drive } : next;
-            });
-          }}
-        />
-      </div>
-      <div className="grid grid-cols-2 gap-x-6 sm:contents">
-        <HeadfiFormTextInput
-          label="db SPL/V"
-          field="db1"
-          type="number"
-          formData={formData}
-          setFormData={setFormData}
-          onValueChange={(value) => {
-            setSensitivityBasis('db1');
-            setFormData((prev) => {
-              const next = {
-                ...prev,
-                ...applySensitivityFromDb1(prev, value),
-              };
-              if (!isHeadphone) return next;
-              const drive = applyDriveProfileIfReady(next);
-              return drive ? { ...next, ...drive } : next;
-            });
-          }}
-        />
-        <HeadfiFormTextInput
-          label="db/mW"
-          field="db2"
-          type="number"
-          formData={formData}
-          setFormData={setFormData}
-          onValueChange={(value) => {
-            setSensitivityBasis('db2');
-            setFormData((prev) => {
-              const next = {
-                ...prev,
-                ...applySensitivityFromDb2(prev, value),
-              };
-              if (!isHeadphone) return next;
-              const drive = applyDriveProfileIfReady(next);
-              return drive ? { ...next, ...drive } : next;
-            });
-          }}
-        />
-      </div>
-    </>
-  );
-
-  if (isHeadphone) {
-    return (
-      <>
+      {isHeadphone ? (
         <RadioGroupField
           label="타입1"
           name="headfi-type1"
@@ -181,6 +162,16 @@ export function HeadfiFormWiredSection({
           value={formData.type1}
           onChange={(value) => setFormData({ ...formData, type1: value })}
         />
+      ) : (
+        <RadioGroupField
+          label="타입1"
+          name="headfi-type1"
+          options={['오픈형', '세미 오픈', '커널형']}
+          value={formData.type1}
+          onChange={(value) => setFormData({ ...formData, type1: value })}
+        />
+      )}
+      {isHeadphone ? (
         <RadioGroupField
           label="타입2"
           name="headfi-type2"
@@ -189,140 +180,110 @@ export function HeadfiFormWiredSection({
           onChange={(value) => {
             setFormData((prev) => {
               const next = { ...prev, type2: value };
-              const drive = applyDriveProfileIfReady(next);
+              const drive = applyDriveProfileIfReady(next, 'headphone');
               return drive ? { ...next, ...drive } : next;
             });
           }}
         />
-        <div className="col-span-2 flex flex-col gap-4 sm:grid sm:grid-cols-4 sm:gap-x-6">
-          {renderImpedanceFields('')}
-          <div>
-            <label className="mb-1 block text-sm font-semibold opacity-90">연결 단자</label>
-            <select
-              className="select-apple h-[42px] w-full px-3 py-2"
-              value={formData.connector}
-              onChange={(e) => setFormData({ ...formData, connector: e.target.value })}
-            >
-              <option value="">비워두기</option>
-              {HEADFI_CONNECTOR_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div className="col-span-2 grid grid-cols-2 gap-x-6 gap-y-4">
-          <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">볼륨 구동력</label>
-            <select className="select-apple px-3 py-2 w-full h-[42px]" value={formData.volume} onChange={(e) => setFormData({ ...formData, volume: e.target.value })}>
-              <option value="">선택</option>
-              <option value="S">S</option>
-              <option value="A">A</option>
-              <option value="B">B</option>
-              <option value="C">C</option>
-              <option value="D">D</option>
-              <option value="전용">전용</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">구동 타입</label>
-            <select className="select-apple px-3 py-2 w-full h-[42px]" value={formData.volume_type} onChange={(e) => setFormData({ ...formData, volume_type: e.target.value })}>
-              <option value="">선택</option>
-              <option value="전압형">전압형</option>
-              <option value="전류형">전류형</option>
-              <option value="혼합형">혼합형</option>
-              <option value="전용 앰프">전용 앰프</option>
-            </select>
-          </div>
-        </div>
-        <div className="col-span-2 grid grid-cols-2 gap-x-6 gap-y-4">
-          <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">매칭 조합</label>
-            <MatchingComboField
-              comboOptions={comboOptions}
-              pairingComboId={formData.pairing_combo_id}
-              onChange={(value) => setFormData({ ...formData, pairing_combo_id: value })}
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">Gain</label>
-            <input
-              type="text"
-              className={INPUT_BASE_CLASS}
-              placeholder="예: Low, High"
-              value={formData.gain}
-              onChange={(e) => setFormData({ ...formData, gain: e.target.value })}
-            />
-          </div>
-        </div>
-        <div className="col-span-2 border-t pt-4 mt-2" style={{ borderColor: 'var(--border)' }}>
-          <HeadfiFormDacPurchaseRow formData={formData} setFormData={setFormData} />
-        </div>
-        <div className="col-span-2">
-          <HeadfiFormTextInput label="기타" field="etc" formData={formData} setFormData={setFormData} />
-        </div>
-        <HeadfiFormMemoField formData={formData} setFormData={setFormData} />
-      </>
-    );
-  }
-
-  return (
-    <>
-      <div>
-        <label className="block text-sm font-semibold mb-1 opacity-90">타입1</label>
-        <select className="select-apple px-3 py-2 w-full h-[42px]" value={formData.type1} onChange={(e) => setFormData({ ...formData, type1: e.target.value })}>
-          <option value="">선택</option>
-          {isEarphoneType ? (
-            <>
-              <option value="오픈형">오픈형</option>
-              <option value="세미 오픈">세미 오픈</option>
-              <option value="커널형">커널형</option>
-            </>
-          ) : (
-            <>
-              <option value="오픈형">오픈형</option>
-              <option value="밀폐형">밀폐형</option>
-            </>
-          )}
-        </select>
-      </div>
-      <div>
-        <label className="block text-sm font-semibold mb-1 opacity-90">타입2</label>
-        <select className="select-apple px-3 py-2 w-full h-[42px]" value={formData.type2} onChange={(e) => setFormData({ ...formData, type2: e.target.value })}>
-          <option value="">선택</option>
-          {cat === '이어폰' ? (
-            <>
-              <option value="Over-ear">Over-ear</option>
-              <option value="Under-ear">Under-ear</option>
-            </>
-          ) : (
-            <>
-              <option value="다이내믹">다이내믹</option>
-              <option value="평판형">평판형</option>
-              <option value="정전형">정전형</option>
-              <option value="기타">기타</option>
-            </>
-          )}
-        </select>
-      </div>
+      ) : (
+        <CheckboxGroupField
+          label="타입2"
+          options={EARPHONE_TYPE2_OPTIONS}
+          selected={earphoneType2Selected}
+          onToggle={(option, checked) => {
+            setFormData((prev) => {
+              const next = { ...prev, type2: toggleEarphoneType2(prev.type2, option, checked) };
+              const drive = applyDriveProfileIfReady(next, 'earphone');
+              return drive ? { ...next, ...drive } : next;
+            });
+          }}
+        />
+      )}
       <div className="col-span-2 flex flex-col gap-4 sm:grid sm:grid-cols-4 sm:gap-x-6">
-        {renderImpedanceFields('sm:col-span-2')}
+        <div>
+          <HeadfiFormTextInput
+            label="임피던스 (Ω)"
+            field="impedance"
+            type="number"
+            formData={formData}
+            setFormData={setFormData}
+            onValueChange={(value) => {
+              setFormData((prev) =>
+                applySensitivityAndDrive(
+                  prev,
+                  applySensitivityFromImpedance(prev, value, sensitivityBasis),
+                ),
+              );
+            }}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-x-6 sm:contents">
+          <HeadfiFormTextInput
+            label="db SPL/V"
+            field="db1"
+            type="number"
+            formData={formData}
+            setFormData={setFormData}
+            onValueChange={(value) => {
+              setSensitivityBasis('db1');
+              setFormData((prev) =>
+                applySensitivityAndDrive(prev, applySensitivityFromDb1(prev, value)),
+              );
+            }}
+          />
+          <HeadfiFormTextInput
+            label="db/mW"
+            field="db2"
+            type="number"
+            formData={formData}
+            setFormData={setFormData}
+            onValueChange={(value) => {
+              setSensitivityBasis('db2');
+              setFormData((prev) =>
+                applySensitivityAndDrive(prev, applySensitivityFromDb2(prev, value)),
+              );
+            }}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-semibold opacity-90">연결 단자</label>
+          <select
+            className="select-apple h-[42px] w-full px-3 py-2"
+            value={formData.connector}
+            onChange={(e) => setFormData({ ...formData, connector: e.target.value })}
+          >
+            <option value="">비워두기</option>
+            {HEADFI_CONNECTOR_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
-      <div className="col-span-2">
-        <label className="mb-1 block text-sm font-semibold opacity-90">연결 단자</label>
-        <select
-          className="select-apple h-[42px] w-full px-3 py-2"
-          value={formData.connector}
-          onChange={(e) => setFormData({ ...formData, connector: e.target.value })}
-        >
-          <option value="">비워두기</option>
-          {HEADFI_CONNECTOR_OPTIONS.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
+      <div className="col-span-2 grid grid-cols-2 gap-x-6 gap-y-4">
+        <div>
+          <label className="block text-sm font-semibold mb-1 opacity-90">볼륨 구동력</label>
+          <select className="select-apple px-3 py-2 w-full h-[42px]" value={formData.volume} onChange={(e) => setFormData({ ...formData, volume: e.target.value })}>
+            <option value="">선택</option>
+            <option value="S">S</option>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+            <option value="전용">전용</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-semibold mb-1 opacity-90">구동 타입</label>
+          <select className="select-apple px-3 py-2 w-full h-[42px]" value={formData.volume_type} onChange={(e) => setFormData({ ...formData, volume_type: e.target.value })}>
+            <option value="">선택</option>
+            <option value="전압형">전압형</option>
+            <option value="전류형">전류형</option>
+            <option value="혼합형">혼합형</option>
+            <option value="전용 앰프">전용 앰프</option>
+          </select>
+        </div>
       </div>
       <div className="col-span-2 grid grid-cols-2 gap-x-6 gap-y-4">
         <div>
@@ -344,19 +305,12 @@ export function HeadfiFormWiredSection({
           />
         </div>
       </div>
-      <div>
-        <label className="block text-sm font-semibold mb-1 opacity-90">유닛</label>
-        <input
-          type="text"
-          className={INPUT_BASE_CLASS}
-          value={formData.unit}
-          onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
-          placeholder="유닛 (예: 1DD, 2BA+1DD)"
-        />
+      <div className="col-span-2 border-t pt-4 mt-2" style={{ borderColor: 'var(--border)' }}>
+        <HeadfiFormDacPurchaseRow formData={formData} setFormData={setFormData} />
       </div>
-      <HeadfiFormTextInput label="기타" field="etc" formData={formData} setFormData={setFormData} />
-      <HeadfiFormPurchaseStatusRow formData={formData} setFormData={setFormData} />
-      <HeadfiFormPriceStatusRow formData={formData} setFormData={setFormData} />
+      <div className="col-span-2">
+        <HeadfiFormTextInput label="기타" field="etc" formData={formData} setFormData={setFormData} />
+      </div>
       <HeadfiFormMemoField formData={formData} setFormData={setFormData} />
     </>
   );

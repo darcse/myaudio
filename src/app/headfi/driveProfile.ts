@@ -51,6 +51,15 @@ function demoteVolume(volume: VolumeGrade): VolumeGrade {
   return VOLUME_GRADES[idx + 1];
 }
 
+export function isEarphonePlanarOnly(type2: string | null | undefined): boolean {
+  if (!type2) return false;
+  const parts = String(type2)
+    .split(' + ')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return parts.length === 1 && parts[0] === 'Planar';
+}
+
 export function calculateReceiverDriveProfile(input: DriveProfileInput): DriveProfile | null {
   if (input.isElectrostatic) {
     return { volumeType: '전용 앰프', volume: '전용' };
