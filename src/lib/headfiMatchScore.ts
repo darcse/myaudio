@@ -585,7 +585,6 @@ export function applyMatchScoreHardCaps<T extends { drive: number; synergy: numb
     if (lowPower || (vrms != null && vrms < 2)) drive = Math.min(drive, HARD_CAP_DRIVE_MAX);
   }
 
-  const chainW = chainTraitSum(chain, 'trait_warmth');
   const chainB = chainTraitSum(chain, 'trait_brightness');
   const candW = finiteOrNull(receiver.trait_warmth);
   const candB = finiteOrNull(receiver.trait_brightness);
@@ -593,9 +592,29 @@ export function applyMatchScoreHardCaps<T extends { drive: number; synergy: numb
   if (chainB != null && candB != null && chainB >= 1 && candB >= 1) {
     synergy = Math.min(synergy, HARD_CAP_SYNERGY_MAX);
   }
-  const chainDark = (chainW != null && chainW >= 1.5) || (chainB != null && chainB <= -1);
-  const candWarmDark = candW != null && candB != null && candW >= 1 && candB <= -1;
-  if (chainDark && candWarmDark) synergy = Math.min(synergy, HARD_CAP_SYNERGY_MAX);
+
+  // 웜-다크 캡: 체인 합산이 아니라 DAC·AMP 각 기기가 개별적으로 따뜻+어두울 때만.
+  // 투명 DAC(예: W0/B0) + Class A 웜 앰프처럼 한쪽만 어두운 체인은 제외.
+  const candWarmDark = isIndividuallyWarmDark(candW, candB);
+  if (candWarmDark && isExtremeWarmDarkChain(chain)) {
+    synergy = Math.min(synergy, HARD_CAP_SYNERGY_MAX);
+  }
 
   return { ...score, drive, synergy };
+}
+
+function isIndividuallyWarmDark(warmth: number | null, brightness: number | null): boolean {
+  return warmth != null && brightness != null && warmth >= 1 && brightness <= -1;
+}
+
+function isExtremeWarmDarkChain(chain: Headfi[]): boolean {
+  const scored = chain
+    .map((item) => ({
+      warmth: finiteOrNull(item.trait_warmth),
+      brightness: finiteOrNull(item.trait_brightness),
+    }))
+    .filter((t) => t.warmth != null && t.brightness != null);
+  const minKnown = chain.length >= 2 ? 2 : 1;
+  if (scored.length < minKnown) return false;
+  return scored.every((t) => isIndividuallyWarmDark(t.warmth, t.brightness));
 }

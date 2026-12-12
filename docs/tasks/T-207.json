@@ -1,0 +1,37 @@
+{
+  "id": "T-207",
+  "feature_id": "GEAR-031",
+  "reason": "spec-change",
+  "origin": "JW 요청(2026-12-12) — 매칭 조합 체크를 헤드폰/이어폰 각각으로 분리",
+  "review": "none",
+  "goal": "조합의 '매칭 조합' 체크를 헤드폰·이어폰 두 개로 나눈다. 헤드폰만 체크하면 그 조합은 헤드폰 매칭 평가에만, 이어폰만 체크하면 이어폰 매칭 평가에만, 둘 다 체크하면 지금처럼 전체에 쓰인다.",
+  "context": "DB는 플래너가 이미 변경했다(docs/sql/261212_T-207.sql): headfi_combos.is_matching = 헤드폰 체크(기존 컬럼 유지), headfi_combos.is_matching_earphone = 이어폰 체크(신규, boolean not null default false). 기존 데이터는 is_matching 값이 두 컬럼에 모두 복사돼 있다.\n\n현재 is_matching 사용처: src/app/headfi/types.ts(HeadfiCombo), headfiComboUtils.ts(HEADFI_COMBO_SELECT, isMatchingHeadfiCombo), actions.ts(select 문자열 3곳, updateHeadfiComboMatchingInDB), _components/HeadfiComboManageSection.tsx(체크박스 '매칭 조합', handleMatchingChange), match/_components/HeadfiMatchContent.tsx:135와 match-map/_components/HeadfiMatchMapContent.tsx:68(.eq('is_matching', true)), api/headfi-album-match/route.ts:59-63. 매칭 평가는 조합 × 대상 기기(헤드폰/이어폰)로 점수를 내므로, 대상 기기의 종류에 맞는 체크가 켜진 조합만 그 기기의 평가 대상이 되게 한다. 대상 기기가 헤드폰인지 이어폰인지는 기존 코드의 판별 방식(headfi 행의 종류 필드)을 그대로 쓴다.\n\n동작: ① 조합 관리 화면은 체크박스를 '헤드폰'·'이어폰' 두 개로 나눈다(라벨은 '매칭 조합: 헤드폰 / 이어폰' 정도, 기존 스타일 유지). updateHeadfiComboMatchingInDB는 어느 쪽인지 받아 해당 컬럼만 갱신한다. matchExcluded(소스 단독·스피커)면 둘 다 비활성인 기존 처리를 유지한다. ② 조합 조회 쿼리(.eq('is_matching', true) 3곳)는 둘 중 하나라도 켜진 조합을 가져오도록 바꾸고(.or), 대상 기기 종류별로 걸러 쓰는 로직을 추가한다. 매칭 화면·매칭 맵·일괄 평가(useMatchBatch 등)·API 모두에서 헤드폰 대상에는 헤드폰 체크 조합만, 이어폰 대상에는 이어폰 체크 조합만 나와야 한다. API는 headphoneId로 받은 기기의 종류를 보고 해당 컬럼을 요구한다. ③ isMatchingHeadfiCombo 등 공용 판별 함수는 종류 인자를 받는 형태로 정리하고, 미사용이 된 코드는 지운다. 기존 headfi_match_cache 점수는 건드리지 않는다.",
+  "scope": {
+    "in": [
+      "src/app/headfi/types.ts",
+      "src/app/headfi/headfiComboUtils.ts",
+      "src/app/headfi/actions.ts (조합 매칭 관련 select·update만)",
+      "src/app/headfi/_components/HeadfiComboManageSection.tsx",
+      "src/app/headfi/match/ 및 src/app/headfi/match-map/ 의 조합 조회·필터 부분",
+      "src/app/api/headfi-album-match/route.ts"
+    ],
+    "out": [
+      "DB 스키마·SQL 실행(이미 완료)",
+      "headfi_match_cache 점수 변경·초기화",
+      "매칭 채점 프롬프트·점수 로직",
+      "UI 디자인 개편, 조합 등록 폼 변경",
+      "feature_list passes 변경",
+      "dev 서버·build·브라우저 조작·git add·commit·push"
+    ]
+  },
+  "done": [
+    "조합 관리 화면에 헤드폰·이어폰 체크박스가 각각 있고, 각각 저장되며 새로고침 후에도 유지된다",
+    "헤드폰만 체크한 조합은 이어폰 대상 매칭(화면·맵·API)에 나오지 않고, 이어폰만 체크한 조합은 헤드폰 대상에 나오지 않는다",
+    "둘 다 체크한 조합은 기존처럼 헤드폰·이어폰 모두에 나온다",
+    "소스 단독·스피커 조합은 기존처럼 체크가 비활성이다",
+    "is_matching을 쓰던 모든 지점이 새 규칙을 따른다(grep으로 누락 확인)",
+    "npx tsc --noEmit, npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- HeadfiCombo에 is_matching_earphone 추가. HEADFI_COMBO_SELECT·actions select에 포함.\n- isMatchingHeadfiCombo(kind) 정리, matchingKindFromCategory·comboMatchesTargetCategory·HEADFI_MATCHING_COMBOS_OR 추가.\n- updateHeadfiComboMatchingInDB(id, kind, value)로 해당 컬럼만 갱신.\n- 조합 관리: 매칭 체크를 헤드폰/이어폰 두 개로 분리(matchExcluded 시 둘 다 비활성 유지).\n- match·match-map 조회를 .or(둘 중 하나)로 바꾸고, 대상 기기 category별 필터를 MatchContent·MatchMapTab·ScoreListModal·useMatchBatch에 적용.\n- headfi-album-match API: 기기 종류에 맞는 매칭 플래그 검증.\n\n건너뛴 항목: 없음(scope.out — DB/캐시/채점 프롬프트/디자인/passes/git 미실행).\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과(기존 no-img-element warning 3건만, 이번 변경 무관)\n- grep: .eq('is_matching') 잔존 0건. is_matching/is_matching_earphone 사용처는 types·utils·actions·ComboManage·match·match-map·album-match API만.\n\ngit diff --stat: TASK.json + types/utils/actions/ComboManage/match/match-map(3)/album-match — 11 files, +171/-60.\n커밋·푸시: 지시 금지(auto_commit 없음). 플래너 검토 후 커밋 필요.\n"
+}
