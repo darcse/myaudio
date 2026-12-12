@@ -57,11 +57,11 @@ export function averageScoreBarWidth(average: number): number {
 
 export function averageScoreBarColor(average: number): string {
   if (average >= 261) return 'var(--gold)';
-  if (average >= 256) return 'hsl(220 80% 70%)';
-  if (average >= 251) return 'hsl(220 70% 60%)';
-  if (average >= 246) return 'hsl(220 60% 50%)';
-  if (average >= 240) return 'hsl(220 50% 40%)';
-  return 'var(--muted)';
+  if (average >= 256) return 'var(--accent)';
+  if (average >= 251) return 'color-mix(in srgb, var(--accent) 76%, transparent)';
+  if (average >= 246) return 'color-mix(in srgb, var(--accent) 56%, transparent)';
+  if (average >= 240) return 'color-mix(in srgb, var(--accent) 38%, transparent)';
+  return 'color-mix(in srgb, var(--muted) 45%, transparent)';
 }
 
 export function AverageScoreBar({ average }: { average: number | null }) {
