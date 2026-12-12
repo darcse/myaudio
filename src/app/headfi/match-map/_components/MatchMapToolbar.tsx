@@ -19,24 +19,24 @@ const CONNECTION_FILTER_OPTIONS: ConnectionFilter[] = ['전체', 'USB', 'XLR', '
 
 const LEGEND_ITEMS: { label: string; swatch?: string; master?: boolean }[] = [
   {
-    label: '270+',
-    swatch: scoreCellBackground(270),
+    label: '265+',
+    swatch: scoreCellBackground(265),
   },
   {
-    label: '260–269',
-    swatch: scoreCellBackground(260),
+    label: '250–264',
+    swatch: scoreCellBackground(250),
   },
   {
-    label: '245–259',
-    swatch: scoreCellBackground(245),
+    label: '230–249',
+    swatch: scoreCellBackground(230),
   },
   {
-    label: '225–244',
-    swatch: scoreCellBackground(225),
+    label: '205–229',
+    swatch: scoreCellBackground(205),
   },
   {
-    label: '225 미만',
-    swatch: scoreCellBackground(224),
+    label: '205 미만',
+    swatch: scoreCellBackground(204),
   },
   {
     label: '미평가',

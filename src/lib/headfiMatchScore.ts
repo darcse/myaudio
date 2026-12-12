@@ -502,3 +502,66 @@ export function formatMatchScoreTotalLine(score: MatchScoreDisplay): string {
   }
   return `합계 ${score.total}`;
 }
+
+const HARD_CAP_DRIVE_MAX = 69;
+const HARD_CAP_SYNERGY_MAX = 75;
+
+function finiteOrNull(value: number | string | null | undefined): number | null {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function isPlanarReceiver(item: Headfi): boolean {
+  const type2 = item.type2?.trim() ?? '';
+  if (item.category === '이어폰') return type2.split(' + ').some((part) => part.trim() === 'Planar');
+  return type2 === '평판형';
+}
+
+function usedConnectorVrms(chainEnd: Headfi, receiver: Headfi): number | null {
+  const connector = receiver.connector?.trim() ?? '';
+  const bal = finiteOrNull(chainEnd.vrms_bal);
+  const single = finiteOrNull(chainEnd.vrms_single);
+  if (connector === '3.5mm' || connector === '6.35mm') {
+    return single ?? (bal != null ? bal / 2 : null);
+  }
+  if (connector.includes('밸런스') || connector === 'XLR4') return bal;
+  return null;
+}
+
+function chainTraitSum(chain: Headfi[], key: 'trait_warmth' | 'trait_brightness'): number | null {
+  const values = chain.map((item) => finiteOrNull(item[key])).filter((v): v is number => v != null);
+  if (values.length === 0) return null;
+  return Math.max(-2, Math.min(2, values.reduce((acc, v) => acc + v, 0)));
+}
+
+export function applyMatchScoreHardCaps<T extends { drive: number; synergy: number }>(
+  score: T,
+  chain: Headfi[],
+  receiver: Headfi,
+): T {
+  let { drive, synergy } = score;
+  const chainEnd = chain[chain.length - 1];
+
+  const impedance = finiteOrNull(receiver.impedance);
+  const demanding = isPlanarReceiver(receiver) || (impedance != null && impedance >= 150);
+  if (demanding && chainEnd) {
+    const lowPower = chainEnd.amp_type?.includes('저전력 효율형') === true;
+    const vrms = usedConnectorVrms(chainEnd, receiver);
+    if (lowPower || (vrms != null && vrms < 2)) drive = Math.min(drive, HARD_CAP_DRIVE_MAX);
+  }
+
+  const chainW = chainTraitSum(chain, 'trait_warmth');
+  const chainB = chainTraitSum(chain, 'trait_brightness');
+  const candW = finiteOrNull(receiver.trait_warmth);
+  const candB = finiteOrNull(receiver.trait_brightness);
+
+  if (chainB != null && candB != null && chainB >= 1 && candB >= 1) {
+    synergy = Math.min(synergy, HARD_CAP_SYNERGY_MAX);
+  }
+  const chainDark = (chainW != null && chainW >= 1.5) || (chainB != null && chainB <= -1);
+  const candDark = (candW != null && candW >= 1) || (candB != null && candB <= -1);
+  if (chainDark && candDark) synergy = Math.min(synergy, HARD_CAP_SYNERGY_MAX);
+
+  return { ...score, drive, synergy };
+}

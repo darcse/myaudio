@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { analyzeHeadfiMatchScore } from '@/lib/geminiHeadfiMatchScore';
 import {
+  applyMatchScoreHardCaps,
   buildComboBaseForPrompt,
   buildHeadphoneListeningContextSections,
   candidateLine,
@@ -260,12 +261,18 @@ export async function POST(req: NextRequest) {
       device_link: combo.device_link,
     });
 
-    const scores = await analyzeHeadfiMatchScore(
+    const rawScores = await analyzeHeadfiMatchScore(
       comboBase,
       candidateLines,
       candidateIds,
       candidateContext,
     );
+
+    const chain = [select1, select2].filter((g): g is Headfi => g != null);
+    const scores = rawScores?.map((row) => {
+      const receiver = candidateHeadfiRows.find((c) => c.id === row.gear_id);
+      return receiver ? applyMatchScoreHardCaps(row, chain, receiver) : row;
+    });
 
     if (!scores || scores.length === 0) {
       return NextResponse.json(

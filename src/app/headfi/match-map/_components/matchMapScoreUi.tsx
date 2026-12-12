@@ -24,35 +24,35 @@ export function compareHpModelNames(a: Headfi, b: Headfi): number {
 }
 
 export function scoreCellBackground(total: number): string {
-  if (total >= 270) {
+  if (total >= 265) {
     return 'color-mix(in srgb, var(--gold) 68%, var(--card-bg))';
   }
-  if (total >= 260) {
+  if (total >= 250) {
     return 'color-mix(in srgb, var(--accent) 50%, var(--card-bg))';
   }
-  if (total >= 245) {
+  if (total >= 230) {
     return 'color-mix(in srgb, var(--accent) 20%, var(--card-bg))';
   }
-  if (total >= 225) {
+  if (total >= 205) {
     return 'var(--match-score-gray-strong)';
   }
   return 'var(--match-score-gray-soft)';
 }
 
 export function scoreCellTextColor(total: number): string {
-  if (total >= 260) return 'var(--accent-fg)';
+  if (total >= 250) return 'var(--accent-fg)';
   return 'var(--foreground)';
 }
 
 export function scoreTextColor(total: number): string {
-  if (total >= 270) return 'var(--gold)';
-  if (total >= 260) return 'var(--accent)';
-  if (total >= 245) return 'color-mix(in srgb, var(--accent) 45%, var(--muted))';
+  if (total >= 265) return 'var(--gold)';
+  if (total >= 250) return 'var(--accent)';
+  if (total >= 230) return 'color-mix(in srgb, var(--accent) 45%, var(--muted))';
   return 'var(--foreground)';
 }
 
 export function averageScoreBarWidth(average: number): number {
-  return Math.max(8, Math.min(100, ((average - 210) / 70) * 100));
+  return Math.max(8, Math.min(100, ((average - 190) / 85) * 100));
 }
 
 export function AverageScoreBar({ average }: { average: number | null }) {
