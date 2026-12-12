@@ -1,41 +1,39 @@
 {
-  "id": "T-218",
-  "feature_id": "CLASSIC-006",
-  "reason": "bug",
-  "origin": "JW 요청(2026-12-12) — 마리아 두에냐스 앨범에 협연으로 추가한 줄리안 가르지울로(피아노) 상세의 대표 악기가 두에냐스의 바이올린으로 표시됨. 아티스트 정보 편집에서 대표 악기를 수정할 수 있게 해달라",
-  "review": "none",
-  "goal": "Classic 아티스트 상세의 대표 악기가 해당 인물 본인의 악기로 나오게 하고, 아티스트 정보 편집에서 대표 악기를 수정·저장할 수 있게 한다.",
-  "context": "원인: src/app/artists/utils.ts getPrimaryClassicInstrument(artist)가 artist.albums 전체의 album.classic_instrument(대표 아티스트의 악기)를 센다. 협연(co_artists)으로만 등장하는 사람에게도 대표의 악기가 그대로 나온다. co_artists 항목({name, artist_type, country, wiki_url})에는 악기 필드가 없다. 해결 방향: (1) 악기 저장 위치 — 대표로 등장한 앨범은 기존 album.classic_instrument, 협연으로 등장한 앨범은 co_artists 항목의 새 선택 필드 instrument(string|null)에 둔다. 타입 AlbumCoArtistStored·AlbumCoArtistFormEntry(src/app/albums/types.ts)에 instrument 추가, emptyCoArtistFormEntry·parseStoredCoArtistEntry·sanitizeCoArtistsForSave(src/app/albums/utils.ts)가 instrument를 보존하게 한다(앨범을 다시 저장해도 편집한 악기가 사라지면 안 된다). AlbumForm에 악기 입력 UI는 추가하지 않는다(범위 밖). DB 스키마 변경 없음(jsonb). (2) 표시 — getPrimaryClassicInstrument가 이름(artist.name)을 받아, 앨범별로 album.artist가 그 이름과 같으면 album.classic_instrument, 아니면 co_artists에서 같은 이름(isSameArtistName) 항목의 instrument를 센다. 기존 최빈값·CLASSIC_INSTRUMENT_OPTIONS 순서 규칙은 유지. 협연 항목에 instrument가 없으면 해당 앨범은 세지 않는다(대표 악기로 대체하지 않는다). 호출부는 ArtistDetailPanel.tsx(약 176행)와 getPrimaryClassicInstrument를 쓰는 다른 곳(grep으로 확인, 필터·목록 포함)이다. 목록·필터의 악기 판정도 같은 규칙을 쓰는지 확인하고, 다르면 같은 규칙으로 맞추되 Pop & Rock·작곡가 동작은 바꾸지 않는다. (3) 편집 — ArtistInfoEditModal(role==='artist'이고 catalogScope==='classic'일 때만)에 '대표 악기' 선택(CLASSIC_INSTRUMENT_OPTIONS + 비움, 옵션 밖 기존 값은 구분 드롭다운처럼 그대로 보존) 추가. ArtistProfileFieldsPatch(src/app/artists/lib/updateArtistProfileFields.ts)에 instrument를 추가하고 updateArtistProfileFields가 대표로 등장한 앨범의 classic_instrument와 협연으로 등장한 앨범의 co_artists[].instrument를 patch대로 갱신하게 한다(T-217에서 만든 co_artists 갱신 경로·0행 감지를 따른다. 대표 앨범은 Classic 장르 앨범만 갱신). 저장 후 낙관적 갱신(applyAlbumProfileFieldsRetarget)에도 반영한다. ArtistDetailPanel이 모달에 현재 악기(instrument prop)를 넘기고, 호출 경로(ArtistDetailModal·ArtistsLibraryContent의 onSaveProfileFields 등)는 patch에 instrument가 실리게 필요한 최소만 수정한다. 이전 TASK(T-212~217)의 scope·done은 잊고 이 TASK만 따른다.",
+  "id": "T-219",
+  "feature_id": "CLASSIC-007",
+  "reason": "new",
+  "origin": "JW 승인(2026-12-12) — HANDOFF 다음 첫 액션 CLASSIC-007 착수. 통계 아티스트 집계에 추가 아티스트 반영",
+  "review": "codex",
+  "goal": "청취 통계·Top 아티스트·주간 인기·장르별 Top 아티스트 등 아티스트 집계에서 Classic 앨범의 추가 아티스트(co_artists)도 그 앨범 1건·청취로 잡히게 한다. 대표 아티스트의 집계 값과 Pop & Rock 값은 바뀌지 않는다.",
+  "context": "스펙: docs/specs/album.md '추가 아티스트' 절(37행에 CLASSIC-007 후속 언급), feature_list/CLASSIC.json CLASSIC-007. 이전 TASK(T-212~218)의 scope·done은 잊고 이 TASK만 따른다. 헬퍼 getAlbumArtistNames(album)(src/app/albums/utils.ts 약 322행)이 대표+co_artists 이름 배열을 준다. 현재 대표 album.artist만 쓰는 집계 지점: src/app/albums/stats/albumListenStats.ts 약 557행(아티스트 청취 랭킹)과 약 725행(장르별 topArtists), src/lib/weeklyHot.ts 약 108행(rankWeeklyHotArtist)과 약 139행(buildWeeklyListenStats의 artistCount), src/app/albums/stats/_components/AlbumStatsContent.tsx 약 470행(uniqueArtistCount). 그 밖에 Insights(src/app/insights/_components/ArtistsTopContent.tsx 등)·Dashboard(src/app/_components)가 같은 함수를 쓰거나 별도로 대표 album.artist로 집계하는 곳이 있는지 grep으로 확인해 아티스트 단위 집계면 같은 규칙을 적용한다(앨범 단위 표시의 subtitle·카드 텍스트는 대표 아티스트 그대로 둔다). 규칙: (1) Classic 앨범(isClassicGenre(album.genre1), src/app/albums/utils.ts)만 getAlbumArtistNames로 대표+추가를 집계하고 그 외 앨범은 기존처럼 대표만 쓴다. (2) 같은 앨범에서 같은 사람은 한 번만 센다 — 이름 비교는 정규화 키(normalizeCoArtistNameKey 또는 isSameArtistName)로 중복을 제거하되 집계 키(표시 이름)는 첫 등장 이름을 쓴다. (3) isVariousArtistName 제외 규칙은 추가 아티스트 이름에도 적용한다. (4) 추가 아티스트가 속한 앨범은 그 사람의 albumCount 1, listenCount는 앨범 청취 수로 잡히고, 대표 커버 선택·동률 정렬 등 기존 로직은 그대로 재사용한다. Favorite 가산점·취향 점수(artistTasteScore 등)는 반영하지 않는다(스펙). 이 로직은 집계 결과를 바꾸므로 검수 대상이다. DB 스키마 변경·SQL 없음.",
   "scope": {
     "in": [
-      "src/app/albums/types.ts (co_artists 타입에 instrument)",
-      "src/app/albums/utils.ts (co_artists 파싱·초기값·sanitize의 instrument 보존)",
-      "src/app/artists/utils.ts (getPrimaryClassicInstrument 및 호출처 판정)",
-      "src/app/artists/_components/ArtistDetailPanel.tsx",
-      "src/app/artists/_components/ArtistInfoEditModal.tsx",
-      "src/app/artists/_components/ArtistDetailModal.tsx, ArtistsLibraryContent.tsx (patch 전달·낙관적 갱신에 필요한 최소 수정)",
-      "src/app/artists/lib/updateArtistProfileFields.ts"
+      "src/app/albums/stats/albumListenStats.ts",
+      "src/lib/weeklyHot.ts",
+      "src/app/albums/stats/_components/AlbumStatsContent.tsx (uniqueArtistCount)",
+      "grep으로 확인된 그 밖의 아티스트 단위 집계 지점(Insights·Dashboard 등) 중 대표 album.artist로만 세는 곳",
+      "src/app/albums/utils.ts (필요 시 집계용 이름 목록 헬퍼 추가)"
     ],
     "out": [
-      "AlbumForm 협연 입력 UI(악기 필드 추가 없음)·앨범 저장 액션",
-      "buildArtistSummaries 집계 로직",
-      "통계·Insights·주간 인기 집계(CLASSIC-007)",
-      "updateArtistNames.ts, artist-bio route (이름 변경·소개 생성)",
+      "Favorite 가산점·취향 점수(artistTasteScore) 변경",
+      "앨범 단위 표시(카드 subtitle·상세 아티스트 텍스트)",
+      "buildArtistSummaries·아티스트 메뉴(T-215~218 완료)",
+      "AlbumForm·앨범 저장 액션",
       "DB 스키마·SQL",
-      "Pop & Rock·작곡가 동작 변경",
+      "Pop & Rock 집계 변경",
       "feature_list·docs/specs·passes 수정"
     ]
   },
   "done": [
-    "협연으로만 등장하는 사람의 상세 대표 악기가 대표 아티스트의 classic_instrument가 아니라 본인 co_artists 항목의 instrument로 표시되고, 값이 없으면 표시하지 않는다",
-    "대표로 등장한 아티스트의 대표 악기 표시는 이전과 같다(최빈값·옵션 순서 규칙 유지)",
-    "아티스트 정보 편집(Classic 아티스트)에서 대표 악기를 선택·비움 저장할 수 있고, 대표 앨범은 classic_instrument, 협연 앨범은 co_artists[].instrument에 저장되며 낙관적 갱신에도 반영된다. 0행 처리 후 성공을 반환하지 않는다",
-    "앨범 폼에서 앨범을 다시 저장해도 co_artists[].instrument가 지워지지 않는다(coArtistsFromAlbum→sanitizeCoArtistsForSave 왕복 확인)",
-    "악기 필터·목록이 같은 판정 규칙을 쓴다(또는 쓰지 않는 이유를 result에 적는다)",
-    "Pop & Rock·작곡가 화면의 동작은 이전과 같다",
+    "아티스트 청취 랭킹에서 Classic 앨범의 추가 아티스트가 그 앨범의 청취 수·앨범 수 1로 집계된다",
+    "주간 인기 아티스트·주간 통계 artistCount·기간 요약 uniqueArtistCount·장르별 topArtists가 같은 규칙을 쓴다",
+    "한 앨범에서 대표와 같은 이름의 추가 항목이나 추가끼리 중복은 한 번만 집계된다. Various Artists 제외 규칙이 추가 이름에도 적용된다",
+    "Classic이 아닌 앨범과 co_artists가 없는 앨범의 집계 결과는 이전과 같다",
+    "Favorite 가산점·취향 점수 계산은 변경되지 않았다",
+    "grep으로 확인한 그 밖의 대표 album.artist 단독 집계 지점의 처리(적용/제외 이유)를 result에 적었다",
     "npx tsc --noEmit, npm run lint 통과",
     "git add·commit·push·dev 서버·브라우저 조작을 하지 않았다"
   ],
   "status": "done",
-  "result": "변경 요약:\n- AlbumCoArtistStored/FormEntry에 instrument 추가. emptyCoArtistFormEntry·parseStoredCoArtistEntry·sanitizeCoArtistsForSave가 보존. AlbumForm 협연 콤보 선택 시 기존 instrument 유지(UI 추가 없음)\n- getClassicInstrumentFromAlbum 추가. getPrimaryClassicInstrument는 대표면 classic_instrument, 협연이면 co_artists[].instrument만 집계(없으면 세지 않음). 최빈값·옵션 순서 규칙 유지\n- useArtistFilters 악기 필터도 동일 헬퍼 사용\n- ArtistProfileFieldsPatch.instrument + updateArtistProfileFields: Classic 대표 앨범 classic_instrument, 협연 앨범 co_artists[].instrument 갱신. 0행 시 오류. applyAlbumProfileFieldsRetarget·buildProfileFieldsPatchDiff 반영\n- ArtistInfoEditModal(Classic 아티스트) 대표 악기 선택/비움 UI. ArtistDetailPanel이 primaryInstrument 전달. ArtistDetailModal·ArtistsLibraryContent는 patch 전달 경로가 이미 있어 추가 수정 없음\n\n건너뛴 항목:\n- AlbumForm 악기 입력 UI·앨범 저장 액션(scope.out, 다만 instrument 필드 보존 1줄만 수정)\n- buildArtistSummaries·통계(CLASSIC-007)·updateArtistNames·artist-bio·DB·Pop/작곡가 동작·feature_list(scope.out)\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과 (기존 no-img-element warning 3건, 무관)\n- git add·commit·push·dev 서버·브라우저 조작 없음\n\ngit diff --stat: 9 files, +112/-33 (TASK.json 상태 갱신 포함). 소스만 보면 albums/types·utils, artists/utils·updateArtistProfileFields·ArtistInfoEditModal·ArtistDetailPanel·useArtistFilters, AlbumForm 1줄\n\n범위 밖 발견:\n- AlbumForm onSelectOption이 instrument 없이 객체를 재구성하던 지점은 타입·보존을 위해 최소 수정함(UI 추가 아님)"
+  "result": "변경 요약:\n- utils에 isVariousArtistName 이전·getAlbumStatArtistNames 추가(Classic만 대표+co_artists, normalizeCoArtistNameKey로 앨범 내 중복 제거, Various 제외, 표시명은 첫 등장)\n- buildArtistListenRankings·장르 topArtists(buildGenreFieldListenRankings)·weeklyHot(rankWeeklyHotArtist·buildWeeklyListenStats)·AlbumStatsContent uniqueArtistCount·AlbumDiaryContent uniqueArtistCount가 동일 헬퍼 사용\n- albumListenStats는 isVariousArtistName을 utils에서 re-export(기존 import 경로 유지)\n\n건너뛴 항목:\n- Favorite·취향 점수(artistTasteScore 등)·앨범 카드 subtitle·buildArtistSummaries·AlbumForm·DB·feature_list(scope.out)\n\ngrep 기타 지점:\n- Insights GenreStatsContent: buildGenre1/2ListenRankings 경유로 적용됨\n- Dashboard(buildWeeklyHotSnapshot): weeklyHot 경유로 적용됨. 앨범 카드 artist 텍스트는 표시라 미변경\n- Insights ArtistsTopContent: buildArtistTasteScoreRanking(취향 점수) → scope.out으로 제외\n- AlbumDiaryContent uniqueArtistCount: 아티스트 단위 집계라 동일 규칙 적용\n- buildAlbumListenRankings의 artist 필드는 앨범 단위 표시용이라 대표만 유지\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과(기존 no-img-element warning 3건, 무관)\n- git add·commit·push·dev 서버·브라우저 조작 없음\n\ngit diff --stat: 6 files, +125/-77 (TASK.json 포함). 소스: albums/utils, albumListenStats, weeklyHot, AlbumStatsContent, AlbumDiaryContent\n\n범위 밖 발견: 없음\n\n검토 수정: getAlbumStatArtistNames에서 Various 제외를 제거하고, buildArtistListenRankings·rankWeeklyHotArtist·buildWeeklyListenStats 3곳만 이름별 isVariousArtistName 필터(장르 topArtists·uniqueArtistCount·Diary는 기존처럼 미제외). tsc·lint 재통과.\n\n검수: 지적 1 / 반영 1 / 반박 0\n- 반영(중요): 대시보드 주간 앨범 SELECT에 co_artists·genre1 누락 → src/app/page.tsx:106 SELECT 추가(Classic 분기가 꺼져 있었음)"
 }

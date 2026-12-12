@@ -12,7 +12,7 @@ import { AlbumForm } from '@/app/albums/_components/AlbumForm';
 import { AlbumPageHeader, AlbumSubHeader } from '@/app/albums/_components/AlbumPageHeader';
 import { useAlbumMutations } from '@/app/albums/_hooks/useAlbumMutations';
 import type { Album, AlbumFormData, SelectedAlbum } from '@/app/albums/types';
-import { albumToFormData } from '@/app/albums/utils';
+import { albumToFormData, getAlbumStatArtistNames } from '@/app/albums/utils';
 import { ArtistDetailModal } from '@/app/artists/_components/ArtistDetailModal';
 import { applyAlbumNameRetarget } from '@/app/artists/lib/updateArtistNames';
 import { applyAlbumProfileFieldsRetarget } from '@/app/artists/lib/updateArtistProfileFields';
@@ -465,11 +465,15 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
         .filter((id): id is number => id != null),
     );
     const albumById = new Map(albums.map((album) => [album.id, album]));
-    const uniqueArtistCount = new Set(
-      [...albumIds]
-        .map((id) => albumById.get(id)?.artist?.trim())
-        .filter((name): name is string => Boolean(name)),
-    ).size;
+    const uniqueArtists = new Set<string>();
+    for (const id of albumIds) {
+      const album = albumById.get(id);
+      if (!album) continue;
+      for (const name of getAlbumStatArtistNames(album)) {
+        uniqueArtists.add(name);
+      }
+    }
+    const uniqueArtistCount = uniqueArtists.size;
     return {
       listenCount,
       uniqueAlbumCount: albumIds.size,

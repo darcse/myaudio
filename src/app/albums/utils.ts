@@ -332,6 +332,33 @@ export function getAlbumArtistNames(
   return names;
 }
 
+export function isVariousArtistName(name: string): boolean {
+  const normalized = name.trim().toLowerCase().replace(/\s+/g, ' ');
+  return normalized === 'various artist' || normalized === 'various artists';
+}
+
+export function getAlbumStatArtistNames(
+  album: Pick<Album, 'artist' | 'co_artists' | 'genre1'>,
+): string[] {
+  const names: string[] = [];
+  const seen = new Set<string>();
+  const push = (raw: string | null | undefined) => {
+    const name = raw?.trim() ?? '';
+    if (!name) return;
+    const key = normalizeCoArtistNameKey(name);
+    if (seen.has(key)) return;
+    seen.add(key);
+    names.push(name);
+  };
+  push(album.artist);
+  if (isClassicGenre(album.genre1)) {
+    for (const entry of coArtistsFromAlbum(album)) {
+      push(entry.name);
+    }
+  }
+  return names;
+}
+
 export type ComposerComboOption = {
   name: string;
   country: string | null;

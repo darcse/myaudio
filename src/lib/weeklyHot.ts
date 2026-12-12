@@ -1,9 +1,9 @@
 import type { Album } from '@/app/albums/types';
 import {
   buildAlbumListenRankings,
-  isVariousArtistName,
   type AlbumListenRankItem,
 } from '@/app/albums/stats/albumListenStats';
+import { getAlbumStatArtistNames, isVariousArtistName } from '@/app/albums/utils';
 import { buildListenHistoryIndex } from '@/app/artists/utils';
 
 export const WEEKLY_HOT_ALBUM_LIMIT = 3;
@@ -105,13 +105,14 @@ function rankWeeklyHotArtist(albums: Album[], filtered: HistoryRow[]): WeeklyHot
   for (const album of albums) {
     const entry = index.get(album.id);
     if (!entry || entry.count <= 0) continue;
-    const name = album.artist?.trim();
-    if (!name || isVariousArtistName(name)) continue;
-    const prev = artistMap.get(name) ?? { listenCount: 0, albumCount: 0 };
-    artistMap.set(name, {
-      listenCount: prev.listenCount + entry.count,
-      albumCount: prev.albumCount + 1,
-    });
+    for (const name of getAlbumStatArtistNames(album)) {
+      if (isVariousArtistName(name)) continue;
+      const prev = artistMap.get(name) ?? { listenCount: 0, albumCount: 0 };
+      artistMap.set(name, {
+        listenCount: prev.listenCount + entry.count,
+        albumCount: prev.albumCount + 1,
+      });
+    }
   }
 
   const ranked = [...artistMap.entries()]
@@ -136,9 +137,12 @@ export function buildWeeklyListenStats(albums: Album[], filtered: HistoryRow[]):
   const albumById = new Map(albums.map((album) => [album.id, album]));
   const artists = new Set<string>();
   for (const id of albumIds) {
-    const name = albumById.get(id)?.artist?.trim();
-    if (!name || isVariousArtistName(name)) continue;
-    artists.add(name);
+    const album = albumById.get(id);
+    if (!album) continue;
+    for (const name of getAlbumStatArtistNames(album)) {
+      if (isVariousArtistName(name)) continue;
+      artists.add(name);
+    }
   }
 
   return {

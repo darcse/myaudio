@@ -1,4 +1,5 @@
 import type { Album } from '@/app/albums/types';
+import { getAlbumStatArtistNames, isVariousArtistName } from '@/app/albums/utils';
 import { buildListenHistoryIndex } from '@/app/artists/utils';
 import {
   buildListenHistoryComboLabels,
@@ -16,10 +17,7 @@ export const GEAR_LISTEN_RANKING_LIMIT = 10;
 export const PERIOD_RANKING_LIMIT_ALL_MONTHS = 20;
 export const LISTEN_TREND_WEEK_COUNT = 12;
 
-export function isVariousArtistName(name: string): boolean {
-  const normalized = name.trim().toLowerCase().replace(/\s+/g, ' ');
-  return normalized === 'various artist' || normalized === 'various artists';
-}
+export { isVariousArtistName };
 
 export type ListenTrendUnit = 'year' | 'month' | 'week';
 
@@ -554,25 +552,29 @@ export function buildArtistListenRankings(
   for (const album of albums) {
     const entry = index.get(album.id);
     if (!entry || entry.count <= 0) continue;
-    const name = album.artist?.trim();
-    if (!name || isVariousArtistName(name)) continue;
+    const artistNames = getAlbumStatArtistNames(album);
+    if (artistNames.length === 0) continue;
+    const releaseMs = releaseDateMs(album.release_date);
 
-    const prev = artistMap.get(name) ?? {
-      listenCount: 0,
-      albumCount: 0,
-      coverImageUrl: null,
-      bestCount: 0,
-      latestReleaseDateMs: 0,
-    };
-    const nextListenCount = prev.listenCount + entry.count;
-    const useThisCover = entry.count > prev.bestCount;
-    artistMap.set(name, {
-      listenCount: nextListenCount,
-      albumCount: prev.albumCount + 1,
-      coverImageUrl: useThisCover ? album.cover_image_url : prev.coverImageUrl,
-      bestCount: useThisCover ? entry.count : prev.bestCount,
-      latestReleaseDateMs: Math.max(prev.latestReleaseDateMs, releaseDateMs(album.release_date)),
-    });
+    for (const name of artistNames) {
+      if (isVariousArtistName(name)) continue;
+      const prev = artistMap.get(name) ?? {
+        listenCount: 0,
+        albumCount: 0,
+        coverImageUrl: null,
+        bestCount: 0,
+        latestReleaseDateMs: 0,
+      };
+      const nextListenCount = prev.listenCount + entry.count;
+      const useThisCover = entry.count > prev.bestCount;
+      artistMap.set(name, {
+        listenCount: nextListenCount,
+        albumCount: prev.albumCount + 1,
+        coverImageUrl: useThisCover ? album.cover_image_url : prev.coverImageUrl,
+        bestCount: useThisCover ? entry.count : prev.bestCount,
+        latestReleaseDateMs: Math.max(prev.latestReleaseDateMs, releaseMs),
+      });
+    }
   }
 
   const ranked = [...artistMap.entries()].map(([artistName, data]) => ({
@@ -687,10 +689,16 @@ export function buildGenreListenRankings(
 }
 
 function buildGenreFieldListenRankings(
-  albums: Pick<Album, 'id' | 'genre1' | 'genre2' | 'artist' | 'album_name' | 'cover_image_url'>[],
+  albums: Pick<
+    Album,
+    'id' | 'genre1' | 'genre2' | 'artist' | 'co_artists' | 'album_name' | 'cover_image_url'
+  >[],
   historyRows: HistoryRow[],
   getLabel: (
-    album: Pick<Album, 'id' | 'genre1' | 'genre2' | 'artist' | 'album_name' | 'cover_image_url'>,
+    album: Pick<
+      Album,
+      'id' | 'genre1' | 'genre2' | 'artist' | 'co_artists' | 'album_name' | 'cover_image_url'
+    >,
   ) => string | null,
   limit = LISTEN_RANKING_LIMIT,
   artistsPerGenre = 5,
@@ -722,10 +730,12 @@ function buildGenreFieldListenRankings(
     });
     albumsByLabel.set(label, albumList);
 
-    const artistName = album.artist?.trim();
-    if (!artistName) continue;
+    const artistNames = getAlbumStatArtistNames(album);
+    if (artistNames.length === 0) continue;
     const artistMap = artistsByLabel.get(label) ?? new Map<string, number>();
-    artistMap.set(artistName, (artistMap.get(artistName) ?? 0) + entry.count);
+    for (const artistName of artistNames) {
+      artistMap.set(artistName, (artistMap.get(artistName) ?? 0) + entry.count);
+    }
     artistsByLabel.set(label, artistMap);
   }
 
@@ -770,7 +780,10 @@ function buildGenreFieldListenRankings(
 }
 
 export function buildGenre1ListenRankings(
-  albums: Pick<Album, 'id' | 'genre1' | 'genre2' | 'artist' | 'album_name' | 'cover_image_url'>[],
+  albums: Pick<
+    Album,
+    'id' | 'genre1' | 'genre2' | 'artist' | 'co_artists' | 'album_name' | 'cover_image_url'
+  >[],
   historyRows: HistoryRow[],
   limit = LISTEN_RANKING_LIMIT,
   artistsPerGenre = 5,
@@ -787,7 +800,10 @@ export function buildGenre1ListenRankings(
 }
 
 export function buildGenre2ListenRankings(
-  albums: Pick<Album, 'id' | 'genre1' | 'genre2' | 'artist' | 'album_name' | 'cover_image_url'>[],
+  albums: Pick<
+    Album,
+    'id' | 'genre1' | 'genre2' | 'artist' | 'co_artists' | 'album_name' | 'cover_image_url'
+  >[],
   historyRows: HistoryRow[],
   limit = LISTEN_RANKING_LIMIT,
   artistsPerGenre = 5,

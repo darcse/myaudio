@@ -103,7 +103,7 @@ export default async function Home() {
     weeklyAlbumIds.length > 0
       ? supabase
           .from('album')
-          .select('id, album_name, artist, cover_image_url, release_date')
+          .select('id, album_name, artist, co_artists, genre1, cover_image_url, release_date')
           .in('id', weeklyAlbumIds)
       : Promise.resolve({ data: null }),
     todayOffset === null

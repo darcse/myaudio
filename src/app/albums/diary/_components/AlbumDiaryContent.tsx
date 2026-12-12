@@ -12,7 +12,7 @@ import { AlbumForm } from '@/app/albums/_components/AlbumForm';
 import { AlbumPageHeader, AlbumSubHeader } from '@/app/albums/_components/AlbumPageHeader';
 import { useAlbumMutations } from '@/app/albums/_hooks/useAlbumMutations';
 import type { Album, AlbumFormData, SelectedAlbum } from '@/app/albums/types';
-import { albumToFormData } from '@/app/albums/utils';
+import { albumToFormData, getAlbumStatArtistNames } from '@/app/albums/utils';
 import { invalidateCatalogLibraryCache } from '@/lib/catalogLibraryCache';
 import {
   clampListenPeriodFilter,
@@ -265,8 +265,10 @@ export function AlbumDiaryContent() {
     const artistNames = new Set<string>();
     for (const entry of entries) {
       albumIds.add(entry.albumId);
-      const artist = entry.album?.artist?.trim();
-      if (artist) artistNames.add(artist);
+      if (!entry.album) continue;
+      for (const name of getAlbumStatArtistNames(entry.album)) {
+        artistNames.add(name);
+      }
     }
     return {
       listenCount: entries.length,
