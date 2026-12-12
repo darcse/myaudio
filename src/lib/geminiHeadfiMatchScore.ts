@@ -76,6 +76,7 @@ export function buildHeadfiMatchScorePrompt(
     fr_interpretation_block?: string | null;
     combo_specs_block?: string | null;
     has_source?: boolean;
+    digital_source?: boolean;
   },
   candidateLines: string[],
   candidateContext?: string | null,
@@ -95,6 +96,9 @@ export function buildHeadfiMatchScorePrompt(
   const candidateSection = candidateContext?.trim() ? `\n${candidateContext.trim()}\n` : '';
   const hasHpListeningContext = Boolean(baseListeningBlocks || candidateSection);
   const hasSource = base.has_source === true;
+  const digitalSourceRule = base.digital_source
+    ? `\n   - 이 조합의 소스는 디지털 연결(트랜스포트 전용)이다. 기기명에 'R2R', 'Tube', 'DAP' 등이 들어있어도 소스의 내장 DAC·R2R·아날로그 질감·배음·온기를 절대 언급하거나 synergy 판단에 반영하지 말 것. 음색 시너지 판단과 코멘트는 실제 D/A 변환과 증폭을 수행하는 기기 1·기기 2만 기준으로 작성할 것.`
+    : '';
   const comboSection = base.combo_specs_block?.trim()
     ? `\n[조합 구성 — 신호 경로 순서]\n${base.combo_specs_block.trim()}\n\n위 조합 스펙·[신호 경로 해석 규칙](있을 경우)과 정확한 모델명을 준수하여, 최종적으로 헤드폰/이어폰을 구동하는 유효 출력·음색·장르 적합성을 평가하세요.\n`
     : '';
@@ -126,12 +130,13 @@ ${list}
    - 반대로 소스~앰프 전 구간이 한쪽 성향(예: LP + 웜톤)으로만 강하게 쏠릴 경우, 자극 완화 효과는 있으나 리시버 고유의 해상도·스피드·저역 제동력을 깎아먹는 트레이드오프가 없는지 반드시 cons에서 점검한다.
 3. 근거 우선순위:
    - 제공된 DB 수치·성향 4축·청음 평가·FR 분석 > 학습된 일반 리뷰 지식.
-   - 브랜드 이미지나 추측만으로 성향을 단정하지 말 것.
+   - 브랜드 이미지나 추측만으로 성향을 단정하지 말 것.${digitalSourceRule}
 
 [공통 채점 원칙]
 - 변별력을 위해 점수를 넓게 분포시킨다. 무난하고 큰 흠 없는 평균 조합의 기준점은 항목당 70점(합계 210점)이다.
 - 85점 이상은 명확한 스펙·음향적 근거가 있을 때만, 92점 이상은 조합과 리시버가 서로의 잠재력을 극대화하는 최상급 매칭에만 부여한다.
 - 반드시 단점(cons)을 먼저 구체적으로 찾고, 기준점(70점)에서 장단점을 가감해 점수를 산정한다.
+- 코멘트-점수 일관성: 코멘트가 일방적 호평(예: "고역 자극을 절묘하게 완충해 뛰어난 시너지")인데 점수가 75점 이하인 모순을 금지한다. 75점 이하를 부여할 때는 코멘트에도 그 점수에 해당하는 명확한 음색적 손실(먹먹함, 고역 답답함, 웜톤 과잉 등)이 중심 근거로 서술되어야 한다.
 - 세 항목(drive, synergy, genre)은 독립적으로 평가한다. drive 감점이 있다고 해서 이유 없이 synergy나 genre까지 연쇄 감점하지 말 것.
 
 [항목별 채점 기준 (각 0~100점)]
@@ -160,7 +165,8 @@ ${list}
 [상한·감점 규칙 (해당 시 반드시 적용, 앵커 구간과 일치)]
 1) 후보가 평판형이거나 150Ω 이상 고임피던스인데, 최종 구동단이 '저전력 효율형'이거나 사용 단자 기준 Vrms가 2V 미만이면 → drive 최대 69.
 2) 체인 최종 유효 brightness(DAC·AMP 합성)가 +1 이상이고 후보 brightness도 +1 이상이면 → synergy 최대 75.
-3) 체인 최종 유효 warmth가 +1.5 이상(또는 brightness -1 이하)이면서 후보도 warmth +1 이상(또는 brightness -1 이하)으로 과잉 중복이면 → synergy 최대 75.
+3) 체인 최종 유효 warmth가 +1.5 이상(또는 brightness -1 이하)인 웜-다크 체인인데 후보도 warmth +1 이상이면서 brightness -1 이하(따뜻하고 어두움, 고역 개방감·스피드 저하가 뚜렷)이면 → synergy 최대 75.
+   - 후보가 warmth +1 이상이어도 brightness +1 이상이거나 FR상 고역 피크·자극을 체인이 완충하는 경우, 또는 warmth +1/brightness 0, warmth 0/brightness -1처럼 한 축만 약하게 겹치는 부분 중복·보완 공존은 75점 캡을 기계적으로 씌우지 말고, 보완 효과와 트레이드오프를 저울질해 78~85점 구간에서 자연스럽게 배점.
 4) 후보 감도가 110dB 이상이면서 32Ω 이하인 고감도 이어폰에 '광대역 전력형' 직결 단이면 → 화이트노이즈·볼륨 미세조절 불리를 반영해 drive -6~-12 감점.
 
 [작성 규칙]
@@ -185,6 +191,7 @@ export async function analyzeHeadfiMatchScore(
     fr_interpretation_block?: string | null;
     combo_specs_block?: string | null;
     has_source?: boolean;
+    digital_source?: boolean;
   },
   candidateLines: string[],
   validGearIds: number[],

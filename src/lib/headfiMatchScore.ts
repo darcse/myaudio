@@ -335,6 +335,33 @@ function buildSourceDeviceSoloPathRoleBlock(select1: Headfi): string {
 - 별도 DAC/AMP 단을 가정하지 말 것.`;
 }
 
+const DIGITAL_SOURCE_LINKS = new Set([
+  'USB',
+  '광(옵티컬)',
+  '동축',
+  '블루투스',
+  'AirPlay',
+  'Optical',
+  'Coaxial',
+  'I2S',
+]);
+
+export function isDigitalSourceLink(sourceLink: string | null | undefined): boolean {
+  return DIGITAL_SOURCE_LINKS.has(trimPathLink(sourceLink));
+}
+
+function buildDigitalTransportBlock(source: Headfi, links?: ComboPathLinks | null): string {
+  const media = trimPathLink(links?.source_media);
+  const link = trimPathLink(links?.source_link);
+  const parts = [
+    `[소스 — 디지털 트랜스포트] 정확한 모델명: "${formatExactGearName(source)}"`,
+    '역할: 디지털 트랜스포트 (내장 DAC·앰프 미사용, 음색 영향 없음)',
+  ];
+  if (media) parts.push(`재생 매체: ${media}`);
+  if (link) parts.push(`연결: ${link}`);
+  return parts.join(' | ');
+}
+
 function buildSourceGearSpecBlock(source: Headfi): string {
   const slotLabel =
     source.category === 'DAP'
@@ -364,9 +391,13 @@ function buildSourceInclusivePathRoleBlock(
   const media = trimPathLink(links?.source_media);
   const sourceLink = trimPathLink(links?.source_link);
   const deviceLink = trimPathLink(links?.device_link);
+  const digitalTransport = isDigitalSourceLink(sourceLink);
   const extraLines = [
     buildSourceMediaRuleLine(media),
     buildSourceLinkRuleLine(sourceLink, sourceName, name1),
+    digitalTransport
+      ? `- 소스 "${sourceName}"의 내장 DAC·앰프·아날로그 출력단은 사용되지 않으므로 소스의 음색·질감·배음·온기를 평가·언급하지 말 것. 음색은 기기 1·기기 2만 기준으로 판단.`
+      : null,
   ];
   const chain = name2 ? `기기 1 "${name1}" → 기기 2 "${name2}"` : `기기 1 "${name1}"`;
   const header = `${SOURCE_INCLUSIVE_HEADER}
@@ -428,6 +459,7 @@ export function buildComboBaseForPrompt(
   genres: string;
   combo_specs_block: string;
   has_source?: boolean;
+  digital_source?: boolean;
 } {
   const dualChain = select2 != null;
   const deviceLink = trimPathLink(links?.device_link);
@@ -441,8 +473,9 @@ export function buildComboBaseForPrompt(
         : '기기 1 — DAC(라인아웃 출력 전용)'
     : '기기 1';
   const blocks: string[] = [];
+  const digitalSource = source != null && isDigitalSourceLink(links?.source_link);
   if (source) {
-    blocks.push(buildSourceGearSpecBlock(source));
+    blocks.push(digitalSource ? buildDigitalTransportBlock(source, links) : buildSourceGearSpecBlock(source));
   }
   blocks.push(
     buildComboGearSpecBlock(select1, select1SlotLabel, {
@@ -465,7 +498,8 @@ export function buildComboBaseForPrompt(
     name: buildComboDisplayName(select1, select2, source, links),
     genres: '-',
     combo_specs_block: blocks.join('\n\n'),
-    ...(source ? { has_source: true as const } : {}),
+    ...(source && !digitalSource ? { has_source: true as const } : {}),
+    ...(digitalSource ? { digital_source: true as const } : {}),
   };
 }
 
@@ -560,8 +594,8 @@ export function applyMatchScoreHardCaps<T extends { drive: number; synergy: numb
     synergy = Math.min(synergy, HARD_CAP_SYNERGY_MAX);
   }
   const chainDark = (chainW != null && chainW >= 1.5) || (chainB != null && chainB <= -1);
-  const candDark = (candW != null && candW >= 1) || (candB != null && candB <= -1);
-  if (chainDark && candDark) synergy = Math.min(synergy, HARD_CAP_SYNERGY_MAX);
+  const candWarmDark = candW != null && candB != null && candW >= 1 && candB <= -1;
+  if (chainDark && candWarmDark) synergy = Math.min(synergy, HARD_CAP_SYNERGY_MAX);
 
   return { ...score, drive, synergy };
 }
