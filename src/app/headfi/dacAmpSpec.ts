@@ -92,19 +92,33 @@ export function formatDacAmpSpecsForPrompt(item: {
   output_impedance?: number | null;
   vrms_bal?: number | null;
   vrms_single?: number | null;
+  spec_detail?: HeadfiSpecDetail | null | unknown;
 }): {
   driveGrade: string;
   chipset: string;
   rk: string;
   vrms32: string;
   vrms300: string;
+  output: string;
+  topology: string;
+  outputZ: string;
+  gain: string;
 } {
+  const detail = parseSpecDetail(item.spec_detail);
+  const topology =
+    typeof detail?.topology === 'string' && detail.topology.trim()
+      ? detail.topology.trim()
+      : '-';
   return {
     driveGrade: formatAmpTypeDisplay(item.amp_type),
     chipset: item.chipset?.trim() || '-',
     rk: formatRkDisplay(item.output_impedance),
     vrms32: formatVrms(item.vrms_bal) || '-',
     vrms300: formatVrms(item.vrms_single) || '-',
+    output: formatSpecOutputDisplay(detail?.output),
+    topology,
+    outputZ: formatOutputZDisplay(detail?.output_z),
+    gain: formatSpecGainDisplay(detail?.gain),
   };
 }
 

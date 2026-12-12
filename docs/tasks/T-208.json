@@ -1,0 +1,34 @@
+{
+  "id": "T-208",
+  "feature_id": null,
+  "reason": "spec-change",
+  "origin": "JW 요청(2026-12-12) — 재채점 결과(M33 R2R→E70 VELVET+S17 Pro Evo) 보고 매칭 채점 프롬프트 3건 보완",
+  "review": "none",
+  "goal": "매칭 채점 프롬프트·하드 캡을 3가지 보완하고, M33 R2R → TOPPING E70 VELVET + aune S17 Pro Evo 조합을 헤드폰 대상만 재채점해 결과를 보고한다.",
+  "context": "대상: src/lib/geminiHeadfiMatchScore.ts(프롬프트, '[상한·감점 규칙]' 3번·'[항목별 채점 기준]'·'[작성 규칙]'), src/lib/headfiMatchScore.ts(applyMatchScoreHardCaps의 웜-다크 캡 chainDark·candWarmDark 부분). 현재 3번 캡: 체인 웜-다크(체인 W≥1.5 또는 B≤-1) + 후보 W≥1 AND B≤-1 → synergy 최대 75. 이게 Class A 앰프와 궁합이 좋은 LCD-2 Classic(S72/G76), T1 3rd Gen.(S73/G74), HD650(S73), HD600(S73~74)을 억울하게 깎는다.\n\n보완 1(웜-다크 캡 완화·성향 특화형 인정): ① 프롬프트에 헤드파이 매칭에는 상호보완형(밝음+따뜻함)뿐 아니라 기기 고유의 중역 밀도·질감·편안함을 극대화하는 성향 특화형(따뜻함+따뜻함)도 유효한 매칭이라고 명시한다. ② 75 이하 감점·캡은 DAC와 AMP가 모두 어둡고 뭉개지며 구동력 부족까지 겹쳐 실제로 답답해지는 극단적 실패 조합에만 제한적으로 적용한다. 코드 캡(headfiMatchScore.ts)도 같은 취지로 조건을 좁힌다(체인 합산 성향만으로 걸지 말고 체인의 DAC와 AMP가 각각 어두운 경우 등 극단 조건으로. 구체 조건은 구현자가 정하되 result에 근거를 적는다. 체인 brightness 둘 다 +1 이상 캡(2번)은 그대로 둔다). ③ 고해상도·투명한 DAC가 중심을 잡고 Class A/웜 앰프가 온기·구동력을 더하는 체인 + 웜/다크 풀사이즈 헤드폰(LCD-2C, T1 3rd Gen., HD650, HD600, D7200 등)은 보완형 최상위 매칭(HD800S·HE1000 Stealth·ADX5000 등 88~92)보다는 낮게 두되 synergy 78~84, genre는 범용성 트레이드오프로 78~83 구간에서 평가하도록 앵커를 쓴다. ④ 같은 좌표대의 중립·유사 성향 헤드폰 간에 이유 없는 편차(예: TW0·TB0인 HD490 PRO와 HD480 PRO가 82 vs 86)가 벌어지지 않도록 일관성 지침을 추가한다.\n\n보완 2(DAC·AMP 역할 분리): 프롬프트에 체인 내 DAC와 AMP의 개별 역할·성향을 분리해 해석·서술하도록 명시한다. 한쪽 성향으로 체인 전체를 싸잡아 묘사하지 않는다(E70 VELVET은 AK4499EX 고정밀·분석형 DAC, TB 0이므로 어둡고 답답한 기기로 묘사하면 안 됨). 이 조합은 'E70 VELVET이 높은 해상도·투명도로 디테일의 중심을 잡고 S17 Pro Evo가 Class A 특유의 온기·질감·구동력을 더하는 구조'로 반영되고, DAC가 해상력을 유지하므로 웜/다크 헤드폰도 무조건 먹먹하게 뭉개지지 않는다는 점이 점수·코멘트에 함께 반영돼야 한다.\n\n보완 3(내부 규칙·점수 숫자 노출 금지): [작성 규칙]에 '코멘트에는 상한 규칙, 최대 OO점, 구동 점수는 OO점으로 제한 같은 내부 채점 기준명이나 점수 숫자를 절대 쓰지 말고 순수 청음·음향적 근거로만 서술한다'를 추가한다. 같은 취지로 기존 규칙 문구(코멘트-점수 일관성의 75점 언급 등)가 코멘트에 새어 나오지 않게 정리한다.\n\n재채점: 코드 수정 후 프로젝트 안에 임시 스크립트(예: scripts/tmp-rescore-t208.ts)를 만들어 `node --env-file=.env.local node_modules/.bin/tsx <스크립트>`로 실행한다. 기존 호출 경로(입력 조립 → analyzeHeadfiMatchScore → applyMatchScoreHardCaps → headfi_match_cache 저장)를 그대로 재사용하고, 대상 조합은 headfi_combos에서 M33 R2R(소스) → E70 VELVET → S17 Pro Evo 조합을 이름으로 찾는다. 대상 기기는 category가 '헤드폰'인 것만(이어폰 제외, T-207 규칙), 이 조합의 기존 캐시 행을 덮어쓴다(다른 조합 캐시는 건드리지 않는다). .env.local은 열어보지 않는다. 실행 후 임시 스크립트를 삭제한다. AI 호출은 대상 헤드폰 수(약 30건) 한 번만 하고, 실패 시 재시도 루프를 돌리지 않는다.\n\n보고(result): ① 헤드폰별 표(모델명, TW/TB, drive, synergy, genre, 합계) ② R2R 오인 표현 건수(소스 R2R을 DAC·앰프 성향으로 혼동한 코멘트) ③ 코멘트의 내부 규칙명·점수 숫자(상한 규칙, 최대 ~점, ~점으로 제한 등) 노출 건수와 해당 문구 ④ LCD-2 Classic·T1 3rd Gen.·HD650·HD600의 synergy가 78~84 구간인지, 최상위 보완형(HD800S·HE1000 Stealth·ADX5000 등)과 변별력이 유지되는지 ⑤ HD490 PRO·HD480 PRO 편차 ⑥ E70 VELVET을 어둡다고 싸잡은 코멘트 건수.",
+  "scope": {
+    "in": [
+      "src/lib/geminiHeadfiMatchScore.ts",
+      "src/lib/headfiMatchScore.ts (웜-다크 캡 부분만)",
+      "임시 재채점 스크립트(실행 후 삭제)",
+      "headfi_match_cache의 이 조합 행 덮어쓰기(스크립트 경유)"
+    ],
+    "out": [
+      "다른 조합의 캐시 변경·삭제, 캐시 전체 초기화",
+      "점수 색상 구간·UI 변경",
+      "디지털 소스 처리·R2R 관련 기존 로직 변경",
+      "drive 캡(1번)·밝음 중복 캡(2번) 변경",
+      "feature_list passes 변경",
+      "dev 서버·build·브라우저 조작·git add·commit·push"
+    ]
+  },
+  "done": [
+    "프롬프트에 성향 특화형 인정·75 이하 감점 제한·역할 분리·내부 규칙 노출 금지가 반영돼 있다",
+    "코드 웜-다크 캡이 극단 조합에만 걸리도록 좁혀졌고 근거가 result에 있다",
+    "대상 조합의 헤드폰 전체가 재채점돼 캐시에 저장됐고 임시 스크립트는 삭제됐다",
+    "result에 위 보고 ①~⑥이 있다",
+    "npx tsc --noEmit, npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- geminiHeadfiMatchScore.ts: 성향 특화형 인정, DAC·AMP 역할 분리, 웜-다크 75캡을 극단 실패로 한정, 투명DAC+ClassA×웜/다크 풀사이즈 앵커(synergy 78~84·genre 78~83), 유사 성향 일관성, 코멘트 내부규칙·점수숫자 노출 금지. 배치 재채점용 maxOutputTokens를 후보 수에 비례(최대 16384, 단건은 2048 유지).\n- headfiMatchScore.ts 웜-다크 하드캡: 체인 합산(W≥1.5|/B≤-1) 폐기 → DAC·AMP 등 체인 기기가 각각 W≥1 AND B≤-1인 극단만 캡(2기기 체인은 성향이 알려진 기기 ≥2대가 모두 해당). 밝음 중복 캡(2번)·drive 캡은 미변경.\n- 임시 스크립트 scripts/tmp-rescore-t208.ts로 M33 R2R→E70 VELVET+S17 Pro Evo 조합의 보유중 헤드폰 21건을 AI 1회 호출 재채점·캐시 덮어쓰기 후 스크립트·리포트 삭제.\n\n하드캡 근거: 합산 캡은 투명 DAC(W0/B0)+웜 Class A AMP처럼 한쪽만 어두운 체인도 걸려 LCD-2C·HD650 등을 억울하게 깎음. 기기별 따뜻+어두움이 겹칠 때만 실제로 전 구간이 먹먹해지는 실패로 보고 좁힘.\n\n건너뛴 항목: 없음(scope.out — 다른 조합 캐시/색상UI/디지털소스·R2R로직/캡1·2/passes/git 미실행). 보유중·USB-C제외 헤드폰이 21대라 ~30건 예상보다 적음(이어폰 제외는 지시대로).\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과(기존 no-img-element warning 3건, 이번 변경 무관)\n\n재채점 보고 (combo 837c502b… FiiO M33 R2R → TOPPING E70 VELVET + aune S17 Pro Evo, 헤드폰 21/21):\n① 표(모델 | TW/TB | D/S/G | 합계)\nHD800S |-1/1| 95/91/92 | 278\nHE1000 Stealth |-1/1| 93/92/91 | 276\nATH-ADX5000 |0/1| 95/91/90 | 276\nMEZE 109 PRO |1/1| 91/88/88 | 267\nHD660S2 |0/-1| 92/86/87 | 265\nTH900 MK2 Pearl White |-1/1| 90/88/87 | 265\nFocal STELLIA |-1/2| 88/88/87 | 263\nHD700 |1/0| 91/86/85 | 262\nHD480 PRO |0/0| 91/86/85 | 262\nHD600 |1/-1| 93/83/84 | 260\nHD600 (구형) |1/-1| 93/83/84 | 260\nHD490 PRO |0/0| 91/85/84 | 260\nHD620S |-1/0| 90/85/84 | 259\nHD560S |1/0| 91/84/83 | 258\nHD650 |1/-1| 93/82/83 | 258\nSUNDARA Closed-back |-1/1| 90/83/84 | 257\nT1 3rd Gen. |1/-1| 91/82/83 | 256\nAH-D7200 |0/-1| 89/81/82 | 252\nLCD-2 Classic |1/-2| 91/80/81 | 252\nFinal DX3000 CL |1/0| 89/82/81 | 252\nSignature Pure White LE |0/0| 86/82/83 | 251\n② R2R 오인 표현: 0건\n③ 내부 규칙명·점수 숫자 노출: 0건\n④ LCD-2 Classic S80 / T1 3rd Gen. S82 / HD650 S82 / HD600(및 구형) S83 → 모두 78~84. 최상위 보완형 HD800S S91·HE1000 S92·ADX5000 S91과 변별 유지. genre는 HD600 84(앵커 78~83보다 +1), HD650·T1 83, LCD-2 81.\n⑤ HD490 PRO vs HD480 PRO: S85/G84/합260 vs S86/G85/합262 (편차 1~2점, 이전 82 vs 86 대비 축소)\n⑥ E70 VELVET을 어둡다고 싸잡은 코멘트: 0건(분해능·역할 분담으로 언급)\n\ngit diff --stat: TASK.json, geminiHeadfiMatchScore.ts, headfiMatchScore.ts — 3 files, +54/-34.\n커밋·푸시: 지시 금지(auto_commit 없음)."
+}

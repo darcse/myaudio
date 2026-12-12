@@ -145,13 +145,17 @@ export function buildDacAmpPositionPromptInput(
     | 'memo'
   >,
 ) {
-  const specs = formatDacAmpSpecsForPrompt(item);
+  const { driveGrade, chipset, rk, vrms32, vrms300 } = formatDacAmpSpecsForPrompt(item);
   return {
     profile: 'dac_amp' as const,
     brand: item.brand || '',
     model: item.model || '',
     category: item.category || '',
-    ...specs,
+    driveGrade,
+    chipset,
+    rk,
+    vrms32,
+    vrms300,
     memo: item.memo?.trim() || '-',
   };
 }
