@@ -1115,7 +1115,7 @@ export function AlbumForm({
                       </button>
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="min-w-0 sm:col-span-2">
+                      <div className="min-w-0">
                         <label className="mb-1 block text-sm font-semibold opacity-90">이름</label>
                         <CoArtistComboSelect
                           value={entry.name}
@@ -1205,7 +1205,7 @@ export function AlbumForm({
                           ) : null}
                         </select>
                       </div>
-                      <div className="min-w-0 sm:col-span-2">
+                      <div className="min-w-0">
                         <label className="mb-1 block text-sm font-semibold opacity-90">
                           위키피디아 URL
                         </label>
@@ -1305,7 +1305,7 @@ export function AlbumForm({
                       ) : null}
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="min-w-0 sm:col-span-2">
+                      <div className="min-w-0">
                         <label className="mb-1 block text-sm font-semibold opacity-90">이름</label>
                         <ComposerComboSelect
                           value={entry.name}
@@ -1383,7 +1383,7 @@ export function AlbumForm({
                           ))}
                         </select>
                       </div>
-                      <div className="min-w-0 sm:col-span-2">
+                      <div className="min-w-0">
                         <label className="mb-1 block text-sm font-semibold opacity-90">
                           위키피디아 URL
                         </label>

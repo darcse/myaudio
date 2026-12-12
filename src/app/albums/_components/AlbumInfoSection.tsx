@@ -4,13 +4,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { ExternalLink, Library, Music, Play, Tv, UserCircle } from 'lucide-react';
+import { ExternalLink, Library, Music, Play, Tv } from 'lucide-react';
 import { toast } from 'sonner';
 import { saveAlbumAppleMusicUrl } from '@/app/albums/actions';
 import { invalidateCatalogLibraryCache } from '@/lib/catalogLibraryCache';
 import { AppleMusicIcon, StagePlusIcon, YoutubeIcon } from '@/components/streamingServiceIcons';
 import { useAlbumPlayer } from '@/contexts/AlbumPlayerContext';
-import { createClient } from '@/lib/supabase/client';
 import { loadYoutubeIframeApi } from '@/lib/youtubeIframeApi';
 import { parseYoutubeTracks } from '@/lib/youtubeTracks';
 import { countryOptions, formatClassicFormLabel } from '../constants';
@@ -19,7 +18,6 @@ import {
   composersFromAlbum,
   getYoutubeId,
   isClassicGenre,
-  normalizeComposerNameKey,
   resolveClassicTitleSongLink,
 } from '../utils';
 import type { Album } from '../types';
@@ -39,44 +37,6 @@ const APPLE_MUSIC_LIBRARY_PLAY_SHORTCUT_NAME = 'PlayAlbum';
 
 function appleMusicLibraryPlayShortcutHref(albumName: string): string {
   return `shortcuts://run-shortcut?name=${APPLE_MUSIC_LIBRARY_PLAY_SHORTCUT_NAME}&input=text&text=${encodeURIComponent(albumName)}`;
-}
-
-function ComposerAvatarLink({
-  name,
-  imageUrl,
-  onNavigate,
-}: {
-  name: string;
-  imageUrl: string | null;
-  onNavigate?: () => void;
-}) {
-  const [imageError, setImageError] = useState(false);
-  const showImage = Boolean(imageUrl && !imageError);
-
-  return (
-    <Link
-      href={`/classic/artists?role=composer&artist=${encodeURIComponent(name)}`}
-      onClick={onNavigate}
-      className="flex min-w-0 flex-col items-center gap-1.5 text-center transition-opacity hover:opacity-90"
-    >
-      <div
-        className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full"
-        style={{ background: 'var(--badge-bg)', border: '1px solid var(--border)' }}
-      >
-        {showImage ? (
-          <img
-            src={imageUrl!}
-            alt={`${name} 프로필`}
-            className="size-full object-cover"
-            onError={() => setImageError(true)}
-          />
-        ) : (
-          <UserCircle className="size-12 opacity-35" strokeWidth={1.25} aria-hidden />
-        )}
-      </div>
-      <p className="w-full line-clamp-2 text-xs font-medium leading-tight">{name}</p>
-    </Link>
-  );
 }
 
 export function AlbumInfoHeroSection({
@@ -354,7 +314,6 @@ export function AlbumInfoSection({
   );
   const triggerRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const [composerProfiles, setComposerProfiles] = useState<Record<string, string | null>>({});
 
   const currentMood =
     typeof viewingItem.mood_name === 'string' ? viewingItem.mood_name.trim() : '';
@@ -374,38 +333,6 @@ export function AlbumInfoSection({
         : [],
     [viewingItem],
   );
-  const composerNamesKey = composerEntries.map((entry) => entry.name.trim()).join('\u0001');
-
-  useEffect(() => {
-    const names = composerNamesKey
-      ? [...new Set(composerNamesKey.split('\u0001').filter(Boolean))]
-      : [];
-    if (names.length < 1) {
-      setComposerProfiles({});
-      return;
-    }
-    let cancelled = false;
-    void createClient()
-      .from('artists')
-      .select('artist_name, profile_image_url')
-      .in('artist_name', names)
-      .then(({ data }) => {
-        if (cancelled) return;
-        const next: Record<string, string | null> = {};
-        for (const row of data ?? []) {
-          const name = typeof row.artist_name === 'string' ? row.artist_name.trim() : '';
-          if (!name) continue;
-          next[normalizeComposerNameKey(name)] =
-            typeof row.profile_image_url === 'string'
-              ? row.profile_image_url.trim() || null
-              : null;
-        }
-        setComposerProfiles(next);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [composerNamesKey]);
 
   const updatePickerPosition = () => {
     const el = triggerRef.current;
@@ -703,15 +630,12 @@ export function AlbumInfoSection({
         ) : null}
         {coArtistEntries.length > 0 || composerEntries.length >= 1 ? (
           <div
-            className="mt-2 min-w-0 rounded-xl p-3"
+            className="mt-2 flex min-w-0 flex-col gap-3 rounded-xl p-3"
             style={{ background: 'var(--card-bg)', border: '1px solid var(--border)' }}
-            role="group"
-            aria-label={coArtistEntries.length > 0 && composerEntries.length === 0 ? '협연 아티스트' : '작곡가'}
           >
             {coArtistEntries.length > 0 ? (
-              <div
-                className={`flex min-w-0 flex-col gap-1.5${composerEntries.length >= 1 ? ' mb-3' : ''}`}
-              >
+              <div className="flex min-w-0 flex-col gap-1.5" role="group" aria-label="협연 아티스트">
+                <p className="text-[11px] font-medium opacity-55">협연 아티스트</p>
                 {coArtistEntries.map((entry, index) => {
                   const name = entry.name.trim();
                   const artistType = entry.artist_type.trim();
@@ -741,16 +665,32 @@ export function AlbumInfoSection({
               </div>
             ) : null}
             {composerEntries.length >= 1 ? (
-              <div className="grid grid-cols-3 gap-3">
+              <div className="flex min-w-0 flex-col gap-1.5" role="group" aria-label="작곡가">
+                <p className="text-[11px] font-medium opacity-55">작곡가</p>
                 {composerEntries.map((entry, index) => {
                   const name = entry.name.trim();
+                  const era = entry.era.trim();
+                  const country = entry.country.trim();
+                  const flag = country
+                    ? countryOptions.find((c) => c.name === country)?.flag
+                    : undefined;
                   return (
-                    <ComposerAvatarLink
-                      key={`${index}-${name}`}
-                      name={name}
-                      imageUrl={composerProfiles[normalizeComposerNameKey(name)] ?? null}
-                      onNavigate={onClose}
-                    />
+                    <p key={`${index}-${name}`} className="min-w-0 text-sm opacity-90">
+                      <Link
+                        href={`/classic/artists?role=composer&artist=${encodeURIComponent(name)}`}
+                        onClick={onClose}
+                        className="font-medium transition-opacity hover:opacity-80 hover:underline"
+                      >
+                        {name}
+                      </Link>
+                      {era ? <span>({era})</span> : null}
+                      {country ? (
+                        <span className="ml-1.5">
+                          {flag ? <span className="mr-1">{flag}</span> : null}
+                          {country}
+                        </span>
+                      ) : null}
+                    </p>
                   );
                 })}
               </div>

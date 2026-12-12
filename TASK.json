@@ -31,6 +31,6 @@
     "npx tsc --noEmit, npm run lint 통과",
     "git add·commit·push·dev 서버·브라우저 조작을 하지 않았다"
   ],
-  "status": "todo",
-  "result": ""
+  "status": "done",
+  "result": "변경 요약:\n- AlbumInfoSection: 상세를 '협연 아티스트'·'작곡가' 제목 블록으로 분리(이름(구분|시대) 국기 국가명), 작곡가 얼굴 제거. ComposerAvatarLink·composerProfiles 조회·관련 import 정리\n- AlbumForm: coartists/composers 행을 이름|국가 / 구분·시대|위키 두 줄 그리드로 배치(로직 동일)\n\n건너뛴 항목:\n- 저장·검증·콤보·아티스트 메뉴·이름변경·utils/actions/types·DB·feature_list (scope.out)\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과 (기존 no-img-element warning 3건, 무관)\n\ngit diff --stat: AlbumInfoSection.tsx, AlbumForm.tsx, TASK.json — 3 files, +33/-93\n\n범위 밖 발견: 없음\n"
 }
