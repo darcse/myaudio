@@ -11,7 +11,7 @@
 - T-198~T-200 / STATS-006(Insights Artists 탭, 아티스트 점수 랭킹): 확인 완료(passes true). 점수는 상위 5장 평균 + 보유·청취 가산, 3장 미만 제외
 - T-196 / ALBUM-066, T-197 / UX-012: 확인 완료
 - T-195 / BUG-018, T-193 / GEAR-029, T-192 / BUG-017: 확인 완료. 간헐 지연은 서버 쪽 원인으로 남아 있다(D-023)
-- music-studio 연동: `~/vibe/music-studio/scripts/sync-gear.mjs`가 `data/my-taste.md`에 아티스트 점수 랭킹·Genre1/2 청취 랭킹(Playlist 제외)을 쓰고, AGENTS.md·GEMINI.md가 이를 참조하게 했다(0db5a25 이후 후속 커밋)
+- music-studio 연동: `~/vibe/my/music-studio/scripts/sync-gear.mjs`가 `data/my-taste.md`에 아티스트 점수 랭킹·Genre1/2 청취 랭킹(Playlist 제외)을 쓰고, AGENTS.md·GEMINI.md가 이를 참조하게 했다(0db5a25 이후 후속 커밋)
 - 매칭 점수 전체 재채점은 끝났다(JW 확인). 보류: 매칭 맵 1:1 비교
 - ALBUM-055의 passes: false는 폐기 항목이라 남은 일이 아니다
 - 미커밋 변경: 없음(.claude/는 커밋 대상 아님)
