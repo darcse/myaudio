@@ -1165,6 +1165,22 @@ export function AlbumForm({
                         ) : null}
                       </div>
                       <div>
+                        <label className="mb-1 block text-sm font-semibold opacity-90">국가</label>
+                        <CountryComboSelect
+                          value={entry.country}
+                          onChange={(country) => {
+                            updateCoArtists(
+                              formData.co_artists.map((row, i) =>
+                                i === index ? { ...row, country } : row,
+                              ),
+                            );
+                          }}
+                          usageCounts={countryUsageCounts}
+                          emptyOptionLabel="선택 안 함"
+                          aria-label={`추가 아티스트 ${index + 1} 국가`}
+                        />
+                      </div>
+                      <div>
                         <label className="mb-1 block text-sm font-semibold opacity-90">구분</label>
                         <select
                           className="select-apple h-[42px] w-full px-3 py-2"
@@ -1188,22 +1204,6 @@ export function AlbumForm({
                             <option value={entry.artist_type}>{entry.artist_type}</option>
                           ) : null}
                         </select>
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-sm font-semibold opacity-90">국가</label>
-                        <CountryComboSelect
-                          value={entry.country}
-                          onChange={(country) => {
-                            updateCoArtists(
-                              formData.co_artists.map((row, i) =>
-                                i === index ? { ...row, country } : row,
-                              ),
-                            );
-                          }}
-                          usageCounts={countryUsageCounts}
-                          emptyOptionLabel="선택 안 함"
-                          aria-label={`추가 아티스트 ${index + 1} 국가`}
-                        />
                       </div>
                       <div className="min-w-0 sm:col-span-2">
                         <label className="mb-1 block text-sm font-semibold opacity-90">

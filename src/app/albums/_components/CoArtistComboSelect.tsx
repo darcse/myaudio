@@ -117,6 +117,7 @@ export function CoArtistComboSelect({
     void createClient()
       .from('album')
       .select('artist, artist_type, country, wiki_url, co_artists, created_at')
+      .eq('genre1', 'Classic')
       .then(({ data, error }) => {
         if (cancelled) return;
         if (error) {

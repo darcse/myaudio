@@ -27,6 +27,6 @@
     "npx tsc --noEmit, npm run lint 통과",
     "git add·commit·push·dev 서버·브라우저 조작을 하지 않았다"
   ],
-  "status": "todo",
-  "result": ""
+  "status": "done",
+  "result": "변경 요약:\n- CoArtistComboSelect: album 조회에 .eq('genre1', 'Classic') 추가해 콤보 후보를 Classic만으로 한정\n- AlbumForm coartists 탭 행: 구분·국가 블록 순서를 바꿔 이름 → 국가 → 구분 → 위키\n\n건너뛴 항목:\n- ComposerComboSelect·대표 아티스트·utils/actions/types·상세·검색·DB·feature_list (scope.out)\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과 (기존 no-img-element warning 3건, 무관)\n\ngit diff --stat: CoArtistComboSelect.tsx, AlbumForm.tsx, TASK.json\n\n범위 밖 발견: 없음\n"
 }
