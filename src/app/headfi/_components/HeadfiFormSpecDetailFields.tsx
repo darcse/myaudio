@@ -17,9 +17,8 @@ function gainTierCount(tier: HeadfiSpecGainTier): number {
   return 0;
 }
 
-export function HeadfiFormSpecDetailFields({ formData, setFormData }: HeadfiFormSectionProps) {
+export function HeadfiFormSpecOutputTopologyRow({ formData, setFormData }: HeadfiFormSectionProps) {
   const showTopology = showsTopologyForCategory(formData.category);
-  const visibleGainCount = gainTierCount(formData.spec_gain_tier);
   const hasSe = formData.spec_output.includes('SE');
   const hasBal = formData.spec_output.includes('BAL');
 
@@ -35,16 +34,9 @@ export function HeadfiFormSpecDetailFields({ formData, setFormData }: HeadfiForm
     });
   };
 
-  const updateGainStage = (index: number, patch: Partial<HeadfiFormGainStage>) => {
-    setFormData((prev) => {
-      const next = prev.spec_gain.map((row, i) => (i === index ? { ...row, ...patch } : row));
-      return { ...prev, spec_gain: next };
-    });
-  };
-
   return (
-    <>
-      <div className="col-span-2">
+    <div className={`col-span-2 grid grid-cols-1 gap-4 sm:gap-x-6 ${showTopology ? 'sm:grid-cols-2' : ''}`}>
+      <div>
         <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.output}</label>
         <div className="flex flex-wrap gap-4 pt-1">
           <label className="inline-flex items-center gap-2 text-sm">
@@ -65,9 +57,8 @@ export function HeadfiFormSpecDetailFields({ formData, setFormData }: HeadfiForm
           </label>
         </div>
       </div>
-
       {showTopology ? (
-        <div className="col-span-2 sm:col-span-1">
+        <div>
           <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.topology}</label>
           <select
             className={INPUT_BASE_CLASS}
@@ -83,69 +74,86 @@ export function HeadfiFormSpecDetailFields({ formData, setFormData }: HeadfiForm
           </select>
         </div>
       ) : null}
+    </div>
+  );
+}
 
-      <div className="col-span-2 sm:col-span-1">
-        <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.outputZ}</label>
-        <div className="relative">
-          <input
-            type="number"
-            step="any"
-            className={`${INPUT_BASE_CLASS} pr-8`}
-            value={formData.spec_output_z}
-            onChange={(e) => setFormData((prev) => ({ ...prev, spec_output_z: e.target.value }))}
-          />
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm opacity-60">Ω</span>
-        </div>
+export function HeadfiFormSpecOutputZField({ formData, setFormData }: HeadfiFormSectionProps) {
+  return (
+    <div>
+      <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.outputZ}</label>
+      <div className="relative">
+        <input
+          type="number"
+          step="any"
+          className={`${INPUT_BASE_CLASS} pr-8`}
+          value={formData.spec_output_z}
+          onChange={(e) => setFormData((prev) => ({ ...prev, spec_output_z: e.target.value }))}
+        />
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm opacity-60">Ω</span>
       </div>
+    </div>
+  );
+}
 
-      <div className="col-span-2">
-        <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.gain}</label>
-        <select
-          className={`${INPUT_BASE_CLASS} max-w-xs`}
-          value={formData.spec_gain_tier}
-          onChange={(e) =>
-            setFormData((prev) => ({
-              ...prev,
-              spec_gain_tier: e.target.value as HeadfiSpecGainTier,
-            }))
-          }
-        >
-          {HEADFI_SPEC_GAIN_TIER_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        {visibleGainCount > 0 ? (
-          <div className="mt-3 space-y-3">
-            {formData.spec_gain.slice(0, visibleGainCount).map((row, index) => (
-              <div key={index} className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-x-6">
-                <div>
-                  <label className="block text-sm font-semibold mb-1 opacity-90">이름</label>
-                  <input
-                    type="text"
-                    className={INPUT_BASE_CLASS}
-                    placeholder="예: iEMatch"
-                    value={row.name}
-                    onChange={(e) => updateGainStage(index, { name: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-1 opacity-90">dB</label>
-                  <input
-                    type="number"
-                    step="any"
-                    className={INPUT_BASE_CLASS}
-                    placeholder="예: -16"
-                    value={row.db}
-                    onChange={(e) => updateGainStage(index, { db: e.target.value })}
-                  />
-                </div>
+export function HeadfiFormSpecGainFields({ formData, setFormData }: HeadfiFormSectionProps) {
+  const visibleGainCount = gainTierCount(formData.spec_gain_tier);
+
+  const updateGainStage = (index: number, patch: Partial<HeadfiFormGainStage>) => {
+    setFormData((prev) => {
+      const next = prev.spec_gain.map((row, i) => (i === index ? { ...row, ...patch } : row));
+      return { ...prev, spec_gain: next };
+    });
+  };
+
+  return (
+    <div className="col-span-2">
+      <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.gain}</label>
+      <select
+        className={`${INPUT_BASE_CLASS} max-w-xs`}
+        value={formData.spec_gain_tier}
+        onChange={(e) =>
+          setFormData((prev) => ({
+            ...prev,
+            spec_gain_tier: e.target.value as HeadfiSpecGainTier,
+          }))
+        }
+      >
+        {HEADFI_SPEC_GAIN_TIER_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      {visibleGainCount > 0 ? (
+        <div className="mt-3 space-y-3">
+          {formData.spec_gain.slice(0, visibleGainCount).map((row, index) => (
+            <div key={index} className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-x-6">
+              <div>
+                <label className="block text-sm font-semibold mb-1 opacity-90">이름</label>
+                <input
+                  type="text"
+                  className={INPUT_BASE_CLASS}
+                  placeholder="예: iEMatch"
+                  value={row.name}
+                  onChange={(e) => updateGainStage(index, { name: e.target.value })}
+                />
               </div>
-            ))}
-          </div>
-        ) : null}
-      </div>
-    </>
+              <div>
+                <label className="block text-sm font-semibold mb-1 opacity-90">dB</label>
+                <input
+                  type="number"
+                  step="any"
+                  className={INPUT_BASE_CLASS}
+                  placeholder="예: -16"
+                  value={row.db}
+                  onChange={(e) => updateGainStage(index, { db: e.target.value })}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }

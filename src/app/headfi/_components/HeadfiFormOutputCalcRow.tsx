@@ -1,6 +1,7 @@
 'use client';
 
 import { calculateOutputSpecs, HEADFI_DAC_AMP_LABELS } from '../dacAmpSpec';
+import { HeadfiFormVrmsField } from './HeadfiFormSharedFields';
 import type { HeadfiFormSectionProps } from './headfiFormTypes';
 import { INPUT_BASE_CLASS } from './headfiFormUtils';
 
@@ -33,11 +34,10 @@ export function HeadfiFormOutputCalcRow({ formData, setFormData }: HeadfiFormSec
 
   return (
     <div className="col-span-2">
-      <label className="block text-sm font-semibold mb-1 opacity-90">출력 수치 계산</label>
       <p className="mb-2 text-xs opacity-60">
         P32·Phigh·Rhigh는 저장됩니다. 세 값을 모두 입력하면 아래 Rk·Vrms·구동방식/등급이 자동으로 채워집니다.
       </p>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-6">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 sm:gap-x-6">
         <div>
           <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.p32}</label>
           <input
@@ -52,36 +52,36 @@ export function HeadfiFormOutputCalcRow({ formData, setFormData }: HeadfiFormSec
             }}
           />
         </div>
-        <div className="grid grid-cols-2 gap-x-6">
-          <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.phigh}</label>
-            <input
-              type="number"
-              step="any"
-              className={INPUT_BASE_CLASS}
-              value={formData.phigh_mw}
-              onChange={(e) => {
-                const value = e.target.value;
-                setFormData((prev) => ({ ...prev, phigh_mw: value }));
-                applyIfComplete(formData.p32_mw, value, formData.rhigh_ohm);
-              }}
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.rhigh}</label>
-            <input
-              type="number"
-              step="any"
-              className={INPUT_BASE_CLASS}
-              value={formData.rhigh_ohm}
-              onChange={(e) => {
-                const value = e.target.value;
-                setFormData((prev) => ({ ...prev, rhigh_ohm: value }));
-                applyIfComplete(formData.p32_mw, formData.phigh_mw, value);
-              }}
-            />
-          </div>
+        <div>
+          <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.phigh}</label>
+          <input
+            type="number"
+            step="any"
+            className={INPUT_BASE_CLASS}
+            value={formData.phigh_mw}
+            onChange={(e) => {
+              const value = e.target.value;
+              setFormData((prev) => ({ ...prev, phigh_mw: value }));
+              applyIfComplete(formData.p32_mw, value, formData.rhigh_ohm);
+            }}
+          />
         </div>
+        <div>
+          <label className="block text-sm font-semibold mb-1 opacity-90">{HEADFI_DAC_AMP_LABELS.rhigh}</label>
+          <input
+            type="number"
+            step="any"
+            className={INPUT_BASE_CLASS}
+            value={formData.rhigh_ohm}
+            onChange={(e) => {
+              const value = e.target.value;
+              setFormData((prev) => ({ ...prev, rhigh_ohm: value }));
+              applyIfComplete(formData.p32_mw, formData.phigh_mw, value);
+            }}
+          />
+        </div>
+        <HeadfiFormVrmsField label={HEADFI_DAC_AMP_LABELS.vrms32} field="vrms_bal" formData={formData} setFormData={setFormData} />
+        <HeadfiFormVrmsField label={HEADFI_DAC_AMP_LABELS.vrms300} field="vrms_single" formData={formData} setFormData={setFormData} />
       </div>
     </div>
   );

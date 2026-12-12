@@ -140,6 +140,37 @@ export function HeadfiFormPriceStatusRow({ formData, setFormData }: HeadfiFormSe
   );
 }
 
+export function HeadfiFormDacPurchaseRow({ formData, setFormData }: HeadfiFormSectionProps) {
+  return (
+    <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+      <HeadfiFormTextInput label="구입일" field="purchase_date" type="date" formData={formData} setFormData={setFormData} />
+      <HeadfiFormTextInput label="구매가" field="price" type="number" formData={formData} setFormData={setFormData} />
+      <div>
+        <label className="block text-sm font-semibold mb-1 opacity-90">구매 형태</label>
+        <select className="select-apple px-3 py-2 w-full h-[42px]" value={formData.status1} onChange={(e) => setFormData({ ...formData, status1: e.target.value })}>
+          <option value="">선택</option>
+          <option value="신품">신품</option>
+          <option value="미개봉">미개봉</option>
+          <option value="중고">중고</option>
+          <option value="중고2차">중고2차</option>
+          <option value="중고3차">중고3차</option>
+          <option value="반품 최상">반품 최상</option>
+          <option value="반품 상">반품 상</option>
+        </select>
+      </div>
+      <div>
+        <label className="block text-sm font-semibold mb-1 opacity-90">보유 상태</label>
+        <select className="select-apple px-3 py-2 w-full h-[42px]" value={formData.status2} onChange={(e) => setFormData({ ...formData, status2: e.target.value })}>
+          <option value="">선택</option>
+          <option value="보유중">보유중</option>
+          <option value="방출">방출</option>
+          <option value="양도">양도</option>
+        </select>
+      </div>
+    </div>
+  );
+}
+
 export function HeadfiFormMemoField({ formData, setFormData }: HeadfiFormSectionProps) {
   return (
     <div className="col-span-2">

@@ -1,0 +1,38 @@
+{
+  "id": "T-202",
+  "feature_id": "GEAR-064",
+  "reason": "new",
+  "origin": "JW 요청(2026-12-12) — 헤드파이 기기 등록에서 DAC·DAC/AMP·AMP·DAP·Source 스펙 입력 확장",
+  "review": "codex",
+  "goal": "DAC, DAC/AMP, AMP, DAP, Source 등록·수정 폼에 출력(SE/BAL 체크박스), 토폴로지(DAC/AMP·AMP만), 출력 임피던스, 게인(없음·2단·3단·4단)을 추가하고, P32·Phigh·Rhigh를 DB에 저장해 수정 때 다시 보이게 한다. 기존 Rk·Vrms@32·Vrms@300·구동방식/등급 자동 계산은 그대로 유지한다.",
+  "context": "읽을 문서: feature_list/GEAR.json GEAR-064, docs/specs/headfi.md.\n대상 코드: src/app/headfi/ — types.ts(Headfi·HeadfiFormData), utils.ts(폼 초기값), actions.ts(mapHeadfiData, emptyDacColumns, DAC/AMP·DAP·Source 분기), _components/HeadfiFormDacAmpSection.tsx(DAC·AMP·DAC/AMP·Source가 공유), HeadfiFormDapSection.tsx, HeadfiFormOutputCalcRow.tsx(P32/Phigh/Rhigh가 지금은 컴포넌트 state에만 있고 저장 안 됨), HeadfiInfoSection.tsx(상세 표시), dacAmpSpec.ts.\n\nDB는 JW 지시로 이미 적용됨(docs/sql/261212_T-202.sql). headfi 테이블에 컬럼 4개 추가: p32_mw numeric, phigh_mw numeric, rhigh_ohm numeric, spec_detail jsonb. SQL은 다시 실행하지 않는다.\n\n저장 구조:\n- P32·Phigh·Rhigh → p32_mw, phigh_mw, rhigh_ohm (숫자, 비면 null)\n- 나머지 신규 값 → spec_detail JSONB 하나: { \"output\": [\"SE\",\"BAL\"], \"topology\": \"Class AB\", \"output_z\": 0.5, \"gain\": [ {\"name\":\"iEMatch\",\"db\":-16} ] }. 값이 없는 키는 넣지 않고, 전부 비면 spec_detail은 null.\n- 기존 컬럼(output_impedance=Rk, vrms_bal=Vrms@32, vrms_single=Vrms@300, amp_type, chipset)은 의미·계산·저장 방식을 바꾸지 않는다. 새 '출력 임피던스'(output_z)는 Rk와 별개 값이다.\n- headfi.gain 문자열 컬럼은 이 작업에서 건드리지 않는다(헤드폰·이어폰용).\n\n폼 요구사항:\n- 적용 카테고리: DAC, DAC/AMP, AMP, DAP, Source. Source는 DAC 계열과 같은 HeadfiFormDacAmpSection을 쓴다(showDacAmpSpecForm). DAP는 별도 섹션이라 두 섹션 모두 반영하되 중복 코드는 공용 컴포넌트로 뽑아 재사용한다.\n- 출력: SE, BAL 체크박스 2개(복수 선택 가능, 둘 다 해제 가능).\n- 토폴로지: 단일 선택 select. 옵션 'Class A', 'Class AB', 'Class D', '진공관(하이브리드)', '진공관(OTL)', '기타'. category가 DAC/AMP 또는 AMP일 때만 보인다. DAC·DAP·Source에서는 숨기고, 숨긴 카테고리로 저장할 때 topology 키는 저장하지 않는다. 카테고리를 바꿔 숨겨졌다면 기존 값도 저장 시 버린다.\n- P32(mW)·Phigh(mW)·Rhigh(Ω): 기존 계산 행 유지. 입력값이 formData에 들어가 저장되고, 기기를 다시 열면 채워져 있어야 한다. 3개가 모두 양수일 때만 기존처럼 Rk·Vrms·구동방식/등급을 자동 계산해 채운다(수정 폼을 열기만 해서 기존 Rk·Vrms를 덮어쓰면 안 된다 — 사용자가 P32/Phigh/Rhigh를 수정할 때만 계산). 계산 행 안내 문구의 '저장되지 않음'은 실제에 맞게 고친다.\n- 출력 임피던스(Ω): 숫자 입력, 소수 허용(step any). 라벨은 '출력 임피던스'로 하고 기존 '정합 임피던스 (Rk)'와 구분되게 둔다.\n- 게인: select 없음/2단/3단/4단. 선택한 단 수만큼 행이 나오고 각 행은 이름(텍스트, 예: iEMatch)과 dB(숫자, 음수 가능, 예: -16). '없음'이면 행이 없다. 단 수를 줄였다가 늘려도 앞 행 값은 유지한다. 이름과 dB가 모두 빈 행은 저장 시 제외한다.\n- 저장·불러오기: actions.ts의 Source·DAC·AMP·DAC/AMP·DAP 분기에서 위 컬럼을 저장하고, 다른 카테고리(헤드폰·이어폰·스피커 등)로 저장할 때는 emptyDacColumns처럼 null로 비운다. 기기 수정 폼을 열 때 DB 값이 formData로 복원돼야 한다.\n- 상세 화면(HeadfiInfoSection.tsx)의 DAC/AMP·DAP·Source 스펙 영역에 출력, 토폴로지, 출력 임피던스, 게인(이름 dB 목록)을 표시한다. 값이 없으면 '-'.\n\n이번에 하지 않는 것: 매칭 점수·AI 프롬프트·포지션 API·music-studio sync에서 새 값을 읽는 일(JW가 다음에 한다).",
+  "scope": {
+    "in": [
+      "src/app/headfi/types.ts",
+      "src/app/headfi/utils.ts",
+      "src/app/headfi/actions.ts",
+      "src/app/headfi/dacAmpSpec.ts",
+      "src/app/headfi/_components/ 중 DAC·AMP·DAP 폼·계산 행·상세 표시와 새 공용 컴포넌트",
+      "HeadfiForm 상태 초기화·복원 코드(필요한 최소만)"
+    ],
+    "out": [
+      "DB 스키마·SQL 실행",
+      "src/lib/headfiMatchScore.ts·gemini.ts·headfiPosition.ts·src/app/api/**",
+      "headfi.gain 컬럼과 헤드폰·이어폰 폼",
+      "feature_list passes 변경",
+      "dev 서버·build·브라우저 조작·git commit·push"
+    ]
+  },
+  "done": [
+    "선택 카테고리별로 위 폼 요구사항대로 필드가 보이고 숨겨진다(토폴로지는 DAC/AMP·AMP만)",
+    "P32·Phigh·Rhigh가 저장되고 기기를 다시 열면 복원된다",
+    "P32·Phigh·Rhigh 수정 시에만 Rk·Vrms·구동방식/등급이 자동 계산되고, 계산 없이 저장해도 기존 Rk·Vrms 값이 유지된다",
+    "게인 2~4단 이름+dB(음수 가능)가 spec_detail.gain에 저장·복원된다",
+    "출력(SE/BAL)·토폴로지·출력 임피던스가 spec_detail에 저장·복원되고, 빈 값은 키 없이 저장된다",
+    "헤드폰·이어폰·스피커 등 다른 카테고리 저장 시 새 컬럼이 null로 비워진다",
+    "상세 화면에 새 스펙이 표시된다",
+    "npx tsc --noEmit, npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- types/utils: p32_mw·phigh_mw·rhigh_ohm·spec_detail(출력 SE/BAL·토폴로지·output_z·게인) 폼 필드·복원 추가. createEmptyHeadfiFormData로 배열 참조 분리.\n- dacAmpSpec: 토폴로지/게인 옵션·spec_detail build/parse·표시 헬퍼 추가. calculateOutputSpecs는 미변경.\n- actions: DAC/AMP/DAP/Source에 신규 컬럼 저장, emptyDacColumns로 타 카테고리 null 비움. topology는 DAC/AMP·AMP만 저장.\n- 폼: HeadfiFormSpecDetailFields 공용 컴포넌트를 DacAmp/Dap 섹션에 재사용. OutputCalcRow는 formData 연동·사용자 수정 시에만 Rk/Vrms 계산. 안내 문구 수정.\n- HeadfiInfoSection: 출력·토폴로지·출력 임피던스·게인 표시.\n- HeadfiLibraryContent: 빈 폼 초기화 시 createEmptyHeadfiFormData 사용.\n\n건너뛴 항목: DB/SQL 실행, feature_list passes, 매칭·AI·포지션·sync 연동, git commit/push, headfi.gain·헤드폰/이어폰 폼 — 모두 scope.out.\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 no-img-element warning 3건만, 이번 변경 파일 아님).\n\ngit diff --stat(구현 파일): types/utils/actions/dacAmpSpec + DacAmp/Dap/OutputCalc/SharedFields/Info/LibraryContent + 신규 HeadfiFormSpecDetailFields.tsx. 약 +400/-118(+신규 151줄). TASK.json status/result만 갱신.\n\n인계: JW 수동 확인(등록·수정·복원·토폴로지 표시/숨김·기존 Rk 유지). 커밋·푸시·passes·HANDOFF는 플래너. 매칭/프롬프트/sync의 새 필드 사용은 후속.\n\nCodex 검수 수정(2026-12-12): 1) buildSpecDetailFromForm — 이름만 있는 게인 행은 db:null로 보존(양쪽 빈 행만 제외), HeadfiSpecGainStage.db를 number|null로 바꾸고 복원·표시도 null 처리. 2) parseSpecDetail — 키별 타입 검증 후 유효 값만 담은 HeadfiSpecDetail 반환, 표시는 이 결과만 사용.\n\n검수: 지적 2 / 반영 2 / 반박 0\n- 이름만 있는 게인 행 보존(db null) — dacAmpSpec.ts buildSpecDetailFromForm, types.ts\n- parseSpecDetail 키별 타입 검증 — dacAmpSpec.ts, HeadfiInfoSection.tsx\n"
+}
