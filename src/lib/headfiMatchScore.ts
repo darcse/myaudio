@@ -540,7 +540,7 @@ export function formatMatchScoreTotalLine(score: MatchScoreDisplay): string {
 }
 
 const HARD_CAP_DRIVE_MAX = 69;
-const HARD_CAP_SYNERGY_MAX = 75;
+const HARD_CAP_SYNERGY_MAX = 72;
 
 function finiteOrNull(value: number | string | null | undefined): number | null {
   if (value == null || value === '') return null;
