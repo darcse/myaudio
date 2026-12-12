@@ -8,15 +8,31 @@ import {
   HeadfiFormPurchaseStatusRow,
   HeadfiFormTextInput,
 } from './HeadfiFormSharedFields';
+import { calculateReceiverDriveProfile } from '../driveProfile';
 import {
   applySensitivityFromDb1,
   applySensitivityFromDb2,
   applySensitivityFromImpedance,
   type SensitivityBasis,
 } from '../sensitivityUnit';
+import type { HeadfiFormData } from '../types';
 import { HEADFI_CONNECTOR_OPTIONS } from '../utils';
 import type { HeadfiFormSectionProps } from './headfiFormTypes';
 import { getHeadfiFormCategoryFlags, INPUT_BASE_CLASS } from './headfiFormUtils';
+
+function applyDriveProfileIfReady(
+  next: HeadfiFormData,
+): Pick<HeadfiFormData, 'volume' | 'volume_type'> | null {
+  const profile = calculateReceiverDriveProfile({
+    impedance: next.impedance,
+    dbV: next.db1,
+    dbMw: next.db2,
+    isPlanar: next.type2 === '평판형',
+    isElectrostatic: next.type2 === '정전형',
+  });
+  if (!profile) return null;
+  return { volume: profile.volume, volume_type: profile.volumeType };
+}
 
 type HeadfiFormWiredSectionProps = HeadfiFormSectionProps & {
   comboOptions: { id: string; label: string }[];
@@ -100,10 +116,15 @@ export function HeadfiFormWiredSection({
           formData={formData}
           setFormData={setFormData}
           onValueChange={(value) => {
-            setFormData((prev) => ({
-              ...prev,
-              ...applySensitivityFromImpedance(prev, value, sensitivityBasis),
-            }));
+            setFormData((prev) => {
+              const next = {
+                ...prev,
+                ...applySensitivityFromImpedance(prev, value, sensitivityBasis),
+              };
+              if (!isHeadphone) return next;
+              const drive = applyDriveProfileIfReady(next);
+              return drive ? { ...next, ...drive } : next;
+            });
           }}
         />
       </div>
@@ -116,10 +137,15 @@ export function HeadfiFormWiredSection({
           setFormData={setFormData}
           onValueChange={(value) => {
             setSensitivityBasis('db1');
-            setFormData((prev) => ({
-              ...prev,
-              ...applySensitivityFromDb1(prev, value),
-            }));
+            setFormData((prev) => {
+              const next = {
+                ...prev,
+                ...applySensitivityFromDb1(prev, value),
+              };
+              if (!isHeadphone) return next;
+              const drive = applyDriveProfileIfReady(next);
+              return drive ? { ...next, ...drive } : next;
+            });
           }}
         />
         <HeadfiFormTextInput
@@ -130,10 +156,15 @@ export function HeadfiFormWiredSection({
           setFormData={setFormData}
           onValueChange={(value) => {
             setSensitivityBasis('db2');
-            setFormData((prev) => ({
-              ...prev,
-              ...applySensitivityFromDb2(prev, value),
-            }));
+            setFormData((prev) => {
+              const next = {
+                ...prev,
+                ...applySensitivityFromDb2(prev, value),
+              };
+              if (!isHeadphone) return next;
+              const drive = applyDriveProfileIfReady(next);
+              return drive ? { ...next, ...drive } : next;
+            });
           }}
         />
       </div>
@@ -155,7 +186,13 @@ export function HeadfiFormWiredSection({
           name="headfi-type2"
           options={['다이내믹', '평판형', '정전형', '기타']}
           value={formData.type2}
-          onChange={(value) => setFormData({ ...formData, type2: value })}
+          onChange={(value) => {
+            setFormData((prev) => {
+              const next = { ...prev, type2: value };
+              const drive = applyDriveProfileIfReady(next);
+              return drive ? { ...next, ...drive } : next;
+            });
+          }}
         />
         <div className="col-span-2 flex flex-col gap-4 sm:grid sm:grid-cols-4 sm:gap-x-6">
           {renderImpedanceFields('')}
@@ -185,6 +222,7 @@ export function HeadfiFormWiredSection({
               <option value="B">B</option>
               <option value="C">C</option>
               <option value="D">D</option>
+              <option value="전용">전용</option>
             </select>
           </div>
           <div>
@@ -194,6 +232,7 @@ export function HeadfiFormWiredSection({
               <option value="전압형">전압형</option>
               <option value="전류형">전류형</option>
               <option value="혼합형">혼합형</option>
+              <option value="전용 앰프">전용 앰프</option>
             </select>
           </div>
         </div>

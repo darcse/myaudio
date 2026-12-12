@@ -1,32 +1,37 @@
 {
-  "id": "T-203",
-  "feature_id": "GEAR-064",
-  "reason": "spec-change",
-  "origin": "JW 요청(2026-12-12) — T-202 확인 중 DAC·AMP·DAP·Source 등록 폼 입력 항목 순서 변경 요청",
-  "review": "none",
-  "goal": "DAC, DAC/AMP, AMP, DAP, Source 등록·수정 폼의 입력 항목을 JW가 정한 순서로 재배치한다. 저장 구조·계산·표시 로직은 바꾸지 않고 배치만 바꾼다.",
-  "context": "대상: src/app/headfi/_components/HeadfiFormDacAmpSection.tsx(DAC·AMP·DAC/AMP·Source 공유), HeadfiFormDapSection.tsx, HeadfiFormSpecDetailFields.tsx, HeadfiFormOutputCalcRow.tsx, HeadfiFormSharedFields.tsx, HeadfiForm.tsx(필요 시). 성향은 HeadfiFormDacAmpTraits.tsx가 이미 위쪽 구분선(border-t)을 갖고 있으므로 그 구분선을 그대로 쓴다.\n\n새 순서(위에서 아래로, 한 줄에 묶인 항목은 같은 행):\n1. 칩셋 + 구동방식/등급\n2. 출력(SE/BAL) + 토폴로지(DAC/AMP·AMP일 때만 보임. 숨겨지면 출력만 한 줄에 남는다)\n3. P32 + Phigh + Rhigh + Vrms@32 + Vrms@300 (한 행에 5개. 데스크톱 폭에서 한 줄에 맞게 하고, 좁은 화면에서는 줄바꿈해도 된다). 'P32/Phigh/Rhigh를 수정할 때만 Rk·Vrms를 계산하는' 기존 동작과 안내 문구는 유지한다. 안내 문구는 행 위에 작게 둬도 된다.\n4. 정합 임피던스(Rk) + 출력 임피던스\n5. 게인(select + 단별 이름/dB 행)\n6. 구분선\n7. 구입일 + 구매가 + 구매 형태 + 보유 상태 (한 행에 4개. 좁은 화면에서는 2x2로 줄바꿈)\n8. 기타\n9. 특징(메모)\n10. 구분선 + 성향(기존 HeadfiFormDacAmpTraits 그대로)\n\n주의:\n- DAC/AMP 섹션과 DAP 섹션이 같은 순서를 쓰므로 중복 JSX를 늘리지 말고 공용 컴포넌트로 합친다(예: 두 섹션이 같은 스펙 블록을 쓰게). DAP 전용 항목(dap_spec 등)이 있으면 위치를 바꾸지 않는다.\n- HeadfiFormPurchaseStatusRow·HeadfiFormPriceStatusRow는 헤드폰·이어폰·스피커 등 다른 카테고리도 쓴다. 그쪽 순서·모양은 바꾸지 않는다. DAC 계열 전용으로 4칸 행을 새로 만든다.\n- '기타'(category) 폼인 HeadfiFormSourceEtcSection은 이번 대상이 아니다.\n- 필드 값·저장·계산·라벨 문구는 바꾸지 않는다.",
+  "id": "T-204",
+  "feature_id": "GEAR-065",
+  "reason": "new",
+  "origin": "JW 요청(2026-12-12) — 유선 헤드폰 폼에서 타입2·임피던스·감도 입력에 따라 볼륨 구동력·구동 타입 자동 선택",
+  "review": "codex",
+  "goal": "유선 헤드폰 등록·수정 폼에서 타입2(드라이버), 임피던스, 감도(db SPL/V·db/mW)를 사용자가 입력·변경할 때 구동 타입(volume_type)과 볼륨 구동력 등급(volume)을 규칙에 따라 자동으로 채운다. 채운 뒤에도 사용자가 수동으로 바꿀 수 있어야 한다.",
+  "context": "대상: src/app/headfi/_components/HeadfiFormWiredSection.tsx 의 헤드폰 분기(`if (isHeadphone)`). 이어폰 분기는 건드리지 않는다(이어폰 폼에는 볼륨 구동력·구동 타입 칸이 없다). 이 파일에는 직전 작업에서 JW가 요청한 헤드폰 배치 변경이 staged 상태로 들어 있다(타입1·타입2 라디오, 임피던스·db·연결단자 한 줄 등). 그 배치는 그대로 유지한다.\n\n입력 값: impedance = formData.impedance(Ω), dbV = formData.db1(db SPL/V), dbMw = formData.db2(db/mW). 모두 문자열이라 숫자 변환한다. db1↔db2 상호 환산은 src/app/headfi/sensitivityUnit.ts에 이미 있다. 환산이 끝난 값으로 계산해야 하므로, 계산은 환산 결과(최신 impedance·db1·db2·type2)를 기준으로 한다.\n\n순수 유틸 함수 `calculateReceiverDriveProfile({ impedance, dbV, dbMw, isPlanar, isElectrostatic })`를 새로 만든다(위치: src/app/headfi/ 아래 적절한 파일, 예: driveProfile.ts). 반환은 { volumeType, volume }(문자열, 계산 불가 시 빈 값 또는 null).\n\nisPlanar = type2 === '평판형'. isElectrostatic = type2 === '정전형'.\n\n[구동 타입 volume_type]\n1. isElectrostatic → '전용 앰프'(이번에 옵션으로 새로 추가한다)\n2. isPlanar: impedance <= 80 → '전류형', 80 < impedance <= 120 → '혼합형', impedance > 120 → '전압형'\n3. 그 외: impedance <= 60 → '전류형', 60 < impedance <= 120 → '혼합형', impedance > 120 → '전압형'\n\n[볼륨 구동력 volume]\n1. isElectrostatic → '전용'(이번에 옵션으로 새로 추가한다)\n2. dbV 기준: dbV > 116 → 'S', dbV >= 106 → 'A', dbV >= 100 → 'B', dbV >= 95 → 'C', dbV < 95 → 'D'\n3. isPlanar이고 dbMw <= 93이면 한 단계 하향(S→A, A→B, B→C, C→D, D 유지)\n\n실행 조건: 정전형이면 임피던스·감도가 비어 있어도 위 1번 값을 즉시 채운다. 그 외 드라이버는 impedance > 0이고 dbV·dbMw가 모두 유효한 숫자일 때만 계산하고, 비어 있으면 아무것도 바꾸지 않는다(기존 값 유지).\n\n실행 시점: 사용자가 타입2 라디오, 임피던스, db SPL/V, db/mW 중 하나를 바꿀 때만. 폼을 열기만 하거나 저장할 때, 기존 기기를 수정 모드로 열 때는 기존 volume·volume_type을 덮어쓰지 않는다(useEffect로 마운트 시 계산하지 말고 onChange 핸들러에서 호출한다). 사용자가 볼륨 구동력·구동 타입 셀렉트를 직접 바꾼 값은 그대로 저장된다.\n\n옵션 추가: 구동 타입 셀렉트에 '전용 앰프', 볼륨 구동력 셀렉트에 '전용'을 추가한다. 이 두 값이 다른 곳에서 검증·점수·표시·AI 프롬프트에 쓰이는지 `volume_type`·`volume`으로 grep해 영향 범위를 확인하고, 문제가 될 만한 곳은 고치지 말고 result에 보고한다.",
   "scope": {
     "in": [
-      "src/app/headfi/_components/ 중 위 DAC·AMP·DAP 폼 관련 파일"
+      "src/app/headfi/_components/HeadfiFormWiredSection.tsx (헤드폰 분기)",
+      "새 유틸 파일 (src/app/headfi/ 아래, 예: driveProfile.ts)",
+      "필요 시 src/app/headfi/types.ts의 옵션 상수(옵션 목록이 있는 경우에 한해 값 추가만)"
     ],
     "out": [
-      "src/app/headfi/actions.ts·types.ts·utils.ts·dacAmpSpec.ts의 로직",
-      "헤드폰·이어폰·스피커·무선 폼 배치",
-      "HeadfiInfoSection 상세 화면",
-      "DB·SQL",
+      "이어폰 분기·다른 카테고리 폼",
+      "기존 배치 변경(타입 라디오, 임피던스 행, 구분선 아래 구성)",
+      "sensitivityUnit.ts의 환산 로직",
+      "actions.ts 저장 로직, DB·SQL",
+      "매칭 점수·AI 프롬프트·포지션 맵",
       "feature_list passes 변경",
-      "dev 서버·build·브라우저 조작·git commit·push"
+      "dev 서버·build·브라우저 조작·git commit·push·git add"
     ]
   },
   "done": [
-    "위 순서와 묶음대로 DAC·DAC/AMP·AMP·DAP·Source 폼이 배치된다",
-    "토폴로지는 DAC/AMP·AMP에서만 보이고 그 외에는 출력만 남는다",
-    "구입일·구매가·구매 형태·보유 상태가 한 행에 4칸이고 다른 카테고리의 해당 행은 그대로다",
-    "성향 위 구분선은 하나만 있고 구입일 위에 새 구분선이 있다",
-    "저장·계산 동작은 변경 전과 같다",
+    "calculateReceiverDriveProfile이 순수 함수로 분리되어 있고 위 규칙대로 동작한다(경계값 60·80·120, 95·100·106·116, 평판형 dbMw 93 포함)",
+    "헤드폰 폼에서 임피던스·db SPL/V·db/mW·타입2를 바꾸면 구동 타입·볼륨 구동력이 갱신된다",
+    "정전형을 고르면 '전용 앰프'·'전용'이 채워지고 두 셀렉트에 해당 옵션이 있다",
+    "값이 비어 있으면(정전형 제외) 기존 값을 건드리지 않는다",
+    "기존 기기를 수정 모드로 열기만 해서는 volume·volume_type이 바뀌지 않는다",
+    "자동으로 채워진 값을 셀렉트에서 수동으로 바꿔 저장할 수 있다",
+    "이어폰 폼은 변경 전과 같다",
     "npx tsc --noEmit, npm run lint 통과"
   ],
   "status": "done",
-  "result": "변경 요약:\n- HeadfiFormDacAmpSpecBlock(신규): DAC/AMP/DAP/Source 공용 배치. 칩셋+구동방식 → 출력(+토폴로지) → P32·Phigh·Rhigh·Vrms5칸 → Rk+출력임피던스 → 게인 → 구분선+구입4칸 → 기타 → 특징.\n- SpecDetailFields: 출력+토폴로지 / 출력임피던스 / 게인으로 분리 export.\n- OutputCalcRow: Vrms 포함 5칸 행(계산 로직·안내 문구 유지).\n- SharedFields: HeadfiFormDacPurchaseRow 추가(기존 Purchase/Price 행은 미변경).\n- DacAmpSection·DapSection: 공용 블록만 사용.\n\n건너뛴 항목: actions/types/utils/dacAmpSpec 로직, 헤드폰 등 타 카테고리 폼, InfoSection, DB, passes, commit/push — scope.out.\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 no-img-element warning 3건, 이번 파일 아님).\n\ngit diff --stat: DacAmp/Dap/OutputCalc/Shared/SpecDetail + 신규 DacAmpSpecBlock, TASK.json. 약 +165/-212(+신규 블록).\n\n인계: JW 화면에서 순서·토폴로지 표시/숨김·4칸 구매행·성향 위 구분선 확인. 커밋·푸시는 플래너."
+  "result": "변경 요약: src/app/headfi/driveProfile.ts에 calculateReceiverDriveProfile 순수 함수 추가. HeadfiFormWiredSection 헤드폰 분기에서 타입2·임피던스·db1·db2 onChange 시 환산 후 자동 채움(마운트 useEffect 없음). 셀렉트에 '전용'·'전용 앰프' 옵션 추가. staged 배치(라디오·한 줄 스펙)는 유지.\n\n건너뛴 항목: types.ts 옵션 상수 없음(인라인 select라 미수정). 이어폰 분기·sensitivityUnit·actions/DB·매칭/AI·passes·git 작업은 scope.out.\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 no-img-element 경고 3건만, 이번 변경 무관). 경계값 tsx 일회 확인 — 정전형 빈값→전용, z0/빈값→null, dyn 60/60.1/120/120.1·plan 80/80.1/120/120.1, dbV 116→A·116.1→S·106/100/95/94.9, plan dbMw 93 demote·93.1 유지·D 유지, missing dbMw→null.\n\ngit diff --stat(이번 작업): driveProfile.ts(신규), HeadfiFormWiredSection.tsx unstaged +52/-13(자동계산·옵션), TASK.json status/result. 기존 staged 배치 diff는 건드리지 않음.\n\nvolume·volume_type grep — '전용'/'전용 앰프' 영향(범위 밖, 미수정): (1) anthropicHeadfi.ts·headfiSoundAnalysisInput.ts가 문자열 그대로 AI 프롬프트에 '구동력: 전용 / 전용 앰프'로 넣음 — enum 검증 없어 즉시 깨지진 않으나 AI가 S~D·전압/전류/혼합만 가정하면 해석이 흐려질 수 있음. (2) HeadfiInfoSection은 문자열 표시만이라 문제 없음. (3) actions.ts는 문자열 저장만. (4) headfiMatchScore.ts는 headphone volume 등급 enum 분기 없음. (5) dacAmpSpec AMP_DRIVE_OPTIONS는 amp_type(DAC/AMP)용이라 헤드폰 volume_type과 별개 — '전용 앰프' 미포함이지만 이번 필드와 무관.\n\n검수: 지적 0 / 반영 0 / 반박 0"
 }

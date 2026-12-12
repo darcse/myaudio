@@ -1,0 +1,32 @@
+{
+  "id": "T-203",
+  "feature_id": "GEAR-064",
+  "reason": "spec-change",
+  "origin": "JW 요청(2026-12-12) — T-202 확인 중 DAC·AMP·DAP·Source 등록 폼 입력 항목 순서 변경 요청",
+  "review": "none",
+  "goal": "DAC, DAC/AMP, AMP, DAP, Source 등록·수정 폼의 입력 항목을 JW가 정한 순서로 재배치한다. 저장 구조·계산·표시 로직은 바꾸지 않고 배치만 바꾼다.",
+  "context": "대상: src/app/headfi/_components/HeadfiFormDacAmpSection.tsx(DAC·AMP·DAC/AMP·Source 공유), HeadfiFormDapSection.tsx, HeadfiFormSpecDetailFields.tsx, HeadfiFormOutputCalcRow.tsx, HeadfiFormSharedFields.tsx, HeadfiForm.tsx(필요 시). 성향은 HeadfiFormDacAmpTraits.tsx가 이미 위쪽 구분선(border-t)을 갖고 있으므로 그 구분선을 그대로 쓴다.\n\n새 순서(위에서 아래로, 한 줄에 묶인 항목은 같은 행):\n1. 칩셋 + 구동방식/등급\n2. 출력(SE/BAL) + 토폴로지(DAC/AMP·AMP일 때만 보임. 숨겨지면 출력만 한 줄에 남는다)\n3. P32 + Phigh + Rhigh + Vrms@32 + Vrms@300 (한 행에 5개. 데스크톱 폭에서 한 줄에 맞게 하고, 좁은 화면에서는 줄바꿈해도 된다). 'P32/Phigh/Rhigh를 수정할 때만 Rk·Vrms를 계산하는' 기존 동작과 안내 문구는 유지한다. 안내 문구는 행 위에 작게 둬도 된다.\n4. 정합 임피던스(Rk) + 출력 임피던스\n5. 게인(select + 단별 이름/dB 행)\n6. 구분선\n7. 구입일 + 구매가 + 구매 형태 + 보유 상태 (한 행에 4개. 좁은 화면에서는 2x2로 줄바꿈)\n8. 기타\n9. 특징(메모)\n10. 구분선 + 성향(기존 HeadfiFormDacAmpTraits 그대로)\n\n주의:\n- DAC/AMP 섹션과 DAP 섹션이 같은 순서를 쓰므로 중복 JSX를 늘리지 말고 공용 컴포넌트로 합친다(예: 두 섹션이 같은 스펙 블록을 쓰게). DAP 전용 항목(dap_spec 등)이 있으면 위치를 바꾸지 않는다.\n- HeadfiFormPurchaseStatusRow·HeadfiFormPriceStatusRow는 헤드폰·이어폰·스피커 등 다른 카테고리도 쓴다. 그쪽 순서·모양은 바꾸지 않는다. DAC 계열 전용으로 4칸 행을 새로 만든다.\n- '기타'(category) 폼인 HeadfiFormSourceEtcSection은 이번 대상이 아니다.\n- 필드 값·저장·계산·라벨 문구는 바꾸지 않는다.",
+  "scope": {
+    "in": [
+      "src/app/headfi/_components/ 중 위 DAC·AMP·DAP 폼 관련 파일"
+    ],
+    "out": [
+      "src/app/headfi/actions.ts·types.ts·utils.ts·dacAmpSpec.ts의 로직",
+      "헤드폰·이어폰·스피커·무선 폼 배치",
+      "HeadfiInfoSection 상세 화면",
+      "DB·SQL",
+      "feature_list passes 변경",
+      "dev 서버·build·브라우저 조작·git commit·push"
+    ]
+  },
+  "done": [
+    "위 순서와 묶음대로 DAC·DAC/AMP·AMP·DAP·Source 폼이 배치된다",
+    "토폴로지는 DAC/AMP·AMP에서만 보이고 그 외에는 출력만 남는다",
+    "구입일·구매가·구매 형태·보유 상태가 한 행에 4칸이고 다른 카테고리의 해당 행은 그대로다",
+    "성향 위 구분선은 하나만 있고 구입일 위에 새 구분선이 있다",
+    "저장·계산 동작은 변경 전과 같다",
+    "npx tsc --noEmit, npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- HeadfiFormDacAmpSpecBlock(신규): DAC/AMP/DAP/Source 공용 배치. 칩셋+구동방식 → 출력(+토폴로지) → P32·Phigh·Rhigh·Vrms5칸 → Rk+출력임피던스 → 게인 → 구분선+구입4칸 → 기타 → 특징.\n- SpecDetailFields: 출력+토폴로지 / 출력임피던스 / 게인으로 분리 export.\n- OutputCalcRow: Vrms 포함 5칸 행(계산 로직·안내 문구 유지).\n- SharedFields: HeadfiFormDacPurchaseRow 추가(기존 Purchase/Price 행은 미변경).\n- DacAmpSection·DapSection: 공용 블록만 사용.\n\n건너뛴 항목: actions/types/utils/dacAmpSpec 로직, 헤드폰 등 타 카테고리 폼, InfoSection, DB, passes, commit/push — scope.out.\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 no-img-element warning 3건, 이번 파일 아님).\n\ngit diff --stat: DacAmp/Dap/OutputCalc/Shared/SpecDetail + 신규 DacAmpSpecBlock, TASK.json. 약 +165/-212(+신규 블록).\n\n인계: JW 화면에서 순서·토폴로지 표시/숨김·4칸 구매행·성향 위 구분선 확인. 커밋·푸시는 플래너."
+}
