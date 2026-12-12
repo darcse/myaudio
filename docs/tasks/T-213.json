@@ -1,0 +1,37 @@
+{
+  "id": "T-213",
+  "feature_id": "CLASSIC-005",
+  "reason": "spec-change",
+  "origin": "JW 지시(2026-12-12) — T-212 확인 전에, 추가 아티스트 입력을 기본 정보 탭 안이 아니라 작곡가처럼 별도 탭으로 옮기고 탭 순서를 바꾼다",
+  "review": "none",
+  "goal": "Classic 앨범 폼의 추가 아티스트 입력을 기본 정보 탭에서 꺼내 '협연 연주자/지휘자' 별도 탭으로 옮기고, Classic 탭 순서를 기본 정보 → 협연 연주자/지휘자 → 작곡가 정보 → 트랙리스트로 바꾼다.",
+  "context": "T-212는 커밋 완료(3c4e21e, 미푸시)이고 이번은 같은 CLASSIC-005의 UI 재배치다. 이전 TASK의 scope·done은 잊고 이 TASK만 따른다. 스펙: docs/specs/album.md '추가 아티스트' 절(탭 순서 문장 추가됨). 대상: src/app/albums/_components/AlbumForm.tsx(formTabs 정의 약 240~250행, 탭 오류 표시 약 547행, 작곡가 탭 본문 약 1246행, 저장 시 검증 후 setActiveTab 약 1480행, 기본 탭 안의 추가 아티스트 블록 약 600~780행), src/app/albums/albumFormTabIntent.ts(AlbumFormTabId에 새 탭 id 추가). 작곡가 탭('composers')의 구조·탭 오류 표시·비Classic일 때 기본 탭으로 되돌리는 처리를 그대로 따라 새 탭 id(예: 'coartists')를 만든다. 기본 정보 탭에서 추가 아티스트 블록을 제거하고 같은 내용을 새 탭 본문으로 옮긴다(로직·검증·문구는 변경 없이 이동만). 탭 라벨은 '협연 연주자/지휘자', 추가 아티스트가 1명 이상이면 트랙리스트 탭처럼 '협연 연주자/지휘자 (N)'으로 개수를 붙인다. 중복 이름 오류(coArtistDupError)는 새 탭에 오류 표시를 하고 저장 시 기본 정보가 아니라 새 탭으로 이동한다. 기본 정보 탭의 오류 표시 조건에서 coArtistDupError는 뺀다.",
+  "scope": {
+    "in": [
+      "src/app/albums/_components/AlbumForm.tsx",
+      "src/app/albums/albumFormTabIntent.ts"
+    ],
+    "out": [
+      "저장·검증·콤보 로직 변경(위치만 이동)",
+      "CoArtistComboSelect.tsx·utils.ts·actions.ts·types.ts",
+      "상세 표시·검색",
+      "아티스트 메뉴·통계",
+      "DB·SQL",
+      "feature_list·docs/specs·passes 수정",
+      "Pop & Rock 폼 동작 변경"
+    ]
+  },
+  "done": [
+    "Classic 폼의 탭 순서가 기본 정보, 협연 연주자/지휘자, 작곡가 정보, 트랙리스트다",
+    "Pop & Rock 폼의 탭은 기본 정보, 트랙리스트뿐이고 이전과 같다",
+    "추가 아티스트 입력(+ 아티스트 추가·행·콤보·구분·국가·위키·삭제)이 기본 정보 탭에는 없고 새 탭에만 있다",
+    "중복 이름 오류가 나면 저장 시 새 탭으로 이동하고 새 탭 버튼에 오류 표시가 보이며 기본 정보 탭 버튼에는 표시되지 않는다",
+    "추가 아티스트가 1명 이상이면 탭 라벨에 (N)이 붙는다",
+    "수정 폼을 열 때 기존 co_artists가 새 탭에 복원된다",
+    "setPendingAlbumFormTab('tracks') 진입(기존 동작)이 그대로 트랙리스트 탭을 연다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "git add·commit·push·dev 서버·브라우저 조작을 하지 않았다"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- albumFormTabIntent: AlbumFormTabId에 'coartists' 추가\n- AlbumForm: Classic 탭 순서를 기본 정보 → 협연 연주자/지휘자 → 작곡가 정보 → 트랙리스트로 변경\n- 추가 아티스트 입력 블록을 기본 정보 탭에서 새 coartists 탭으로 이동(로직·검증·문구 동일)\n- 탭 라벨에 co_artists 행 수 (N) 표시, coArtistDupError는 새 탭 오류 점·저장 시 setActiveTab('coartists')\n- Pop & Rock은 기본 정보·트랙리스트만 유지\n\n건너뛴 항목:\n- 저장·콤보·utils·actions·상세·검색·DB·feature_list 등 scope.out 전부(위치 이동만)\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과 (기존 no-img-element warning 3건, 무관)\n\ngit diff --stat: AlbumForm.tsx, albumFormTabIntent.ts, TASK.json — 3 files, +212/-194\n\n범위 밖 발견: 없음\n"
+}
