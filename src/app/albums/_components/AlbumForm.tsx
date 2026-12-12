@@ -238,20 +238,27 @@ export function AlbumForm({
   const isClassicMode = resolvedMode === 'classic';
   const tracksTabLabel =
     formData.tracks.length > 0 ? `트랙리스트 (${formData.tracks.length})` : '트랙리스트';
+  const coArtistsTabLabel =
+    formData.co_artists.length > 0
+      ? `협연 연주자/지휘자 (${formData.co_artists.length})`
+      : '협연 연주자/지휘자';
   const formTabs = useMemo((): AlbumFormTabItem[] => {
-    const tabs: AlbumFormTabItem[] = [
+    if (isClassicMode) {
+      return [
+        { id: 'basic', label: '기본 정보' },
+        { id: 'coartists', label: coArtistsTabLabel },
+        { id: 'composers', label: '작곡가 정보' },
+        { id: 'tracks', label: tracksTabLabel },
+      ];
+    }
+    return [
       { id: 'basic', label: '기본 정보' },
       { id: 'tracks', label: tracksTabLabel },
     ];
-    if (isClassicMode) tabs.push({ id: 'composers', label: '작곡가 정보' });
-    return tabs;
-  }, [isClassicMode, tracksTabLabel]);
+  }, [coArtistsTabLabel, isClassicMode, tracksTabLabel]);
   const basicTabHasError =
-    classicFormError ||
-    playlistError ||
-    stagePlusError ||
-    appleMusicError ||
-    coArtistDupError;
+    classicFormError || playlistError || stagePlusError || appleMusicError;
+  const coArtistsTabHasError = coArtistDupError;
   const composersTabHasError = composerDupError;
   const popGenreOptions = genreOptions.filter((genre) => genre !== 'Classic');
   const popGenre2Options = genre2OptionsForGenre1(formData.genre1);
@@ -259,7 +266,12 @@ export function AlbumForm({
   const artistTypeOptions = artistTypeOptionsForCatalog(isClassicMode ? 'classic' : 'popular');
 
   useEffect(() => {
-    if (!isClassicMode && activeTab === 'composers') setActiveTab('basic');
+    if (
+      !isClassicMode &&
+      (activeTab === 'composers' || activeTab === 'coartists')
+    ) {
+      setActiveTab('basic');
+    }
   }, [activeTab, isClassicMode]);
   const catalogAlbums = useSyncExternalStore(
     subscribeCatalogLibraryCache,
@@ -544,6 +556,7 @@ export function AlbumForm({
             {formTabs.map((tab) => {
               const showErrorDot =
                 (tab.id === 'basic' && basicTabHasError) ||
+                (tab.id === 'coartists' && coArtistsTabHasError) ||
                 (tab.id === 'composers' && composersTabHasError);
               return (
                 <button
@@ -601,175 +614,6 @@ export function AlbumForm({
               aria-label="국가"
             />
           </div>
-          {isClassicMode ? (
-            <div className="col-span-2 flex min-w-0 flex-col gap-3">
-              {formData.co_artists.map((entry, index) => {
-                const primaryKey = normalizeCoArtistNameKey(formData.artist);
-                const entryKey = normalizeCoArtistNameKey(entry.name);
-                const duplicatePrimary =
-                  entryKey !== '' && primaryKey !== '' && entryKey === primaryKey;
-                const duplicatePeer =
-                  entryKey !== '' &&
-                  formData.co_artists.some(
-                    (other, otherIndex) =>
-                      otherIndex !== index &&
-                      normalizeCoArtistNameKey(other.name) === entryKey,
-                  );
-                const updateCoArtists = (next: AlbumCoArtistFormEntry[]) => {
-                  setFormData((prev) => ({ ...prev, co_artists: next }));
-                  if (coArtistDupError) setCoArtistDupError(false);
-                };
-                return (
-                  <div
-                    key={index}
-                    className="min-w-0 rounded-xl p-3"
-                    style={{ border: '1px solid var(--border)', background: 'var(--badge-bg)' }}
-                  >
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold opacity-90">추가 아티스트 {index + 1}</p>
-                      <button
-                        type="button"
-                        className="text-[11px] font-medium opacity-70 transition-opacity hover:opacity-100"
-                        onClick={() => {
-                          updateCoArtists(formData.co_artists.filter((_, i) => i !== index));
-                        }}
-                      >
-                        삭제
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="min-w-0 sm:col-span-2">
-                        <label className="mb-1 block text-sm font-semibold opacity-90">이름</label>
-                        <CoArtistComboSelect
-                          value={entry.name}
-                          onChange={(name) => {
-                            updateCoArtists(
-                              formData.co_artists.map((row, i) =>
-                                i === index ? { ...row, name } : row,
-                              ),
-                            );
-                          }}
-                          onSelectOption={(option) => {
-                            const key = normalizeCoArtistNameKey(option.name);
-                            const dupPrimary =
-                              key !== '' &&
-                              key === normalizeCoArtistNameKey(formData.artist);
-                            const dupPeer = formData.co_artists.some(
-                              (row, i) =>
-                                i !== index && normalizeCoArtistNameKey(row.name) === key,
-                            );
-                            if (dupPrimary || dupPeer) {
-                              setCoArtistDupError(true);
-                              return;
-                            }
-                            updateCoArtists(
-                              formData.co_artists.map((row, i) =>
-                                i === index
-                                  ? {
-                                      name: option.name,
-                                      artist_type: option.artistType ?? row.artist_type,
-                                      country: option.country ?? row.country,
-                                      wiki_url: option.wikiUrl ?? row.wiki_url,
-                                    }
-                                  : row,
-                              ),
-                            );
-                          }}
-                        />
-                        {duplicatePrimary ? (
-                          <p className="mt-1 text-[11px]" style={{ color: 'var(--danger)' }}>
-                            대표 아티스트와 같은 이름은 추가할 수 없습니다.
-                          </p>
-                        ) : null}
-                        {duplicatePeer ? (
-                          <p className="mt-1 text-[11px]" style={{ color: 'var(--danger)' }}>
-                            같은 아티스트 이름은 한 번만 입력할 수 있습니다.
-                          </p>
-                        ) : null}
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-sm font-semibold opacity-90">구분</label>
-                        <select
-                          className="select-apple h-[42px] w-full px-3 py-2"
-                          value={entry.artist_type}
-                          onChange={(e) => {
-                            updateCoArtists(
-                              formData.co_artists.map((row, i) =>
-                                i === index ? { ...row, artist_type: e.target.value } : row,
-                              ),
-                            );
-                          }}
-                        >
-                          <option value="">선택</option>
-                          {artistTypeOptions.map((option) => (
-                            <option key={option} value={option}>
-                              {option}
-                            </option>
-                          ))}
-                          {entry.artist_type.trim() &&
-                          !(artistTypeOptions as readonly string[]).includes(entry.artist_type) ? (
-                            <option value={entry.artist_type}>{entry.artist_type}</option>
-                          ) : null}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-sm font-semibold opacity-90">국가</label>
-                        <CountryComboSelect
-                          value={entry.country}
-                          onChange={(country) => {
-                            updateCoArtists(
-                              formData.co_artists.map((row, i) =>
-                                i === index ? { ...row, country } : row,
-                              ),
-                            );
-                          }}
-                          usageCounts={countryUsageCounts}
-                          emptyOptionLabel="선택 안 함"
-                          aria-label={`추가 아티스트 ${index + 1} 국가`}
-                        />
-                      </div>
-                      <div className="min-w-0 sm:col-span-2">
-                        <label className="mb-1 block text-sm font-semibold opacity-90">
-                          위키피디아 URL
-                        </label>
-                        <input
-                          className={inputBaseClass}
-                          value={entry.wiki_url}
-                          onChange={(e) => {
-                            updateCoArtists(
-                              formData.co_artists.map((row, i) =>
-                                i === index ? { ...row, wiki_url: e.target.value } : row,
-                              ),
-                            );
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-              <div>
-                <button
-                  type="button"
-                  className="btn-apple btn-apple-secondary h-[36px] px-3 text-xs"
-                  onClick={() => {
-                    setFormData((prev) => ({
-                      ...prev,
-                      co_artists: [...prev.co_artists, emptyCoArtistFormEntry()],
-                    }));
-                    if (coArtistDupError) setCoArtistDupError(false);
-                  }}
-                >
-                  + 아티스트 추가
-                </button>
-                {coArtistDupError ? (
-                  <p className="mt-1 text-[11px]" style={{ color: 'var(--danger)' }}>
-                    대표 아티스트와 같거나 서로 중복된 이름은 저장할 수 없습니다.
-                  </p>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
           <div>
             <label className="block text-sm font-semibold mb-1 opacity-90">앨범 타입</label>
             <select className="select-apple px-3 py-2 w-full h-[42px]" value={formData.album_type} onChange={(e) => setFormData({ ...formData, album_type: e.target.value })}>
@@ -1230,17 +1074,180 @@ export function AlbumForm({
           </div>
         </div>
         </div>
-        <div
-          className={activeTab === 'tracks' ? '' : 'hidden'}
-          aria-hidden={activeTab !== 'tracks'}
-        >
-          <AlbumTracksSection
-            tracks={formData.tracks}
-            appleMusicUrl={formData.apple_music_url ?? ''}
-            country={formData.country}
-            onChange={(tracks) => setFormData((prev) => ({ ...prev, tracks }))}
-          />
-        </div>
+        {isClassicMode ? (
+          <div
+            className={activeTab === 'coartists' ? '' : 'hidden'}
+            aria-hidden={activeTab !== 'coartists'}
+          >
+            <div className="flex min-w-0 flex-col gap-3">
+              {formData.co_artists.map((entry, index) => {
+                const primaryKey = normalizeCoArtistNameKey(formData.artist);
+                const entryKey = normalizeCoArtistNameKey(entry.name);
+                const duplicatePrimary =
+                  entryKey !== '' && primaryKey !== '' && entryKey === primaryKey;
+                const duplicatePeer =
+                  entryKey !== '' &&
+                  formData.co_artists.some(
+                    (other, otherIndex) =>
+                      otherIndex !== index &&
+                      normalizeCoArtistNameKey(other.name) === entryKey,
+                  );
+                const updateCoArtists = (next: AlbumCoArtistFormEntry[]) => {
+                  setFormData((prev) => ({ ...prev, co_artists: next }));
+                  if (coArtistDupError) setCoArtistDupError(false);
+                };
+                return (
+                  <div
+                    key={index}
+                    className="min-w-0 rounded-xl p-3"
+                    style={{ border: '1px solid var(--border)', background: 'var(--badge-bg)' }}
+                  >
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold opacity-90">추가 아티스트 {index + 1}</p>
+                      <button
+                        type="button"
+                        className="text-[11px] font-medium opacity-70 transition-opacity hover:opacity-100"
+                        onClick={() => {
+                          updateCoArtists(formData.co_artists.filter((_, i) => i !== index));
+                        }}
+                      >
+                        삭제
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="min-w-0 sm:col-span-2">
+                        <label className="mb-1 block text-sm font-semibold opacity-90">이름</label>
+                        <CoArtistComboSelect
+                          value={entry.name}
+                          onChange={(name) => {
+                            updateCoArtists(
+                              formData.co_artists.map((row, i) =>
+                                i === index ? { ...row, name } : row,
+                              ),
+                            );
+                          }}
+                          onSelectOption={(option) => {
+                            const key = normalizeCoArtistNameKey(option.name);
+                            const dupPrimary =
+                              key !== '' &&
+                              key === normalizeCoArtistNameKey(formData.artist);
+                            const dupPeer = formData.co_artists.some(
+                              (row, i) =>
+                                i !== index && normalizeCoArtistNameKey(row.name) === key,
+                            );
+                            if (dupPrimary || dupPeer) {
+                              setCoArtistDupError(true);
+                              return;
+                            }
+                            updateCoArtists(
+                              formData.co_artists.map((row, i) =>
+                                i === index
+                                  ? {
+                                      name: option.name,
+                                      artist_type: option.artistType ?? row.artist_type,
+                                      country: option.country ?? row.country,
+                                      wiki_url: option.wikiUrl ?? row.wiki_url,
+                                    }
+                                  : row,
+                              ),
+                            );
+                          }}
+                        />
+                        {duplicatePrimary ? (
+                          <p className="mt-1 text-[11px]" style={{ color: 'var(--danger)' }}>
+                            대표 아티스트와 같은 이름은 추가할 수 없습니다.
+                          </p>
+                        ) : null}
+                        {duplicatePeer ? (
+                          <p className="mt-1 text-[11px]" style={{ color: 'var(--danger)' }}>
+                            같은 아티스트 이름은 한 번만 입력할 수 있습니다.
+                          </p>
+                        ) : null}
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-sm font-semibold opacity-90">구분</label>
+                        <select
+                          className="select-apple h-[42px] w-full px-3 py-2"
+                          value={entry.artist_type}
+                          onChange={(e) => {
+                            updateCoArtists(
+                              formData.co_artists.map((row, i) =>
+                                i === index ? { ...row, artist_type: e.target.value } : row,
+                              ),
+                            );
+                          }}
+                        >
+                          <option value="">선택</option>
+                          {artistTypeOptions.map((option) => (
+                            <option key={option} value={option}>
+                              {option}
+                            </option>
+                          ))}
+                          {entry.artist_type.trim() &&
+                          !(artistTypeOptions as readonly string[]).includes(entry.artist_type) ? (
+                            <option value={entry.artist_type}>{entry.artist_type}</option>
+                          ) : null}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-sm font-semibold opacity-90">국가</label>
+                        <CountryComboSelect
+                          value={entry.country}
+                          onChange={(country) => {
+                            updateCoArtists(
+                              formData.co_artists.map((row, i) =>
+                                i === index ? { ...row, country } : row,
+                              ),
+                            );
+                          }}
+                          usageCounts={countryUsageCounts}
+                          emptyOptionLabel="선택 안 함"
+                          aria-label={`추가 아티스트 ${index + 1} 국가`}
+                        />
+                      </div>
+                      <div className="min-w-0 sm:col-span-2">
+                        <label className="mb-1 block text-sm font-semibold opacity-90">
+                          위키피디아 URL
+                        </label>
+                        <input
+                          className={inputBaseClass}
+                          value={entry.wiki_url}
+                          onChange={(e) => {
+                            updateCoArtists(
+                              formData.co_artists.map((row, i) =>
+                                i === index ? { ...row, wiki_url: e.target.value } : row,
+                              ),
+                            );
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              <div>
+                <button
+                  type="button"
+                  className="btn-apple btn-apple-secondary h-[36px] px-3 text-xs"
+                  onClick={() => {
+                    setFormData((prev) => ({
+                      ...prev,
+                      co_artists: [...prev.co_artists, emptyCoArtistFormEntry()],
+                    }));
+                    if (coArtistDupError) setCoArtistDupError(false);
+                  }}
+                >
+                  + 아티스트 추가
+                </button>
+                {coArtistDupError ? (
+                  <p className="mt-1 text-[11px]" style={{ color: 'var(--danger)' }}>
+                    대표 아티스트와 같거나 서로 중복된 이름은 저장할 수 없습니다.
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        ) : null}
         {isClassicMode ? (
           <div
             className={activeTab === 'composers' ? '' : 'hidden'}
@@ -1430,6 +1437,17 @@ export function AlbumForm({
             </div>
           </div>
         ) : null}
+        <div
+          className={activeTab === 'tracks' ? '' : 'hidden'}
+          aria-hidden={activeTab !== 'tracks'}
+        >
+          <AlbumTracksSection
+            tracks={formData.tracks}
+            appleMusicUrl={formData.apple_music_url ?? ''}
+            country={formData.country}
+            onChange={(tracks) => setFormData((prev) => ({ ...prev, tracks }))}
+          />
+        </div>
         <div className="mt-8 flex flex-col gap-3">
           {isEdit && onDelete && deleteConfirmOpen ? (
             <div
@@ -1489,7 +1507,7 @@ export function AlbumForm({
                       new Set(coKeys).size !== coKeys.length
                     ) {
                       setCoArtistDupError(true);
-                      setActiveTab('basic');
+                      setActiveTab('coartists');
                       return;
                     }
                     const titleUrl = formData.title_song_url.trim();

@@ -1,4 +1,4 @@
-export type AlbumFormTabId = 'basic' | 'tracks' | 'composers';
+export type AlbumFormTabId = 'basic' | 'tracks' | 'composers' | 'coartists';
 
 let pendingAlbumFormTab: AlbumFormTabId | undefined;
 
