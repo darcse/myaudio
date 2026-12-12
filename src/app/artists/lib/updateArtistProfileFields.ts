@@ -1,11 +1,20 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Album, AlbumComposerFormEntry, AlbumComposerStored } from '@/app/albums/types';
+import type {
+  Album,
+  AlbumCoArtistFormEntry,
+  AlbumCoArtistStored,
+  AlbumComposerFormEntry,
+  AlbumComposerStored,
+} from '@/app/albums/types';
 import {
+  coArtistsFromAlbum,
   composersFromAlbum,
   normalizeComposerNameKey,
+  sanitizeCoArtistsForSave,
   sanitizeComposersForSave,
 } from '@/app/albums/utils';
 import { albumBelongsToScope, type CatalogScope } from '@/lib/catalogScope';
+import { isSameArtistName } from '../utils';
 import type { ArtistLibraryRole } from '../types';
 
 export type ArtistProfileFieldsPatch = {
@@ -39,10 +48,11 @@ type AlbumProfileRow = Pick<
   | 'composer_era'
   | 'composer_wiki_url'
   | 'composers'
+  | 'co_artists'
 >;
 
 const SELECT_COLS =
-  'id, artist, artist_type, country, wiki_url, genre1, composer, composer_country, composer_era, composer_wiki_url, composers';
+  'id, artist, artist_type, country, wiki_url, genre1, composer, composer_country, composer_era, composer_wiki_url, composers, co_artists';
 
 const PARTIAL_FAIL_HINT = '일부 앨범만 반영됐을 수 있습니다. 다시 저장하면 맞춰집니다.';
 
@@ -100,6 +110,29 @@ function applyComposerEntryPatch(
   return next;
 }
 
+function applyCoArtistEntryPatch(
+  entry: AlbumCoArtistFormEntry,
+  patch: ArtistProfileFieldsPatch,
+  options: { applyCountry: boolean; applyArtistType: boolean; applyWiki: boolean },
+): AlbumCoArtistFormEntry {
+  let next = entry;
+  if (options.applyCountry && hasOwnPatchKey(patch, 'country')) {
+    next = { ...next, country: patch.country ?? '' };
+  }
+  if (options.applyArtistType && hasOwnPatchKey(patch, 'artistType')) {
+    next = { ...next, artist_type: patch.artistType ?? '' };
+  }
+  if (options.applyWiki && hasOwnPatchKey(patch, 'wikiUrl')) {
+    next = { ...next, wiki_url: patch.wikiUrl ?? '' };
+  }
+  return next;
+}
+
+function storedCoArtistsOrNull(entries: AlbumCoArtistFormEntry[]): AlbumCoArtistStored[] | null {
+  const stored = sanitizeCoArtistsForSave(entries);
+  return stored.length > 0 ? stored : null;
+}
+
 function buildAlbumUpdate(
   row: AlbumProfileRow,
   role: ArtistLibraryRole,
@@ -116,6 +149,11 @@ function buildAlbumUpdate(
     .map((entry, index) => (composerNameMatches(entry.name, nameKey) ? index : -1))
     .filter((index) => index >= 0);
   const hasComposerMatch = composerMatchIndexes.length > 0;
+  const coEntries = coArtistsFromAlbum(row);
+  const coMatchIndexes = coEntries
+    .map((entry, index) => (isSameArtistName(entry.name, name) ? index : -1))
+    .filter((index) => index >= 0);
+  const hasCoArtistMatch = coMatchIndexes.length > 0;
 
   const applyArtistCountryWiki =
     isArtistRow &&
@@ -133,6 +171,15 @@ function buildAlbumUpdate(
     (role === 'composer' ||
       (role === 'artist' &&
         (hasOwnPatchKey(patch, 'country') || hasOwnPatchKey(patch, 'wikiUrl'))));
+  const applyCoArtistFields =
+    role === 'artist' &&
+    !isArtistRow &&
+    hasCoArtistMatch &&
+    (hasOwnPatchKey(patch, 'country') ||
+      hasOwnPatchKey(patch, 'wikiUrl') ||
+      (hasOwnPatchKey(patch, 'artistType') &&
+        catalogScope != null &&
+        albumBelongsToScope(row, catalogScope)));
 
   if (applyArtistType) {
     update.artist_type = patch.artistType ?? null;
@@ -174,6 +221,25 @@ function buildAlbumUpdate(
     }
   }
 
+  if (applyCoArtistFields) {
+    const applyCountry = hasOwnPatchKey(patch, 'country');
+    const applyWiki = hasOwnPatchKey(patch, 'wikiUrl');
+    const applyArtistTypeOnCo =
+      hasOwnPatchKey(patch, 'artistType') &&
+      catalogScope != null &&
+      albumBelongsToScope(row, catalogScope);
+    const rewritten = coEntries.map((entry, index) =>
+      coMatchIndexes.includes(index)
+        ? applyCoArtistEntryPatch(entry, patch, {
+            applyCountry,
+            applyArtistType: applyArtistTypeOnCo,
+            applyWiki,
+          })
+        : entry,
+    );
+    update.co_artists = storedCoArtistsOrNull(rewritten);
+  }
+
   return Object.keys(update).length > 0 ? update : null;
 }
 
@@ -182,6 +248,7 @@ async function fetchTargetAlbums(
   name: string,
   needArtistRows: boolean,
   needComposerRows: boolean,
+  needCoArtistRows: boolean,
 ): Promise<{ rows: AlbumProfileRow[]; error?: string }> {
   const byId = new Map<number, AlbumProfileRow>();
 
@@ -219,6 +286,27 @@ async function fetchTargetAlbums(
     }
   }
 
+  if (needCoArtistRows) {
+    const { data, error } = await supabase
+      .from('album')
+      .select(SELECT_COLS)
+      .not('co_artists', 'is', null);
+    if (error) {
+      return { rows: [], error: `앨범 조회에 실패했습니다. ${error.message}` };
+    }
+    for (const row of (data ?? []) as AlbumProfileRow[]) {
+      if (artistNameMatches(row.artist, name)) {
+        byId.set(row.id, row);
+        continue;
+      }
+      const hasMatch = coArtistsFromAlbum(row).some((entry) =>
+        isSameArtistName(entry.name, name),
+      );
+      if (!hasMatch) continue;
+      byId.set(row.id, row);
+    }
+  }
+
   return { rows: [...byId.values()] };
 }
 
@@ -242,16 +330,22 @@ export async function updateArtistProfileFields(
     params.role === 'composer' ||
     ((hasOwnPatchKey(params.patch, 'country') || hasOwnPatchKey(params.patch, 'wikiUrl')) &&
       params.role === 'artist');
+  const needCoArtistRows = params.role === 'artist';
 
   const { rows, error: fetchError } = await fetchTargetAlbums(
     supabase,
     name,
     needArtistRows,
     needComposerRows,
+    needCoArtistRows,
   );
   if (fetchError) return { error: fetchError };
+  if (rows.length === 0) {
+    return { error: '반영할 앨범이 없습니다.' };
+  }
 
   const nameKey = normalizeComposerNameKey(name);
+  let updatedCount = 0;
   for (const row of rows) {
     const update = buildAlbumUpdate(
       row,
@@ -262,12 +356,31 @@ export async function updateArtistProfileFields(
       params.catalogScope,
     );
     if (!update) continue;
+    if (Object.prototype.hasOwnProperty.call(update, 'co_artists')) {
+      const { data, error } = await supabase
+        .from('album')
+        .update(update)
+        .eq('id', row.id)
+        .select('id');
+      if (error) {
+        return {
+          error: `앨범 부가 정보 저장에 실패했습니다. ${PARTIAL_FAIL_HINT} ${error.message}`,
+        };
+      }
+      if ((data ?? []).length > 0) updatedCount += 1;
+      continue;
+    }
     const { error } = await supabase.from('album').update(update).eq('id', row.id);
     if (error) {
       return {
         error: `앨범 부가 정보 저장에 실패했습니다. ${PARTIAL_FAIL_HINT} ${error.message}`,
       };
     }
+    updatedCount += 1;
+  }
+
+  if (updatedCount === 0) {
+    return { error: '반영할 앨범이 없습니다.' };
   }
 
   return {};

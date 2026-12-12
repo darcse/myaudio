@@ -170,7 +170,7 @@ export function ArtistDetailPanel({
   const wikiUrl =
     role === 'composer'
       ? findComposerWikiUrl(artist.albums, artist.name)
-      : findArtistWikiUrl(artist.albums);
+      : findArtistWikiUrl(artist.albums, artist.name);
   const isClassicScope = catalogScope === 'classic';
   const primaryGenre1 = isClassicScope ? null : getPrimaryGenre1(artist);
   const primaryInstrument =

@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateArtistBio } from '@/lib/openaiArtistBio';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
-import { getArtistMetaFromAlbums } from '@/app/artists/utils';
-import { composersFromAlbum, normalizeComposerNameKey } from '@/app/albums/utils';
+import { getArtistMetaFromAlbums, isSameArtistName } from '@/app/artists/utils';
+import {
+  coArtistsFromAlbum,
+  composersFromAlbum,
+  normalizeComposerNameKey,
+} from '@/app/albums/utils';
 
 export async function POST(req: NextRequest) {
   try {
@@ -63,7 +67,40 @@ export async function POST(req: NextRequest) {
       if (albumsError) {
         return NextResponse.json({ error: albumsError.message }, { status: 500 });
       }
-      meta = getArtistMetaFromAlbums(albums ?? []);
+      if ((albums ?? []).length > 0) {
+        meta = getArtistMetaFromAlbums(albums ?? []);
+      } else {
+        const { data: coAlbums, error: coError } = await supabase
+          .from('album')
+          .select('genre1, co_artists')
+          .eq('genre1', 'Classic')
+          .not('co_artists', 'is', null);
+        if (coError) {
+          return NextResponse.json({ error: coError.message }, { status: 500 });
+        }
+        const matched = (coAlbums ?? [])
+          .map((album) => {
+            const entry = coArtistsFromAlbum(album).find(
+              (item) => item.name.trim() && isSameArtistName(item.name, artistName),
+            );
+            if (!entry) return null;
+            return {
+              country: entry.country.trim() || null,
+              artist_type: entry.artist_type.trim() || null,
+              genre1: typeof album.genre1 === 'string' ? album.genre1 : null,
+            };
+          })
+          .filter(
+            (
+              row,
+            ): row is {
+              country: string | null;
+              artist_type: string | null;
+              genre1: string | null;
+            } => row != null,
+          );
+        meta = getArtistMetaFromAlbums(matched);
+      }
     }
     const generated = await generateArtistBio({
       artist_name: artistName,

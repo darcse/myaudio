@@ -241,11 +241,33 @@ export function getArtistMetaFromAlbums(
   };
 }
 
-export function findArtistWikiUrl(albums: Album[]): string | null {
+export function findArtistWikiUrl(
+  albums: Album[],
+  artistName?: string,
+): string | null {
+  const target = artistName?.trim() ?? '';
+  if (!target) {
+    for (const album of albums) {
+      const url = album.wiki_url?.trim();
+      if (url) return url;
+    }
+    return null;
+  }
+
   for (const album of albums) {
+    if (!isSameArtistName(album.artist ?? '', target)) continue;
     const url = album.wiki_url?.trim();
     if (url) return url;
   }
+
+  for (const album of albums) {
+    for (const entry of coArtistsFromAlbum(album)) {
+      if (!isSameArtistName(entry.name, target)) continue;
+      const url = entry.wiki_url.trim();
+      if (url) return url;
+    }
+  }
+
   return null;
 }
 

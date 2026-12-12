@@ -1,8 +1,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Album, AlbumComposerFormEntry, AlbumComposerStored } from '@/app/albums/types';
+import type {
+  Album,
+  AlbumCoArtistFormEntry,
+  AlbumCoArtistStored,
+  AlbumComposerFormEntry,
+  AlbumComposerStored,
+} from '@/app/albums/types';
 import {
+  coArtistsFromAlbum,
   composersFromAlbum,
   normalizeComposerNameKey,
+  sanitizeCoArtistsForSave,
   sanitizeComposersForSave,
 } from '@/app/albums/utils';
 import { isSameArtistName, normalizeArtistNameAlt } from '../utils';
@@ -23,6 +31,8 @@ type AlbumComposerRow = Pick<
   Album,
   'id' | 'composer' | 'composer_country' | 'composer_era' | 'composer_wiki_url' | 'composers'
 >;
+
+type AlbumCoArtistRow = Pick<Album, 'id' | 'artist' | 'co_artists'>;
 
 const MERGEABLE_FIELDS = [
   'bio',
@@ -74,6 +84,35 @@ function renameComposerEntries(
     rewritten.push({ ...entry, name });
   }
   return rewritten;
+}
+
+function renameCoArtistEntries(
+  entries: AlbumCoArtistFormEntry[],
+  oldName: string,
+  newName: string,
+  albumArtist: string | null | undefined,
+): AlbumCoArtistFormEntry[] {
+  const nextName = newName.trim();
+  const rewritten: AlbumCoArtistFormEntry[] = [];
+  const seen: string[] = [];
+  for (const entry of entries) {
+    let name = entry.name.trim();
+    if (!name) continue;
+    if (isSameArtistName(name, oldName)) name = nextName;
+    if (!name) continue;
+    if (isSameArtistName(name, albumArtist ?? '')) continue;
+    if (seen.some((existing) => isSameArtistName(existing, name))) continue;
+    seen.push(name);
+    rewritten.push({ ...entry, name });
+  }
+  return rewritten;
+}
+
+function storedCoArtistsOrNull(
+  entries: AlbumCoArtistFormEntry[],
+): AlbumCoArtistStored[] | null {
+  const stored = sanitizeCoArtistsForSave(entries);
+  return stored.length > 0 ? stored : null;
 }
 
 function primaryFieldsFromStored(composers: AlbumComposerStored[]): {
@@ -162,6 +201,50 @@ async function updateComposerNamesInAlbums(
   return {};
 }
 
+async function updateCoArtistNamesInAlbums(
+  supabase: SupabaseClient,
+  oldName: string,
+  newName: string,
+): Promise<{ error?: string }> {
+  if (!oldName.trim() || isSameArtistName(oldName, newName)) return {};
+
+  const { data, error } = await supabase
+    .from('album')
+    .select('id, artist, co_artists')
+    .not('co_artists', 'is', null);
+  if (error) {
+    return {
+      error: `연주자 이름은 반영됐지만 추가 아티스트 이름 조회에 실패했습니다. ${error.message}`,
+    };
+  }
+
+  for (const row of (data ?? []) as AlbumCoArtistRow[]) {
+    const entries = coArtistsFromAlbum(row).filter((entry) => entry.name.trim());
+    const hasOld = entries.some((entry) => isSameArtistName(entry.name, oldName));
+    const hasOverlapWithArtist = entries.some((entry) =>
+      isSameArtistName(entry.name, row.artist ?? ''),
+    );
+    if (!hasOld && !hasOverlapWithArtist) continue;
+
+    const rewritten = renameCoArtistEntries(entries, oldName, newName, row.artist);
+    const nextStored = storedCoArtistsOrNull(rewritten);
+    const prevStored = storedCoArtistsOrNull(entries);
+    if (JSON.stringify(nextStored) === JSON.stringify(prevStored)) continue;
+
+    const { error: updateError } = await supabase
+      .from('album')
+      .update({ co_artists: nextStored })
+      .eq('id', row.id);
+    if (updateError) {
+      return {
+        error: `연주자 이름은 반영됐지만 추가 아티스트 이름(album.co_artists) 갱신에 실패했습니다. ${updateError.message}`,
+      };
+    }
+  }
+
+  return {};
+}
+
 async function updateAlbumArtistNames(
   supabase: SupabaseClient,
   oldNames: string[],
@@ -178,6 +261,9 @@ async function updateAlbumArtistNames(
 
     const composerResult = await updateComposerNamesInAlbums(supabase, oldName, newName);
     if (composerResult.error) return composerResult;
+
+    const coArtistResult = await updateCoArtistNamesInAlbums(supabase, oldName, newName);
+    if (coArtistResult.error) return coArtistResult;
   }
   return {};
 }
@@ -366,6 +452,7 @@ export function applyAlbumNameRetarget<
     composer_era?: string | null;
     composer_wiki_url?: string | null;
     composers?: AlbumComposerStored[] | null;
+    co_artists?: AlbumCoArtistStored[] | null;
   },
 >(album: T, albumArtistName: string, recordArtistName: string, newName: string): T {
   const nextArtist = shouldRetargetAlbumArtist(album.artist, albumArtistName, recordArtistName)
@@ -377,8 +464,15 @@ export function applyAlbumNameRetarget<
   const shouldRenameComposer = entries.some((entry) =>
     shouldRetargetAlbumArtist(entry.name, albumArtistName, recordArtistName),
   );
+  const coEntries = coArtistsFromAlbum(album).filter((entry) => entry.name.trim());
+  const shouldRenameCoArtist = coEntries.some((entry) =>
+    shouldRetargetAlbumArtist(entry.name, albumArtistName, recordArtistName),
+  );
+  const shouldDropCoArtistOverlap =
+    nextArtist !== album.artist &&
+    coEntries.some((entry) => isSameArtistName(entry.name, nextArtist ?? ''));
 
-  if (!shouldRenameComposer) {
+  if (!shouldRenameComposer && !shouldRenameCoArtist && !shouldDropCoArtistOverlap) {
     if (nextArtist === album.artist) return album;
     return { ...album, artist: nextArtist };
   }
@@ -386,29 +480,46 @@ export function applyAlbumNameRetarget<
   const oldNames = [albumArtistName, recordArtistName]
     .map((name) => name.trim())
     .filter(Boolean);
-  let rewritten = entries;
-  for (const oldName of oldNames) {
-    if (isSameArtistName(oldName, newName)) continue;
-    rewritten = renameComposerEntries(rewritten, oldName, newName);
-  }
-  const stored = sanitizeComposersForSave(rewritten);
-  const primary = primaryFieldsFromStored(stored);
 
-  if (!hadArray) {
-    return {
-      ...album,
-      artist: nextArtist,
-      composer: primary.composer,
+  let next: T = nextArtist === album.artist ? album : { ...album, artist: nextArtist };
+
+  if (shouldRenameComposer) {
+    let rewritten = entries;
+    for (const oldName of oldNames) {
+      if (isSameArtistName(oldName, newName)) continue;
+      rewritten = renameComposerEntries(rewritten, oldName, newName);
+    }
+    const stored = sanitizeComposersForSave(rewritten);
+    const primary = primaryFieldsFromStored(stored);
+    if (!hadArray) {
+      next = { ...next, composer: primary.composer };
+    } else {
+      next = {
+        ...next,
+        composers: stored.length > 0 ? stored : null,
+        composer: primary.composer,
+        composer_country: primary.composer_country,
+        composer_era: primary.composer_era,
+        composer_wiki_url: primary.composer_wiki_url,
+      };
+    }
+  }
+
+  if (shouldRenameCoArtist || shouldDropCoArtistOverlap) {
+    let rewrittenCo = coEntries;
+    if (shouldRenameCoArtist) {
+      for (const oldName of oldNames) {
+        if (isSameArtistName(oldName, newName)) continue;
+        rewrittenCo = renameCoArtistEntries(rewrittenCo, oldName, newName, nextArtist);
+      }
+    } else {
+      rewrittenCo = renameCoArtistEntries(coEntries, '', newName, nextArtist);
+    }
+    next = {
+      ...next,
+      co_artists: storedCoArtistsOrNull(rewrittenCo),
     };
   }
 
-  return {
-    ...album,
-    artist: nextArtist,
-    composers: stored.length > 0 ? stored : null,
-    composer: primary.composer,
-    composer_country: primary.composer_country,
-    composer_era: primary.composer_era,
-    composer_wiki_url: primary.composer_wiki_url,
-  };
+  return next;
 }

@@ -131,7 +131,7 @@ function albumFormDataFromArtist(
     artist_type: artist.artistType ?? '',
     country: artist.country ?? '',
     genre1: getPrimaryGenre1(artist) ?? '',
-    wiki_url: findArtistWikiUrl(artist.albums) ?? '',
+    wiki_url: findArtistWikiUrl(artist.albums, artist.name) ?? '',
   };
 }
 

@@ -36,6 +36,6 @@
     "npx tsc --noEmit, npm run lint 통과",
     "git add·commit·push·dev 서버·브라우저 조작을 하지 않았다"
   ],
-  "status": "todo",
-  "result": ""
+  "status": "done",
+  "result": "변경 요약:\n- findArtistWikiUrl(albums, artistName?): 이름 있으면 대표 album.wiki_url 우선, 없으면 co_artists wiki. 이름 없으면 기존과 동일. ArtistDetailPanel·ArtistsLibraryContent(연주자) 호출부에 이름 전달\n- updateArtistProfileFields: co_artists 조회·항목 country/artist_type/wiki_url 패치, 대표 행 우선, 0행/미반영 시 오류. applyAlbumProfileFieldsRetarget 동일 경로\n- updateArtistNames: updateAlbumArtistNames에서 co_artists[].name 갱신(메타 유지, 대표 겹침·중복 제거). applyAlbumNameRetarget도 동일\n- artist-bio: role=artist이고 대표 앨범 0건이면 co_artists에서 country·artist_type·genre1로 meta 구성\n\n건너뛴 항목:\n- buildArtistSummaries·통계(CLASSIC-007)·AlbumForm·상세·DB·Pop 동작 변경·feature_list (scope.out)\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과 (기존 no-img-element warning 3건, 무관)\n- 실제 DB 갱신은 실행하지 않음. 코드 경로상 updateArtistProfileFields/updateArtistNames가 album.co_artists를 update하고 artist-bio는 co_artists 조회 폴백을 탄다\n\ngit diff --stat: 7 files, +293/-32\n\n범위 밖 발견: 없음. CLASSIC-007 통계 집계는 여전히 co_artists 미반영\n검수 반영: ① 대표 겹침 제거 ② 0행 갱신 감지 ③ 소개 폴백 Classic 한정\n\n검수: 지적 3 / 반영 3 / 반박 0\n- 반영(중요): 이름 변경·병합 시 대표와 겹치는 co_artists 항목 제거 판정 확대(updateArtistNames.ts updateCoArtistNamesInAlbums)\n- 반영: co_artists 프로필 update의 실제 반영 0행 감지(updateArtistProfileFields.ts)\n- 반영: artist-bio 소개 폴백을 Classic 앨범으로 한정(route.ts)"
 }
