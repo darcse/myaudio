@@ -315,9 +315,6 @@ export function HeadfiInfoSection({
                 <p className="col-span-2">
                   <strong>매칭:</strong> {renderMatchingLink()}
                 </p>
-                <p className="col-span-2">
-                  <strong>유닛:</strong> {viewingItem.unit || '-'}
-                </p>
               </>
             ) : null}
             {isSpeaker ? (
