@@ -550,7 +550,7 @@ function finiteOrNull(value: number | string | null | undefined): number | null 
 
 function isPlanarReceiver(item: Headfi): boolean {
   const type2 = item.type2?.trim() ?? '';
-  if (item.category === '이어폰') return type2.split(' + ').some((part) => part.trim() === 'Planar');
+  if (item.category === '이어폰') return type2 === 'Planar';
   return type2 === '평판형';
 }
 

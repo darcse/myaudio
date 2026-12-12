@@ -52,7 +52,7 @@ export function scoreTextColor(total: number): string {
 }
 
 export function averageScoreBarWidth(average: number): number {
-  return Math.max(8, Math.min(100, ((average - 190) / 85) * 100));
+  return Math.max(8, Math.min(100, ((average - 210) / 70) * 100));
 }
 
 export function AverageScoreBar({ average }: { average: number | null }) {
