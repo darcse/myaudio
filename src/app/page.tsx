@@ -9,6 +9,7 @@ import {
 import { TASTE_SCORE_EXCLUDED_ALBUM_TYPES } from '@/lib/albumTasteScore';
 import { DashboardContent } from './_components/DashboardContent';
 import type { TodayAlbum } from './_components/DashboardTodayAlbum';
+import type { DashboardCounts, DashboardWeekly } from './_components/dashboardHomeTypes';
 
 export const dynamic = 'force-dynamic';
 export const preferredRegion = 'icn1';
@@ -45,106 +46,169 @@ function hashDateKey(key: string) {
   return hash;
 }
 
+function emptyWeekly(now: Date): DashboardWeekly {
+  return {
+    weeklyHot: {
+      weekRange: getRollingSevenDayRange(now),
+      hotArtist: null,
+      hotAlbums: [],
+      stats: { artistCount: 0, albumCount: 0, listenCount: 0 },
+    },
+    weeklyHotArtistProfileUrl: null,
+  };
+}
+
 export default async function Home() {
   const supabase = await createClient();
   const now = new Date();
   const weekRange = getRollingSevenDayRange(now);
   const weekStartKey = localDateKey(weekRange.startMs);
 
-  const [
-    albumsCountRes,
-    todayCandidateCountRes,
-    headfiCountRes,
-    headfiCatsRes,
-    listenCountRes,
-    weeklyHistoryRes,
-  ] = await Promise.all([
-    supabase.from('album').select('*', { count: 'exact', head: true }),
-    supabase
-      .from('album')
-      .select('*', { count: 'exact', head: true })
-      .or(TODAY_ALBUM_CANDIDATE_FILTER)
-      .or(TODAY_ALBUM_NOT_CLASSIC_FILTER),
-    supabase.from('headfi').select('*', { count: 'exact', head: true }).eq('status2', '보유중'),
-    fetchSmallTableRows<{ category: string | null; status2: string | null }>(({ countExact }) =>
-      supabase
-        .from('headfi')
-        .select('category, status2', selectCountOptions(countExact))
-        .not('status2', 'in', '(방출,양도)'),
-    ),
-    supabase.from('album_listen_history').select('*', { count: 'exact', head: true }),
-    fetchAllRows<{ album_id: number | null; listened_at: string | null }>(({ countExact }) =>
-      supabase
-        .from('album_listen_history')
-        .select('album_id, listened_at', selectCountOptions(countExact))
-        .gte('listened_at', weekStartKey)
-        .order('listened_at', { ascending: false }),
-    ),
-  ]);
+  const countsPromise: Promise<DashboardCounts> = (async () => {
+    const [totalAlbums, totalHeadfi, monthlyListens] = await Promise.all([
+      (async () => {
+        try {
+          const res = await supabase.from('album').select('*', { count: 'exact', head: true });
+          return res.count ?? 0;
+        } catch {
+          return 0;
+        }
+      })(),
+      (async () => {
+        try {
+          const res = await supabase
+            .from('headfi')
+            .select('*', { count: 'exact', head: true })
+            .eq('status2', '보유중');
+          return res.count ?? 0;
+        } catch {
+          return 0;
+        }
+      })(),
+      (async () => {
+        try {
+          const res = await supabase
+            .from('album_listen_history')
+            .select('*', { count: 'exact', head: true });
+          return res.count ?? 0;
+        } catch {
+          return 0;
+        }
+      })(),
+    ]);
+    return { totalAlbums, totalHeadfi, monthlyListens };
+  })();
 
-  const monthlyListens = listenCountRes.count ?? 0;
+  const headfiCategoriesPromise: Promise<Pick<Headfi, 'category'>[]> = (async () => {
+    try {
+      const headfiCatsRes = await fetchSmallTableRows<{
+        category: string | null;
+        status2: string | null;
+      }>(({ countExact }) =>
+        supabase
+          .from('headfi')
+          .select('category, status2', selectCountOptions(countExact))
+          .not('status2', 'in', '(방출,양도)'),
+      );
+      return headfiCatsRes.data as Pick<Headfi, 'category'>[];
+    } catch {
+      return [];
+    }
+  })();
 
-  const weeklyHistoryRows = weeklyHistoryRes.data;
-  const weeklyAlbumIds = [
-    ...new Set(
-      weeklyHistoryRows
-        .map((row) => row.album_id)
-        .filter((id): id is number => Number.isInteger(id)),
-    ),
-  ];
+  const weeklyPromise: Promise<DashboardWeekly> = (async () => {
+    try {
+      const weeklyHistoryRes = await fetchAllRows<{
+        album_id: number | null;
+        listened_at: string | null;
+      }>(({ countExact }) =>
+        supabase
+          .from('album_listen_history')
+          .select('album_id, listened_at', selectCountOptions(countExact))
+          .gte('listened_at', weekStartKey)
+          .order('listened_at', { ascending: false }),
+      );
 
-  const todayCandidateCount = todayCandidateCountRes.count;
-  const todayOffset =
-    todayCandidateCount && todayCandidateCount > 0
-      ? hashDateKey(seoulDateKey(now)) % todayCandidateCount
-      : null;
+      const weeklyHistoryRows = weeklyHistoryRes.data;
+      const weeklyAlbumIds = [
+        ...new Set(
+          weeklyHistoryRows
+            .map((row) => row.album_id)
+            .filter((id): id is number => Number.isInteger(id)),
+        ),
+      ];
 
-  const [weeklyAlbumsRes, todayAlbumRes] = await Promise.all([
-    weeklyAlbumIds.length > 0
-      ? supabase
-          .from('album')
-          .select('id, album_name, artist, co_artists, genre1, cover_image_url, release_date')
-          .in('id', weeklyAlbumIds)
-      : Promise.resolve({ data: null }),
-    todayOffset === null
-      ? Promise.resolve({ data: null })
-      : supabase
-          .from('album')
-          .select(
-            'id, album_name, artist, cover_image_url, genre1, genre2, release_date, album_type, year, all_time_tier, owns_cd, owns_lp, owns_cassette, ai_recommended_headphone_ids, dominant_colors',
-          )
-          .or(TODAY_ALBUM_CANDIDATE_FILTER)
-          .or(TODAY_ALBUM_NOT_CLASSIC_FILTER)
-          .order('id')
-          .range(todayOffset, todayOffset),
-  ]);
+      const weeklyAlbumsRes =
+        weeklyAlbumIds.length > 0
+          ? await supabase
+              .from('album')
+              .select('id, album_name, artist, co_artists, genre1, cover_image_url, release_date')
+              .in('id', weeklyAlbumIds)
+          : { data: null };
 
-  const weeklyAlbums = (weeklyAlbumsRes.data ?? []) as Album[];
-  const todayAlbum = ((todayAlbumRes.data ?? [])[0] ?? null) as TodayAlbum | null;
+      const weeklyAlbums = (weeklyAlbumsRes.data ?? []) as Album[];
+      const weeklyHot = buildWeeklyHotSnapshot(weeklyAlbums, weeklyHistoryRows, now, 3);
 
-  const weeklyHot = buildWeeklyHotSnapshot(weeklyAlbums, weeklyHistoryRows, now, 3);
+      let weeklyHotArtistProfileUrl: string | null = null;
+      if (weeklyHot.hotArtist) {
+        try {
+          const { data } = await supabase
+            .from('artists')
+            .select('profile_image_url')
+            .eq('artist_name', weeklyHot.hotArtist.artistName)
+            .maybeSingle();
+          const url = data?.profile_image_url;
+          weeklyHotArtistProfileUrl =
+            typeof url === 'string' && url.trim() ? url.trim() : null;
+        } catch {
+          weeklyHotArtistProfileUrl = null;
+        }
+      }
 
-  let weeklyHotArtistProfileUrl: string | null = null;
-  if (weeklyHot.hotArtist) {
-    const { data } = await supabase
-      .from('artists')
-      .select('profile_image_url')
-      .eq('artist_name', weeklyHot.hotArtist.artistName)
-      .maybeSingle();
-    const url = data?.profile_image_url;
-    weeklyHotArtistProfileUrl =
-      typeof url === 'string' && url.trim() ? url.trim() : null;
-  }
+      return { weeklyHot, weeklyHotArtistProfileUrl };
+    } catch {
+      return emptyWeekly(now);
+    }
+  })();
+
+  const todayPromise: Promise<TodayAlbum | null> = (async () => {
+    try {
+      const todayCandidateCountRes = await supabase
+        .from('album')
+        .select('*', { count: 'exact', head: true })
+        .or(TODAY_ALBUM_CANDIDATE_FILTER)
+        .or(TODAY_ALBUM_NOT_CLASSIC_FILTER);
+
+      const todayCandidateCount = todayCandidateCountRes.count;
+      const todayOffset =
+        todayCandidateCount && todayCandidateCount > 0
+          ? hashDateKey(seoulDateKey(now)) % todayCandidateCount
+          : null;
+
+      if (todayOffset === null) return null;
+
+      const todayAlbumRes = await supabase
+        .from('album')
+        .select(
+          'id, album_name, artist, cover_image_url, genre1, genre2, release_date, album_type, year, all_time_tier, owns_cd, owns_lp, owns_cassette, ai_recommended_headphone_ids, dominant_colors',
+        )
+        .or(TODAY_ALBUM_CANDIDATE_FILTER)
+        .or(TODAY_ALBUM_NOT_CLASSIC_FILTER)
+        .order('id')
+        .range(todayOffset, todayOffset);
+
+      return ((todayAlbumRes.data ?? [])[0] ?? null) as TodayAlbum | null;
+    } catch {
+      return null;
+    }
+  })();
 
   return (
     <DashboardContent
-      totalAlbums={albumsCountRes.count ?? 0}
-      totalHeadfi={headfiCountRes.count ?? 0}
-      monthlyListens={monthlyListens}
-      headfiCategoryRows={headfiCatsRes.data as Pick<Headfi, 'category'>[]}
-      weeklyHot={weeklyHot}
-      weeklyHotArtistProfileUrl={weeklyHotArtistProfileUrl}
-      todayAlbum={todayAlbum}
+      countsPromise={countsPromise}
+      headfiCategoriesPromise={headfiCategoriesPromise}
+      weeklyPromise={weeklyPromise}
+      todayPromise={todayPromise}
     />
   );
 }

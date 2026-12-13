@@ -14,7 +14,7 @@ type RouteSkeletonProps = {
   showTabs?: boolean;
 };
 
-function Pulse({ className, style }: { className?: string; style?: CSSProperties }) {
+export function Pulse({ className, style }: { className?: string; style?: CSSProperties }) {
   return (
     <div
       className={`animate-pulse ${className ?? ''}`.trim()}

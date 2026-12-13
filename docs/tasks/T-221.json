@@ -1,0 +1,44 @@
+{
+  "id": "T-221",
+  "feature_id": "UX-014",
+  "reason": "new",
+  "origin": "JW 지시(2026-12-13) — 화면 로딩 0.1초 목표 검토(docs/reports/perf-load-review.md) 개선안 2번",
+  "review": "codex",
+  "goal": "앨범·아티스트 저장·삭제 등으로 카탈로그 캐시가 무효화(stale)된 직후 다시 앨범·아티스트 화면에 들어올 때, 같은 사용자의 이전 캐시 값을 먼저 보여주고 뒤에서 최신 값으로 갱신한다. 지금은 stale이면 로딩 표시 후 force 조회를 기다려 빈 화면이 생긴다. 삭제한 앨범이 이전 값에 다시 나타나지 않게 한다.",
+  "context": "근거: docs/reports/perf-load-review.md 2절 '/albums·/artists·/classic' 마지막 문단과 3절 2번. 현재 흐름: src/lib/catalogLibraryCache.ts의 getFreshCatalogLibraryCache(userId)는 stale이면 null을 돌려주고(약 63~67행), src/app/albums/_components/AlbumsLibraryContent.tsx 약 200~231행과 src/app/artists/_components/ArtistsLibraryContent.tsx 약 395~420행은 그때 setIsLoading(true) 후 ensureCatalogLibrary({userId, force:true})를 기다린다. invalidateCatalogLibraryCache()는 cache.stale=true만 세우고 data는 남긴다(79~84행). 호출처가 많다(AlbumInfoSection, AlbumDetailModal, useAlbumMutations, AlbumListenHistorySection, ArtistDetailModal, ArtistsLibraryContent, DashboardContent, GlobalAlbumPlayer, AlbumDiaryContent, HeadfiMatchContent, HeadfiLibraryContent). 호출처는 무엇이 바뀌었는지 알려주지 않으므로 stale 값에는 방금 한 수정이 반영되지 않았을 수 있다. 제안 설계(더 나은 안이 있으면 반박 가능): ① 캐시 모듈에 stale 스냅샷 조회 함수를 추가한다. 같은 userId이고 data가 있으면 stale이어도 반환한다. ② 두 Content는 fresh가 없고 같은 사용자의 stale 스냅샷이 있으면 그것을 적용하고 로딩 표시 없이(isLoading false) 보여준 뒤 백그라운드에서 force 조회해 결과를 적용한다. 갱신 중임을 알리는 작은 표시를 둔다(기존 디자인 톤, 레이아웃 이동 없이). ③ 삭제 직후 이전 값에 삭제한 앨범이 다시 보이지 않도록, 앨범 삭제 성공 경로(src/app/albums/_hooks/useAlbumMutations.ts 등 실제 삭제 호출처)에서 캐시 모듈의 삭제 표시(tombstone) 또는 캐시 내 앨범 제거 함수를 호출하고, stale 스냅샷은 이를 반영해 돌려준다. 새 최신 조회가 끝나면 표시를 초기화한다. ④ 편집 저장으로 값이 바뀐 앨범은 이전 값이 잠깐 보일 수 있다. 이를 줄이려면 저장 성공 시 반환된 행으로 캐시 항목을 갱신할 수 있는 곳만 갱신하고, 그 외는 갱신 표시로 충분하다. 계정 혼입 방지: userId 불일치 시 stale 스냅샷을 쓰지 않는다. 로그아웃·계정 변경 시 clearCatalogLibraryCache는 기존 동작을 유지한다. 인증 미확정 시 사용 금지. 보류 결정 D-028(docs/decisions.tsv): ensureCatalogLibrary·revalidateCatalogLibrary 본문은 이번에도 바꾸지 않는다. 이전 TASK(T-220)의 scope·done은 잊고 이 TASK만 따른다. 과거 사례(출처 [[myaudio]], [진술]): 점진 표시로 바꾸며 재조회·대상 전환 경합이 생겨 수정했고, 화면 갱신 가드가 데이터 저장까지 막은 적이 있어 가드와 저장을 분리해야 한다.",
+  "scope": {
+    "in": [
+      "src/lib/catalogLibraryCache.ts (stale 스냅샷 조회·삭제 표시 함수 추가. ensure·revalidate 본문 변경 금지)",
+      "src/app/albums/_components/AlbumsLibraryContent.tsx (fetchLibrary의 stale 처리, 갱신 중 표시)",
+      "src/app/artists/_components/ArtistsLibraryContent.tsx (fetchLibrary의 stale 처리, 갱신 중 표시)",
+      "앨범 삭제 성공 경로(src/app/albums/_hooks/useAlbumMutations.ts 등)에서 삭제 표시를 남기는 호출",
+      "표시 컴포넌트가 필요하면 작은 파일 하나",
+      "src/components/CatalogLibraryRefreshingHint.tsx 위치·표시 방식 조정",
+      "src/components/AlbumPageHeader 등 헤더 컴포넌트는 표시 위치를 흐름 안에 두는 데 꼭 필요한 최소 변경만"
+    ],
+    "out": [
+      "홈 page.tsx·DashboardContent 조회 구조(T-222)",
+      "모달 지연 로드·이미지·글꼴(T-223)",
+      "앨범 요약·이력 캐시 분리 등 조회 구조 변경",
+      "ensureCatalogLibrary·revalidateCatalogLibrary 본문 변경",
+      "AlbumForm 수정, DB 스키마·SQL, 인증 변경",
+      "feature_list·docs/specs·passes 수정"
+    ]
+  },
+  "done": [
+    "앨범 수정·삭제 등으로 캐시가 stale이 된 뒤 앨범·아티스트 화면에 다시 들어오면 같은 사용자의 이전 목록이 로딩 표시 없이 즉시 보이고, 최신 조회가 끝나면 최신 값으로 바뀐다",
+    "갱신 중임을 알리는 작은 표시가 있고 최신 값이 적용되면 사라진다. 조회 실패 시 이전 값을 유지하고 오류를 알린다",
+    "삭제한 앨범은 stale 스냅샷에도 나타나지 않는다",
+    "다른 사용자·인증 미확정·캐시 없음일 때는 이전처럼 로딩 후 조회하고 이전 사용자 데이터가 보이지 않는다",
+    "fresh 캐시 경로와 기존 ensure·revalidate·invalidate·clear 동작은 변하지 않는다",
+    "result에 stale 표시를 호출하는 지점과 삭제 표시를 남기는 지점을 적었다",
+    "npx tsc --noEmit, npm run lint, npm run build:check 통과",
+    "git add·commit·push·dev 서버·npm run build·브라우저 조작을 하지 않았다",
+    "검수 반영: 삭제 표시는 새 조회 결과에 해당 앨범이 없다고 확인된 때만 지운다. fresh 캐시를 읽는 경로와 ensure·revalidate 결과를 화면에 적용하는 경로 모두 삭제 표시를 거른다(ensure·revalidate 본문은 변경하지 않는다)",
+    "검수 반영: patchCatalogAlbumInCache는 캐시에 이미 있는 앨범만 갱신하고 새 행을 앞에 끼우지 않는다",
+    "검수 반영: 아티스트 화면에서 stale 목록만 보고 다른 장르로 이동하는 결정을 최신 조회가 끝날 때까지 미룬다",
+    "검수 반영: 갱신 중 표시가 헤더 버튼·탭과 겹치지 않고(모바일 포함) 레이아웃을 밀지 않으며, 중복 요청에서도 마지막 요청이 끝날 때까지 유지되고 언마운트 후 상태 변경이 없다"
+  ],
+  "status": "done",
+  "result": "검수 반영 완료.\n\n삭제 표시 흐름:\n- 추가: useAlbumMutations.deleteAlbum·ArtistsLibraryContent.handleDeleteFromModal 성공 시 markCatalogAlbumDeleted(id) → Set 추가 + 캐시 data에서 해당 앨범·이력 제거.\n- 적용: filterDeletedAlbumsFromCatalog를 getFresh·getStale·Content의 ensure/revalidate 결과 apply 전에 공통 사용. 늦은 응답에 삭제 앨범이 있어도 UI·fresh 읽기에서 걸러짐.\n- 제거: reconcileCatalogAlbumDeletedMarks — 새 조회 결과에 해당 id가 없을 때만 그 id만 Set에서 삭제. writeCatalogLibraryCache도 통째 clear 대신 reconcile. clearCatalogLibraryCache(로그아웃·계정 변경)만 Set 전체 비움. clearCatalogAlbumDeletedMarks 제거.\n\n기타 검수:\n- patchCatalogAlbumInCache: 기존 행만 갱신, 없으면 no-op.\n- Artists: isRefreshing 동안 장르 리다이렉트 보류.\n- CatalogLibraryRefreshingHint: 제목·탭 옆 흐름(invisible로 자리 고정). AlbumPageHeader statusSlot.\n- 두 Content: fetchRequestIdRef로 마지막 요청만 isRefreshing off, mountedRef로 언마운트 후 setState/toast 금지.\n\nensure·revalidate 본문 미변경(D-028/D-029 범위 밖).\n검증: tsc·lint(기존 img 경고 3)·build:check 통과. git add/commit/push·dev·build·브라우저 없음.\ngit diff --stat: catalogLibraryCache, Albums/Artists Content, AlbumPageHeader, CatalogLibraryRefreshingHint, useAlbumMutations, TASK.json.\n\n재검토 버그 수정: Albums·Artists fetchLibrary의 모든 경로 finally에서 isCurrent일 때 silent 무관하게 setIsLoading(false)+setIsRefreshing(false)를 함께 호출해, 초기 로딩 중 silent 재조회·경로 전환 시 플래그 고착을 막음(tsc·lint·build:check 통과).\n\n검수: 지적 5 / 반영 5(높음 2건 중 계정 전환 화면 적용은 patch 삽입 제거만 부분 반영) / 보류 1(D-029)\n- 삭제 표시: 새 결과에 id가 없을 때만 제거, fresh·stale·ensure·revalidate 적용 경로에 필터(catalogLibraryCache.ts)\n- patchCatalogAlbumInCache는 기존 행만 갱신\n- 아티스트 stale 목록 기준 장르 이동 보류, 갱신 중 표시를 헤더 흐름으로 이동(AlbumPageHeader statusSlot)\n- 요청 번호 가드와 isLoading·isRefreshing 해제 규칙(플래너 재검토에서 isLoading 고착 버그 발견·수정)\n브라우저 확인: 미실시(삭제 시나리오가 읽기 전용 범위 밖)."
+}

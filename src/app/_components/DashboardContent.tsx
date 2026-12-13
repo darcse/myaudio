@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BarChart3, Headphones, Package, RefreshCw } from 'lucide-react';
+import { BarChart3, Headphones, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { fetchAllRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
@@ -17,8 +17,6 @@ import { updateHeadfiInDB, uploadHeadfiFrGraphImage, uploadHeadfiDeviceImage } f
 import type { Headfi } from '@/app/headfi/types';
 import { emptyHeadfiFormData, headfiToFormData } from '@/app/headfi/utils';
 import { getClientErrorMessage } from '@/lib/supabase-error';
-import type { WeeklyHotSnapshot } from '@/lib/weeklyHot';
-import { buildSortedHeadfiCategories, HEADFI_CATEGORY_ICON } from './dashboard-icons';
 import {
   fetchMatchedHeadphonesForGear,
   type MatchedHeadphone,
@@ -31,8 +29,14 @@ import { applyAlbumProfileFieldsRetarget } from '@/app/artists/lib/updateArtistP
 import { invalidateCatalogLibraryCache } from '@/lib/catalogLibraryCache';
 import { buildListenHistoryIndex } from '@/app/artists/utils';
 import type { ListenHistoryEntry } from '@/app/artists/types';
-import { DashboardThisWeekPanel } from './DashboardThisWeekPanel';
-import { DashboardTodayAlbum, type TodayAlbum } from './DashboardTodayAlbum';
+import {
+  DashboardCountsSlot,
+  DashboardHeadfiCard,
+  DashboardTodaySlot,
+  DashboardWeeklyCard,
+} from './DashboardHomeSlots';
+import type { DashboardCounts, DashboardWeekly } from './dashboardHomeTypes';
+import type { TodayAlbum } from './DashboardTodayAlbum';
 import { useDashboardBelowFold } from './useDashboardBelowFold';
 import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
@@ -71,13 +75,10 @@ export type MonthlyListenAlbum = {
 };
 
 type DashboardContentProps = {
-  totalAlbums: number;
-  totalHeadfi: number;
-  monthlyListens: number;
-  headfiCategoryRows: Pick<Headfi, 'category'>[];
-  weeklyHot: WeeklyHotSnapshot;
-  weeklyHotArtistProfileUrl: string | null;
-  todayAlbum: TodayAlbum | null;
+  countsPromise: Promise<DashboardCounts>;
+  headfiCategoriesPromise: Promise<Pick<Headfi, 'category'>[]>;
+  weeklyPromise: Promise<DashboardWeekly>;
+  todayPromise: Promise<TodayAlbum | null>;
 };
 
 const recentAlbumGridClass = 'grid grid-cols-2 gap-4 sm:gap-6';
@@ -88,7 +89,6 @@ const recentListenDividerStyle = {
   background: 'linear-gradient(90deg, transparent, var(--border), transparent)',
 };
 const recentHeadfiGridClass = 'grid grid-cols-2 gap-4 sm:gap-6';
-const summaryCardClass = 'card-glass flex flex-col overflow-hidden p-4';
 const bottomListenCarouselClass =
   'card-glass flex flex-col overflow-hidden p-5 lg:col-span-3 lg:row-span-2';
 const bottomRowClass = 'grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-6';
@@ -157,19 +157,13 @@ function albumFormDataFromItem(item: Album): AlbumFormData {
 }
 
 export function DashboardContent({
-  totalAlbums,
-  totalHeadfi,
-  monthlyListens,
-  headfiCategoryRows,
-  weeklyHot,
-  weeklyHotArtistProfileUrl,
-  todayAlbum,
+  countsPromise,
+  headfiCategoriesPromise,
+  weeklyPromise,
+  todayPromise,
 }: DashboardContentProps) {
   const router = useRouter();
   const isAuthenticated = useAuthState();
-  const ownedHeadfiListHref = `/headfi?status=${encodeURIComponent('보유중')}`;
-  const sortedHeadfiCategories = buildSortedHeadfiCategories(headfiCategoryRows);
-  const ownedHeadfiTotal = sortedHeadfiCategories.reduce((sum, [, n]) => sum + n, 0);
 
   const [viewingAlbum, setViewingAlbum] = useState<Album | null>(null);
   const [viewingHeadfi, setViewingHeadfi] = useState<Headfi | null>(null);
@@ -528,94 +522,21 @@ export function DashboardContent({
         </button>
       </h1>
 
-      <div
-        className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-b pb-4 text-sm tabular-nums"
-        style={{ borderColor: 'var(--border)' }}
-      >
-        <span>
-          <span className="opacity-60">앨범</span> {totalAlbums}
-        </span>
-        <span className="opacity-40" aria-hidden>
-          ·
-        </span>
-        <span>
-          <span className="opacity-60">기기</span> {totalHeadfi}
-        </span>
-        <span className="opacity-40" aria-hidden>
-          ·
-        </span>
-        <span>
-          <span className="opacity-60">최근 청취</span> {monthlyListens}
-        </span>
-      </div>
+      <DashboardCountsSlot countsPromise={countsPromise} />
 
       <div className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-stretch">
-        <div className={summaryCardClass}>
-          <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
-            <Link
-              href={`/headfi?status=${encodeURIComponent('보유중')}`}
-              className="inline-flex min-w-0 items-center rounded-lg transition-opacity hover:opacity-90"
-            >
-              <h2 className="flex items-center gap-2 text-[15px] font-semibold opacity-80">
-                <Headphones className="size-4 shrink-0 opacity-80" strokeWidth={1.5} aria-hidden />
-                보유 기기
-              </h2>
-            </Link>
-            <Link
-              href={ownedHeadfiListHref}
-              className="shrink-0 rounded-full px-3 py-1 text-sm font-bold tabular-nums transition-opacity hover:opacity-90"
-              style={{ background: 'var(--badge-bg)', color: 'var(--accent)' }}
-            >
-              {ownedHeadfiTotal}대
-            </Link>
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col">
-            {sortedHeadfiCategories.length === 0 ? (
-              <p className="flex flex-1 items-center text-sm opacity-60">보유 중인 기기가 없습니다.</p>
-            ) : (
-              <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-2">
-                {sortedHeadfiCategories.map(([cat, count]) => (
-                  <Link
-                    key={cat}
-                    href={`/headfi?category=${encodeURIComponent(cat)}&status=${encodeURIComponent('보유중')}`}
-                    className="flex min-h-[2.75rem] min-w-0 flex-row items-center justify-start gap-2 rounded-xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] px-2.5 py-2 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--border))]"
-                  >
-                    <span className="shrink-0 [&_svg]:size-4" style={{ color: 'var(--foreground)', opacity: 0.7 }}>
-                      {HEADFI_CATEGORY_ICON[cat] ?? <Package className="size-4" strokeWidth={1.5} />}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="shrink-0 text-sm font-bold tabular-nums leading-none">{count}</span>
-                      <span className="min-w-0 truncate text-[10px] leading-tight opacity-60">{cat}</span>
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className={summaryCardClass}>
-          <DashboardThisWeekPanel
-            weekRange={weeklyHot.weekRange}
-            hotArtist={weeklyHot.hotArtist}
-            hotAlbums={weeklyHot.hotAlbums}
-            stats={weeklyHot.stats}
-            artistProfileUrl={weeklyHotArtistProfileUrl}
-            onAlbumClick={(albumId) => void openAlbumById(albumId)}
-            onArtistClick={(artistName) => void openArtistByName(artistName)}
-          />
-        </div>
-
-        {todayAlbum ? (
-          <div className="order-first lg:order-none">
-            <DashboardTodayAlbum
-              album={todayAlbum}
-              canGenerate={isAuthenticated === true}
-              onAlbumClick={(albumId) => void openAlbumById(albumId)}
-              onRandomClick={() => setRandomLotteryOpen(true)}
-            />
-          </div>
-        ) : null}
+        <DashboardHeadfiCard headfiCategoriesPromise={headfiCategoriesPromise} />
+        <DashboardWeeklyCard
+          weeklyPromise={weeklyPromise}
+          onAlbumClick={(albumId) => void openAlbumById(albumId)}
+          onArtistClick={(artistName) => void openArtistByName(artistName)}
+        />
+        <DashboardTodaySlot
+          todayPromise={todayPromise}
+          canGenerate={isAuthenticated === true}
+          onAlbumClick={(albumId) => void openAlbumById(albumId)}
+          onRandomClick={() => setRandomLotteryOpen(true)}
+        />
       </div>
 
       <div ref={belowFoldSentinelRef} aria-hidden />
