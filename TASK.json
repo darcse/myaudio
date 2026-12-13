@@ -1,46 +1,44 @@
 {
-  "id": "T-220",
-  "feature_id": "UX-013",
+  "id": "T-221",
+  "feature_id": "UX-014",
   "reason": "new",
-  "origin": "JW 지시(2026-12-13) — 화면 로딩 0.1초 목표 검토(docs/reports/perf-load-review.md) 개선안 1번",
+  "origin": "JW 지시(2026-12-13) — 화면 로딩 0.1초 목표 검토(docs/reports/perf-load-review.md) 개선안 2번",
   "review": "codex",
-  "goal": "앱 내 탭 이동 시 클릭 직후 100ms 안에 진행 표시와 대상 화면 틀(스켈레톤)이 보이게 하고, 자주 가는 링크(앨범·아티스트 계열)는 호버·포커스 때 카탈로그 데이터를 미리 준비해 목록이 곧바로 뜨게 한다.",
-  "context": "근거 보고서: docs/reports/perf-load-review.md 2절 '공통 경로'·'/albums·/artists·/classic'과 3절 1번. 이후 작업(T-221 저장 직후 이전 값 표시, T-222 홈 Suspense 분리, T-223 모달·표지·글꼴 경량화)은 별도 TASK라 이 TASK에서 하지 않는다. 현재 src/app 아래 loading.tsx가 하나도 없다. 앨범·아티스트 화면은 서버 래퍼 아래 클라이언트 Content가 마운트 후 effect로 조회한다(src/app/albums/_components/AlbumsLibraryContent.tsx 약 200~231행, src/app/artists/_components/ArtistsLibraryContent.tsx 약 372~420행). 공유 캐시와 진행 중 요청 공유는 이미 있다(src/lib/catalogLibraryCache.ts ensureCatalogLibrary 131행 부근, getFreshCatalogLibraryCache 63행, resolveCatalogCacheUserId 217행). 내비게이션: src/components/Navigation.tsx(Link 사용). 접근 방식 제안(더 나은 설계가 있으면 반박 가능): ① 주요 라우트(albums, artists, classic, headfi, insights, works, lyrics, recordshelf)에 loading.tsx로 화면 틀 스켈레톤을 둔다. 스켈레톤은 기존 화면의 헤더·카드 그리드 크기와 맞춰 레이아웃 이동을 줄인다. ② Navigation에서 클릭 직후 진행 표시를 준다(이동 중 상태). ③ 앨범·아티스트·Classic 링크의 호버·포커스 진입 때 ensureCatalogLibrary로 데이터를 미리 준비하되 한 번에 한 대상만, 중복 요청은 기존 진행 중 요청 공유를 쓰고, 인증 확정 전에는 선조회하지 않는다(resolveCatalogCacheUserId 기준). 계정 혼입 방지: 로그아웃·계정 변경 시 캐시 폐기는 기존 동작을 유지한다(src/hooks/useAuthState.ts, Navigation.tsx 약 59행). 과거 사례(출처 [[myaudio]], [진술]): 점진 표시로 바꾸며 재조회·대상 전환 경합이 생겨 수정했고, 화면 갱신 가드가 데이터 저장까지 막은 적이 있어 가드와 저장을 분리해야 한다. 이전 TASK(T-219)의 scope·done은 잊고 이 TASK만 따른다. CONVENTIONS.md·DESIGN.md가 있으면 디자인 기준을 따른다.",
+  "goal": "앨범·아티스트 저장·삭제 등으로 카탈로그 캐시가 무효화(stale)된 직후 다시 앨범·아티스트 화면에 들어올 때, 같은 사용자의 이전 캐시 값을 먼저 보여주고 뒤에서 최신 값으로 갱신한다. 지금은 stale이면 로딩 표시 후 force 조회를 기다려 빈 화면이 생긴다. 삭제한 앨범이 이전 값에 다시 나타나지 않게 한다.",
+  "context": "근거: docs/reports/perf-load-review.md 2절 '/albums·/artists·/classic' 마지막 문단과 3절 2번. 현재 흐름: src/lib/catalogLibraryCache.ts의 getFreshCatalogLibraryCache(userId)는 stale이면 null을 돌려주고(약 63~67행), src/app/albums/_components/AlbumsLibraryContent.tsx 약 200~231행과 src/app/artists/_components/ArtistsLibraryContent.tsx 약 395~420행은 그때 setIsLoading(true) 후 ensureCatalogLibrary({userId, force:true})를 기다린다. invalidateCatalogLibraryCache()는 cache.stale=true만 세우고 data는 남긴다(79~84행). 호출처가 많다(AlbumInfoSection, AlbumDetailModal, useAlbumMutations, AlbumListenHistorySection, ArtistDetailModal, ArtistsLibraryContent, DashboardContent, GlobalAlbumPlayer, AlbumDiaryContent, HeadfiMatchContent, HeadfiLibraryContent). 호출처는 무엇이 바뀌었는지 알려주지 않으므로 stale 값에는 방금 한 수정이 반영되지 않았을 수 있다. 제안 설계(더 나은 안이 있으면 반박 가능): ① 캐시 모듈에 stale 스냅샷 조회 함수를 추가한다. 같은 userId이고 data가 있으면 stale이어도 반환한다. ② 두 Content는 fresh가 없고 같은 사용자의 stale 스냅샷이 있으면 그것을 적용하고 로딩 표시 없이(isLoading false) 보여준 뒤 백그라운드에서 force 조회해 결과를 적용한다. 갱신 중임을 알리는 작은 표시를 둔다(기존 디자인 톤, 레이아웃 이동 없이). ③ 삭제 직후 이전 값에 삭제한 앨범이 다시 보이지 않도록, 앨범 삭제 성공 경로(src/app/albums/_hooks/useAlbumMutations.ts 등 실제 삭제 호출처)에서 캐시 모듈의 삭제 표시(tombstone) 또는 캐시 내 앨범 제거 함수를 호출하고, stale 스냅샷은 이를 반영해 돌려준다. 새 최신 조회가 끝나면 표시를 초기화한다. ④ 편집 저장으로 값이 바뀐 앨범은 이전 값이 잠깐 보일 수 있다. 이를 줄이려면 저장 성공 시 반환된 행으로 캐시 항목을 갱신할 수 있는 곳만 갱신하고, 그 외는 갱신 표시로 충분하다. 계정 혼입 방지: userId 불일치 시 stale 스냅샷을 쓰지 않는다. 로그아웃·계정 변경 시 clearCatalogLibraryCache는 기존 동작을 유지한다. 인증 미확정 시 사용 금지. 보류 결정 D-028(docs/decisions.tsv): ensureCatalogLibrary·revalidateCatalogLibrary 본문은 이번에도 바꾸지 않는다. 이전 TASK(T-220)의 scope·done은 잊고 이 TASK만 따른다. 과거 사례(출처 [[myaudio]], [진술]): 점진 표시로 바꾸며 재조회·대상 전환 경합이 생겨 수정했고, 화면 갱신 가드가 데이터 저장까지 막은 적이 있어 가드와 저장을 분리해야 한다.",
   "scope": {
     "in": [
-      "src/app/**/loading.tsx 신규(albums, artists, classic, headfi, insights, works, lyrics, recordshelf 범위)",
-      "스켈레톤 공용 컴포넌트 신규(필요 시 src/components 아래 한 파일)",
-      "src/components/Navigation.tsx (클릭 직후 진행 표시, 호버·포커스 선조회 호출)",
-      "src/lib/catalogLibraryCache.ts (선조회용 얇은 진입 함수 추가가 필요할 때만, 기존 함수 동작 변경 금지)",
-      "하위 라우트용 loading.tsx(null 반환): albums/diary, albums/stats, headfi/stats, lyrics/[albumId]/[trackId]/edit 등 상위 스켈레톤과 화면이 다른 하위 page",
-      "src/lib/catalogLibraryCache.ts (선조회 경합 방어용 세대 조회 함수 추가. ensure·revalidate 본문은 변경하지 않는다)",
-      "각 라우트 page.tsx의 Suspense fallback('로딩 중...' 문구)을 해당 loading.tsx와 같은 RouteSkeleton으로 교체(albums, artists, classic/albums, classic/artists, recordshelf, works, lyrics, headfi, insights 중 실제 해당하는 곳만)"
+      "src/lib/catalogLibraryCache.ts (stale 스냅샷 조회·삭제 표시 함수 추가. ensure·revalidate 본문 변경 금지)",
+      "src/app/albums/_components/AlbumsLibraryContent.tsx (fetchLibrary의 stale 처리, 갱신 중 표시)",
+      "src/app/artists/_components/ArtistsLibraryContent.tsx (fetchLibrary의 stale 처리, 갱신 중 표시)",
+      "앨범 삭제 성공 경로(src/app/albums/_hooks/useAlbumMutations.ts 등)에서 삭제 표시를 남기는 호출",
+      "표시 컴포넌트가 필요하면 작은 파일 하나",
+      "src/components/CatalogLibraryRefreshingHint.tsx 위치·표시 방식 조정",
+      "src/components/AlbumPageHeader 등 헤더 컴포넌트는 표시 위치를 흐름 안에 두는 데 꼭 필요한 최소 변경만"
     ],
     "out": [
-      "캐시 무효화 규칙·저장 직후 이전 값 표시(T-221)",
-      "홈 page.tsx와 DashboardContent 변경(T-222)",
-      "모달 지연 로드·이미지 lazy·글꼴 변경(T-223)",
-      "앨범 요약·이력 캐시 분리 등 데이터 조회 구조 변경",
-      "DB 스키마·SQL",
-      "인증·proxy.ts 변경",
+      "홈 page.tsx·DashboardContent 조회 구조(T-222)",
+      "모달 지연 로드·이미지·글꼴(T-223)",
+      "앨범 요약·이력 캐시 분리 등 조회 구조 변경",
+      "ensureCatalogLibrary·revalidateCatalogLibrary 본문 변경",
+      "AlbumForm 수정, DB 스키마·SQL, 인증 변경",
       "feature_list·docs/specs·passes 수정"
     ]
   },
   "done": [
-    "주요 라우트에서 클릭 직후 대상 화면 틀(스켈레톤)이 표시되고 실제 화면으로 바뀔 때 레이아웃이 크게 움직이지 않는다",
-    "Navigation에서 이동 중임을 알리는 진행 표시가 클릭 직후 나타나고 이동이 끝나거나 실패하면 사라진다",
-    "앨범·아티스트·Classic 링크의 호버·포커스 진입 때 카탈로그 데이터를 한 번에 한 대상만 미리 준비하고, 인증이 확정되지 않았거나 이미 유효한 캐시가 있으면 요청하지 않는다",
-    "로그아웃·계정 변경 시 이전 사용자의 목록이 선조회 결과로 남지 않는다",
-    "기존 카탈로그 캐시의 무효화·재검사 동작과 각 화면의 데이터 결과는 이전과 같다",
-    "result에 스켈레톤을 둔 라우트 목록과 선조회 대상·조건을 적었다",
-    "npx tsc --noEmit, npm run lint 통과(구조가 바뀌므로 npm run build:check도 통과)",
+    "앨범 수정·삭제 등으로 캐시가 stale이 된 뒤 앨범·아티스트 화면에 다시 들어오면 같은 사용자의 이전 목록이 로딩 표시 없이 즉시 보이고, 최신 조회가 끝나면 최신 값으로 바뀐다",
+    "갱신 중임을 알리는 작은 표시가 있고 최신 값이 적용되면 사라진다. 조회 실패 시 이전 값을 유지하고 오류를 알린다",
+    "삭제한 앨범은 stale 스냅샷에도 나타나지 않는다",
+    "다른 사용자·인증 미확정·캐시 없음일 때는 이전처럼 로딩 후 조회하고 이전 사용자 데이터가 보이지 않는다",
+    "fresh 캐시 경로와 기존 ensure·revalidate·invalidate·clear 동작은 변하지 않는다",
+    "result에 stale 표시를 호출하는 지점과 삭제 표시를 남기는 지점을 적었다",
+    "npx tsc --noEmit, npm run lint, npm run build:check 통과",
     "git add·commit·push·dev 서버·npm run build·브라우저 조작을 하지 않았다",
-    "검수 반영: 선조회는 로그인 확정(isAuthenticated===true)일 때만, 세션 조회·조회 중 계정 변경(세대 변화)이 있으면 이전 사용자 데이터를 캐시에 남기지 않는다",
-    "검수 반영: stale 캐시에서의 선조회 재검사 실패가 미처리 rejection이 되지 않는다",
-    "검수 반영: Cmd/Ctrl/Shift 클릭·휠 클릭에서는 진행 표시를 켜지 않는다",
-    "검수 반영: 스켈레톤의 제목·구조가 각 화면과 맞고(Classic·RecordShelf·Artists·Head-fi·Lyrics 확인), 하위 화면에서 엉뚱한 스켈레톤이 뜨지 않는다",
-    "브라우저 확인 반영: page.tsx의 Suspense fallback이 loading.tsx와 같은 스켈레톤을 써서 이동 중 스켈레톤이 '로딩 중...' 문구로 바뀌지 않는다"
+    "검수 반영: 삭제 표시는 새 조회 결과에 해당 앨범이 없다고 확인된 때만 지운다. fresh 캐시를 읽는 경로와 ensure·revalidate 결과를 화면에 적용하는 경로 모두 삭제 표시를 거른다(ensure·revalidate 본문은 변경하지 않는다)",
+    "검수 반영: patchCatalogAlbumInCache는 캐시에 이미 있는 앨범만 갱신하고 새 행을 앞에 끼우지 않는다",
+    "검수 반영: 아티스트 화면에서 stale 목록만 보고 다른 장르로 이동하는 결정을 최신 조회가 끝날 때까지 미룬다",
+    "검수 반영: 갱신 중 표시가 헤더 버튼·탭과 겹치지 않고(모바일 포함) 레이아웃을 밀지 않으며, 중복 요청에서도 마지막 요청이 끝날 때까지 유지되고 언마운트 후 상태 변경이 없다"
   ],
   "status": "done",
-  "result": "브라우저 확인 반영: page Suspense fallback을 loading과 같은 스켈레톤으로 교체.\n\n교체한 page:\n- src/app/albums/page.tsx → AlbumsPageSkeleton\n- src/app/artists/page.tsx → ArtistsPageSkeleton\n- src/app/classic/albums/page.tsx → AlbumsPageSkeleton\n- src/app/classic/artists/page.tsx → ArtistsPageSkeleton\n- src/app/recordshelf/page.tsx → RecordShelfPageSkeleton\n- src/app/headfi/page.tsx → HeadfiPageSkeleton\n- src/app/lyrics/page.tsx → LyricsPageSkeleton\n- src/app/works/page.tsx → WorksPageSkeleton\n- src/app/insights/page.tsx LoadingFallback → InsightsPageSkeleton\n\n공유: RouteSkeleton.tsx에 *PageSkeleton 헬퍼를 두고 loading.tsx와 page fallback이 동일 컴포넌트를 사용. diary/match 등 하위·범위 밖 page와 Content 내부 '로딩 중...'은 미변경.\n\n검증: tsc 통과, lint 통과(기존 img 경고 3), build:check 통과. git add/commit/push·dev·build·브라우저 없음.\n\n검수: 지적 6 / 반영 6(높음 1건은 선조회 쪽만 부분 반영) / 반박 1(아티스트 링크 선조회) · 보류 1(ensure 세대 불일치 저장)\n- 선조회 계정 경합: 세대 확인·재검증 추가(catalogLibraryCache.ts)\n- stale 선조회 revalidate 대기·실패 처리, 로그인 확정 시에만 선조회(Navigation.tsx)\n- 수정키·휠 클릭 진행 표시 제외(Navigation.tsx)\n- 스켈레톤 라우트별 일치, 하위 라우트 null loading(RouteSkeleton.tsx, loading.tsx)\n브라우저 확인(codex, 에고 라이트): 진행 바 10~15ms, 선조회 중복 0회 통과. page Suspense fallback의 '로딩 중...' 문구 노출을 발견해 스켈레톤으로 교체. 개발 서버 첫 클릭 지연(546~1333ms)은 라우트 컴파일 포함이라 배포 환경 측정 필요. 가사 편집 화면은 미확인."
+  "result": "검수 반영 완료.\n\n삭제 표시 흐름:\n- 추가: useAlbumMutations.deleteAlbum·ArtistsLibraryContent.handleDeleteFromModal 성공 시 markCatalogAlbumDeleted(id) → Set 추가 + 캐시 data에서 해당 앨범·이력 제거.\n- 적용: filterDeletedAlbumsFromCatalog를 getFresh·getStale·Content의 ensure/revalidate 결과 apply 전에 공통 사용. 늦은 응답에 삭제 앨범이 있어도 UI·fresh 읽기에서 걸러짐.\n- 제거: reconcileCatalogAlbumDeletedMarks — 새 조회 결과에 해당 id가 없을 때만 그 id만 Set에서 삭제. writeCatalogLibraryCache도 통째 clear 대신 reconcile. clearCatalogLibraryCache(로그아웃·계정 변경)만 Set 전체 비움. clearCatalogAlbumDeletedMarks 제거.\n\n기타 검수:\n- patchCatalogAlbumInCache: 기존 행만 갱신, 없으면 no-op.\n- Artists: isRefreshing 동안 장르 리다이렉트 보류.\n- CatalogLibraryRefreshingHint: 제목·탭 옆 흐름(invisible로 자리 고정). AlbumPageHeader statusSlot.\n- 두 Content: fetchRequestIdRef로 마지막 요청만 isRefreshing off, mountedRef로 언마운트 후 setState/toast 금지.\n\nensure·revalidate 본문 미변경(D-028/D-029 범위 밖).\n검증: tsc·lint(기존 img 경고 3)·build:check 통과. git add/commit/push·dev·build·브라우저 없음.\ngit diff --stat: catalogLibraryCache, Albums/Artists Content, AlbumPageHeader, CatalogLibraryRefreshingHint, useAlbumMutations, TASK.json.\n\n재검토 버그 수정: Albums·Artists fetchLibrary의 모든 경로 finally에서 isCurrent일 때 silent 무관하게 setIsLoading(false)+setIsRefreshing(false)를 함께 호출해, 초기 로딩 중 silent 재조회·경로 전환 시 플래그 고착을 막음(tsc·lint·build:check 통과).\n\n검수: 지적 5 / 반영 5(높음 2건 중 계정 전환 화면 적용은 patch 삽입 제거만 부분 반영) / 보류 1(D-029)\n- 삭제 표시: 새 결과에 id가 없을 때만 제거, fresh·stale·ensure·revalidate 적용 경로에 필터(catalogLibraryCache.ts)\n- patchCatalogAlbumInCache는 기존 행만 갱신\n- 아티스트 stale 목록 기준 장르 이동 보류, 갱신 중 표시를 헤더 흐름으로 이동(AlbumPageHeader statusSlot)\n- 요청 번호 가드와 isLoading·isRefreshing 해제 규칙(플래너 재검토에서 isLoading 고착 버그 발견·수정)\n브라우저 확인: 미실시(삭제 시나리오가 읽기 전용 범위 밖)."
 }

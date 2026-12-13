@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
@@ -35,10 +35,15 @@ import {
 } from '@/lib/catalogScope';
 import {
   ensureCatalogLibrary,
+  filterDeletedAlbumsFromCatalog,
   getFreshCatalogLibraryCache,
+  getStaleCatalogLibrarySnapshot,
+  reconcileCatalogAlbumDeletedMarks,
   revalidateCatalogLibrary,
   resolveCatalogCacheUserId,
+  type CatalogLibraryData,
 } from '@/lib/catalogLibraryCache';
+import { CatalogLibraryRefreshingHint } from '@/components/CatalogLibraryRefreshingHint';
 import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
 const initialFormData: AlbumFormData = {
@@ -91,6 +96,9 @@ export function AlbumsLibraryContent({
   const [library, setLibrary] = useState<Album[]>([]);
   const [artistNameAltByName, setArtistNameAltByName] = useState<Record<string, string | null>>({});
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const mountedRef = useRef(true);
+  const fetchRequestIdRef = useRef(0);
   const isClassicScope = !physicalOwnedOnly && catalogScope === 'classic';
   const albumsBasePath = physicalOwnedOnly ? '/recordshelf' : catalogAlbumsPath(catalogScope);
   const showScoreFilter = isAuthenticated === true && !physicalOwnedOnly && !isClassicScope;
@@ -165,10 +173,34 @@ export function AlbumsLibraryContent({
     [],
   );
 
+  const applyFetchedCatalog = useCallback(
+    (data: CatalogLibraryData) => {
+      reconcileCatalogAlbumDeletedMarks(data);
+      const filtered = filterDeletedAlbumsFromCatalog(data);
+      applyCatalogSnapshot(filtered.albums, filtered.artistsMeta);
+    },
+    [applyCatalogSnapshot],
+  );
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const fetchLibrary = useCallback(
     async (silent = false) => {
+      const requestId = ++fetchRequestIdRef.current;
+      const isCurrent = () => mountedRef.current && requestId === fetchRequestIdRef.current;
+      const clearFetchFlags = () => {
+        if (!isCurrent()) return;
+        setIsLoading(false);
+        setIsRefreshing(false);
+      };
+
       if (physicalOwnedOnly) {
-        if (!silent) setIsLoading(true);
+        if (!silent && isCurrent()) setIsLoading(true);
         try {
           const client = createClient();
           const [albumRes, artistsRes] = await Promise.all([
@@ -185,6 +217,7 @@ export function AlbumsLibraryContent({
                 .select('artist_name, name_alt', selectCountOptions(countExact)),
             ),
           ]);
+          if (!isCurrent()) return;
           setLibrary(albumRes.data);
           if (artistsRes.error) {
             setArtistNameAltByName({});
@@ -192,21 +225,44 @@ export function AlbumsLibraryContent({
             setArtistNameAltByName(buildArtistNameAltMap(artistsRes.data));
           }
         } finally {
-          if (!silent) setIsLoading(false);
+          clearFetchFlags();
         }
         return;
       }
 
       const userId = await resolveCatalogCacheUserId();
+      if (!isCurrent()) return;
+
       const freshCached = getFreshCatalogLibraryCache(userId);
       if (freshCached) {
         applyCatalogSnapshot(freshCached.albums, freshCached.artistsMeta);
-        if (!silent) setIsLoading(false);
+        setIsLoading(false);
         try {
           const fresh = await revalidateCatalogLibrary(userId);
-          applyCatalogSnapshot(fresh.albums, fresh.artistsMeta);
+          if (!isCurrent()) return;
+          applyFetchedCatalog(fresh);
         } catch {
           /* keep cached */
+        } finally {
+          clearFetchFlags();
+        }
+        return;
+      }
+
+      const staleCached = getStaleCatalogLibrarySnapshot(userId);
+      if (staleCached) {
+        applyCatalogSnapshot(staleCached.albums, staleCached.artistsMeta);
+        setIsLoading(false);
+        setIsRefreshing(true);
+        try {
+          const fresh = await ensureCatalogLibrary({ userId, force: true });
+          if (!isCurrent()) return;
+          applyFetchedCatalog(fresh);
+        } catch {
+          if (!isCurrent()) return;
+          toast.error('앨범 목록을 불러오지 못했습니다.');
+        } finally {
+          clearFetchFlags();
         }
         return;
       }
@@ -214,16 +270,18 @@ export function AlbumsLibraryContent({
       if (!silent) setIsLoading(true);
       try {
         const fresh = await ensureCatalogLibrary({ userId, force: true });
-        applyCatalogSnapshot(fresh.albums, fresh.artistsMeta);
+        if (!isCurrent()) return;
+        applyFetchedCatalog(fresh);
       } catch {
+        if (!isCurrent()) return;
         toast.error('앨범 목록을 불러오지 못했습니다.');
         setLibrary([]);
         setArtistNameAltByName({});
       } finally {
-        if (!silent) setIsLoading(false);
+        clearFetchFlags();
       }
     },
-    [applyCatalogSnapshot, physicalOwnedOnly],
+    [applyCatalogSnapshot, applyFetchedCatalog, physicalOwnedOnly],
   );
 
   useEffect(() => {
@@ -513,6 +571,9 @@ export function AlbumsLibraryContent({
       <AlbumPageHeader
         title={physicalOwnedOnly ? 'RecordShelf' : 'Albums'}
         tabs={!physicalOwnedOnly ? <CatalogTabBar scope={catalogScope} /> : undefined}
+        statusSlot={
+          !physicalOwnedOnly ? <CatalogLibraryRefreshingHint visible={isRefreshing} /> : undefined
+        }
         showAlbumNav={!physicalOwnedOnly}
         isAuthenticated={isAuthenticated}
         showRegister={!physicalOwnedOnly}

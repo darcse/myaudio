@@ -6,7 +6,11 @@ import { createClient } from '@/lib/supabase/client';
 import { deleteAlbumFromDB, saveAlbumToDB, updateAlbumInDB } from '@/app/albums/actions';
 import type { Album, AlbumFormData, SelectedAlbum } from '@/app/albums/types';
 import { useAlbumPlayer } from '@/contexts/AlbumPlayerContext';
-import { invalidateCatalogLibraryCache } from '@/lib/catalogLibraryCache';
+import {
+  invalidateCatalogLibraryCache,
+  markCatalogAlbumDeleted,
+  patchCatalogAlbumInCache,
+} from '@/lib/catalogLibraryCache';
 
 function mutationErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message === 'Unauthorized'
@@ -64,6 +68,9 @@ export function useAlbumMutations({ isAuthenticated }: UseAlbumMutationsOptions)
             .select('*')
             .eq('id', updateId)
             .single();
+          if (updatedRow) {
+            patchCatalogAlbumInCache(updatedRow as Album);
+          }
           invalidateCatalogLibraryCache();
           toast.success(params.updateSuccessMessage ?? '앨범 정보가 수정되었습니다.');
           return { status: 'updated', album: updatedRow ? (updatedRow as Album) : null };
@@ -95,6 +102,7 @@ export function useAlbumMutations({ isAuthenticated }: UseAlbumMutationsOptions)
       try {
         await deleteAlbumFromDB(params.albumId);
         closeIfPlayingAlbum(params.albumId);
+        markCatalogAlbumDeleted(params.albumId);
         invalidateCatalogLibraryCache();
         toast.success('앨범이 삭제되었습니다.');
         return true;

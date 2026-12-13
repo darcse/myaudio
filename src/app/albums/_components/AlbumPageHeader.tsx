@@ -10,6 +10,7 @@ export type AlbumNavId = 'diary';
 type AlbumPageHeaderProps = {
   title?: string;
   tabs?: ReactNode;
+  statusSlot?: ReactNode;
   showAlbumNav?: boolean;
   activeNav?: AlbumNavId | null;
   isAuthenticated: boolean | null;
@@ -31,6 +32,7 @@ function navButtonClass(active: boolean): string {
 export function AlbumPageHeader({
   title = 'Albums',
   tabs,
+  statusSlot,
   showAlbumNav = true,
   activeNav,
   isAuthenticated,
@@ -55,6 +57,7 @@ export function AlbumPageHeader({
           {title}
         </h1>
         {tabs}
+        {statusSlot}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {showAlbumNav ? (

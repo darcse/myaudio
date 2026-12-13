@@ -54,12 +54,17 @@ import {
 } from '@/lib/catalogScope';
 import {
   ensureCatalogLibrary,
+  filterDeletedAlbumsFromCatalog,
   getFreshCatalogLibraryCache,
+  getStaleCatalogLibrarySnapshot,
   invalidateCatalogLibraryCache,
+  markCatalogAlbumDeleted,
+  reconcileCatalogAlbumDeletedMarks,
   revalidateCatalogLibrary,
   resolveCatalogCacheUserId,
   type CatalogLibraryData,
 } from '@/lib/catalogLibraryCache';
+import { CatalogLibraryRefreshingHint } from '@/components/CatalogLibraryRefreshingHint';
 import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
 const LG_UP_MQ = '(min-width: 1024px)';
@@ -156,6 +161,9 @@ export function ArtistsLibraryContent({
     () => new Map(),
   );
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const mountedRef = useRef(true);
+  const fetchRequestIdRef = useRef(0);
   const [artistRecord, setArtistRecord] = useState<ArtistRecord | null>(null);
   const [bioLoading, setBioLoading] = useState(false);
   const [linksSaving, setLinksSaving] = useState(false);
@@ -317,7 +325,7 @@ export function ArtistsLibraryContent({
   }, [catalogScope, summaries, selectedName]);
 
   useEffect(() => {
-    if (isLoading || !artistQuery) return;
+    if (isLoading || isRefreshing || !artistQuery) return;
     if (summaries.some((artist) => artist.name === artistQuery)) return;
     if (
       catalogScope === 'classic' &&
@@ -349,7 +357,7 @@ export function ArtistsLibraryContent({
     if (inPopular) {
       router.replace(`/artists?artist=${encodeURIComponent(artistQuery)}`);
     }
-  }, [albums, artistQuery, catalogScope, isLoading, router, summaries]);
+  }, [albums, artistQuery, catalogScope, isLoading, isRefreshing, router, summaries]);
 
   const selectedArtistStats = useMemo(
     () => (selectedArtist ? getArtistStats(selectedArtist, listenHistoryIndex) : null),
@@ -385,17 +393,63 @@ export function ArtistsLibraryContent({
     setArtistNameAltByName(buildArtistNameAltMap(data.artistsMeta));
   }, []);
 
+  const applyFetchedCatalog = useCallback(
+    (data: CatalogLibraryData) => {
+      reconcileCatalogAlbumDeletedMarks(data);
+      applyCatalogSnapshot(filterDeletedAlbumsFromCatalog(data));
+    },
+    [applyCatalogSnapshot],
+  );
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const fetchLibrary = useCallback(async () => {
+    const requestId = ++fetchRequestIdRef.current;
+    const isCurrent = () => mountedRef.current && requestId === fetchRequestIdRef.current;
+    const clearFetchFlags = () => {
+      if (!isCurrent()) return;
+      setIsLoading(false);
+      setIsRefreshing(false);
+    };
+
     const userId = await resolveCatalogCacheUserId();
+    if (!isCurrent()) return;
+
     const freshCached = getFreshCatalogLibraryCache(userId);
     if (freshCached) {
       applyCatalogSnapshot(freshCached);
       setIsLoading(false);
       try {
         const fresh = await revalidateCatalogLibrary(userId);
-        applyCatalogSnapshot(fresh);
+        if (!isCurrent()) return;
+        applyFetchedCatalog(fresh);
       } catch {
         /* keep cached */
+      } finally {
+        clearFetchFlags();
+      }
+      return;
+    }
+
+    const staleCached = getStaleCatalogLibrarySnapshot(userId);
+    if (staleCached) {
+      applyCatalogSnapshot(staleCached);
+      setIsLoading(false);
+      setIsRefreshing(true);
+      try {
+        const fresh = await ensureCatalogLibrary({ userId, force: true });
+        if (!isCurrent()) return;
+        applyFetchedCatalog(fresh);
+      } catch {
+        if (!isCurrent()) return;
+        toast.error('앨범 목록을 불러오지 못했습니다.');
+      } finally {
+        clearFetchFlags();
       }
       return;
     }
@@ -403,17 +457,19 @@ export function ArtistsLibraryContent({
     setIsLoading(true);
     try {
       const fresh = await ensureCatalogLibrary({ userId, force: true });
-      applyCatalogSnapshot(fresh);
+      if (!isCurrent()) return;
+      applyFetchedCatalog(fresh);
     } catch {
+      if (!isCurrent()) return;
       toast.error('앨범 목록을 불러오지 못했습니다.');
       setAlbums([]);
       setListenHistoryIndex(new Map());
       setArtistProfileUrls({});
       setArtistNameAltByName({});
     } finally {
-      setIsLoading(false);
+      clearFetchFlags();
     }
-  }, [applyCatalogSnapshot]);
+  }, [applyCatalogSnapshot, applyFetchedCatalog]);
 
   useEffect(() => {
     void fetchLibrary();
@@ -951,6 +1007,7 @@ export function ArtistsLibraryContent({
     try {
       await deleteAlbumFromDB(deletedId);
       closeIfPlayingAlbum(deletedId);
+      markCatalogAlbumDeleted(deletedId);
       invalidateCatalogLibraryCache();
       toast.success('앨범이 삭제되었습니다.');
       setViewingAlbum(null);
@@ -1078,7 +1135,7 @@ export function ArtistsLibraryContent({
   const pageTitle = role === 'composer' ? 'Composers' : 'Artists';
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:pb-0" style={{ color: 'var(--foreground)' }}>
+    <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:pb-0" style={{ color: 'var(--foreground)' }}>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
           <h1 className="page-title flex shrink-0 items-center gap-2">
@@ -1086,6 +1143,7 @@ export function ArtistsLibraryContent({
             {pageTitle}
           </h1>
           <CatalogTabBar scope={catalogScope} />
+          <CatalogLibraryRefreshingHint visible={isRefreshing} />
         </div>
       </div>
 

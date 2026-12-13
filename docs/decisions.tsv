@@ -27,3 +27,4 @@ D-025	2026-12-12	콤보 자동 채움은 작곡가와 같은 최빈값 방식이
 D-026	2026-12-12	추가 아티스트가 대표 이름과 같은 경우의 서버 액션 중복 검증은 두지 않는다. 클라이언트 폼에서 막고 서버는 행간 중복만 조용히 제거(작곡가와 동일). 외부에서 오는 저장 경로가 생기면 재검토	codex 검수 T-212	보류	src/app/albums/actions.ts, sanitizeCoArtistsForSave
 D-027	2026-12-13	카탈로그 선조회는 Pop & Rock·Classic 메뉴 링크에만 둔다. CatalogTabBar·아티스트 링크는 같은 카탈로그 캐시를 쓰므로 앨범 링크 호버로 이미 데워진다	codex 검수 T-220	거절	src/components/Navigation.tsx, CatalogTabBar.tsx
 D-028	2026-12-13	ensureCatalogLibrary의 then이 세대가 달라도 data==null이면 저장하는 동작과 AlbumForm의 사용자 ID 미검사는 기존 동작이라 T-220에서 바꾸지 않고 선조회 쪽만 방어. 계정 전환 경합이 실제로 보이면 별도 TASK	codex 검수 T-220	보류	src/lib/catalogLibraryCache.ts, AlbumForm.tsx
+D-029	2026-12-13	계정 전환 중 이전 사용자 응답을 화면에 적용하는 기존 경합(두 Content가 await 뒤 응답 사용자 확인 없이 적용)과 ensure then의 세대 불일치 저장은 T-221에서 바꾸지 않는다. D-028과 같은 뿌리이며 실제 증상이 보이면 별도 TASK	codex 검수 T-221	보류	AlbumsLibraryContent.tsx, ArtistsLibraryContent.tsx, src/lib/catalogLibraryCache.ts

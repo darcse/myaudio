@@ -36,6 +36,8 @@ let cache: CacheState = {
   generation: 0,
 };
 
+const deletedAlbumIds = new Set<number>();
+
 const CATALOG_REVALIDATE_TTL_MS = 60_000;
 let lastFetchedAt = 0;
 
@@ -43,6 +45,25 @@ const listeners = new Set<() => void>();
 
 function notify() {
   listeners.forEach((listener) => listener());
+}
+
+export function filterDeletedAlbumsFromCatalog(data: CatalogLibraryData): CatalogLibraryData {
+  if (deletedAlbumIds.size === 0) return data;
+  return {
+    ...data,
+    albums: data.albums.filter((album) => !deletedAlbumIds.has(album.id)),
+    listenHistory: data.listenHistory.filter((row) => !deletedAlbumIds.has(row.album_id)),
+  };
+}
+
+export function reconcileCatalogAlbumDeletedMarks(data: CatalogLibraryData) {
+  if (deletedAlbumIds.size === 0) return;
+  const presentIds = new Set(data.albums.map((album) => album.id));
+  for (const albumId of [...deletedAlbumIds]) {
+    if (!presentIds.has(albumId)) {
+      deletedAlbumIds.delete(albumId);
+    }
+  }
 }
 
 export function subscribeCatalogLibraryCache(listener: () => void): () => void {
@@ -63,10 +84,46 @@ export function isCatalogLibraryStale(): boolean {
 export function getFreshCatalogLibraryCache(userId: string | null): CatalogLibraryData | null {
   const data = cache.data;
   if (!data || data.userId !== userId || cache.stale) return null;
-  return data;
+  return filterDeletedAlbumsFromCatalog(data);
+}
+
+export function getStaleCatalogLibrarySnapshot(userId: string | null): CatalogLibraryData | null {
+  if (userId == null) return null;
+  const data = cache.data;
+  if (!data || data.userId !== userId) return null;
+  return filterDeletedAlbumsFromCatalog(data);
+}
+
+export function markCatalogAlbumDeleted(albumId: number) {
+  deletedAlbumIds.add(albumId);
+  if (!cache.data) return;
+  cache = {
+    ...cache,
+    data: {
+      ...cache.data,
+      albums: cache.data.albums.filter((album) => album.id !== albumId),
+      listenHistory: cache.data.listenHistory.filter((row) => row.album_id !== albumId),
+    },
+  };
+  notify();
+}
+
+export function patchCatalogAlbumInCache(album: Album) {
+  if (!cache.data) return;
+  const existingIndex = cache.data.albums.findIndex((row) => row.id === album.id);
+  if (existingIndex < 0) return;
+  cache = {
+    ...cache,
+    data: {
+      ...cache.data,
+      albums: cache.data.albums.map((row) => (row.id === album.id ? album : row)),
+    },
+  };
+  notify();
 }
 
 export function clearCatalogLibraryCache() {
+  deletedAlbumIds.clear();
   cache = {
     data: null,
     stale: false,
@@ -84,6 +141,7 @@ export function invalidateCatalogLibraryCache() {
 }
 
 export function writeCatalogLibraryCache(data: CatalogLibraryData) {
+  reconcileCatalogAlbumDeletedMarks(data);
   lastFetchedAt = Date.now();
   cache = {
     data,
