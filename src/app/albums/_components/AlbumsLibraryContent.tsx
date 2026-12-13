@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
@@ -11,8 +12,7 @@ import { AlbumList } from './AlbumList';
 import { AlbumMoodboard } from './AlbumMoodboard';
 import { AlbumGenreboard } from './AlbumGenreboard';
 import type { LibraryViewMode } from './albumBoardShared';
-import { AlbumLotteryModal } from './AlbumLotteryModal';
-import { MusicTasteModal, type TasteResult } from './MusicTasteModal';
+import type { TasteResult } from './MusicTasteModal';
 import { AlbumPageHeader } from './AlbumPageHeader';
 import { AlbumForm } from './AlbumForm';
 import { AlbumDetailModal } from './AlbumDetailModal';
@@ -45,6 +45,15 @@ import {
 } from '@/lib/catalogLibraryCache';
 import { CatalogLibraryRefreshingHint } from '@/components/CatalogLibraryRefreshingHint';
 import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
+
+const AlbumLotteryModal = dynamic(
+  () => import('./AlbumLotteryModal').then((m) => ({ default: m.AlbumLotteryModal })),
+  { ssr: false },
+);
+const MusicTasteModal = dynamic(
+  () => import('./MusicTasteModal').then((m) => ({ default: m.MusicTasteModal })),
+  { ssr: false },
+);
 
 const initialFormData: AlbumFormData = {
   artist: '',
@@ -303,6 +312,19 @@ export function AlbumsLibraryContent({
     const panel = searchParams.get('panel');
     if (panel === 'random') setRandomLotteryOpen(true);
   }, [searchParams]);
+
+  useEffect(() => {
+    const preload = () => {
+      void import('./AlbumLotteryModal');
+      void import('./MusicTasteModal');
+    };
+    if (typeof requestIdleCallback !== 'undefined') {
+      const id = requestIdleCallback(preload);
+      return () => cancelIdleCallback(id);
+    }
+    const t = window.setTimeout(preload, 1500);
+    return () => window.clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     setViewingItem((prev) => {
@@ -701,23 +723,25 @@ export function AlbumsLibraryContent({
         </div>
       )}
 
-      {tasteModalOpen && (
+      {tasteModalOpen ? (
         <MusicTasteModal
           result={tasteResult}
           isLoading={tasteLoading}
           onClose={() => setTasteModalOpen(false)}
         />
-      )}
+      ) : null}
 
-      <AlbumLotteryModal
-        open={randomLotteryOpen}
-        mode="catalog"
-        catalogScope={physicalOwnedOnly ? undefined : catalogScope}
-        onClose={() => setRandomLotteryOpen(false)}
-        onAlbumClick={(album) => {
-          openAlbumDetail(album);
-        }}
-      />
+      {randomLotteryOpen ? (
+        <AlbumLotteryModal
+          open={randomLotteryOpen}
+          mode="catalog"
+          catalogScope={physicalOwnedOnly ? undefined : catalogScope}
+          onClose={() => setRandomLotteryOpen(false)}
+          onAlbumClick={(album) => {
+            openAlbumDetail(album);
+          }}
+        />
+      ) : null}
 
       {viewingItem && (
         <AlbumDetailModal

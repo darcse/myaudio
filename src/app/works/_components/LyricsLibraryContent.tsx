@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Mic2, Play } from 'lucide-react';
@@ -27,8 +28,12 @@ import { LYRICS_LIBRARY_SYNC_EVENT } from '../lib/lyrics-events';
 import { useLyricsPlayer } from '@/contexts/LyricsPlayerContext';
 import { LyricsList } from './LyricsList';
 import { LyricsAlbumDetail } from './LyricsAlbumDetail';
-import { LyricsForm } from './LyricsForm';
 import { LyricsDetailModal } from './LyricsDetailModal';
+
+const LyricsForm = dynamic(
+  () => import('./LyricsForm').then((m) => ({ default: m.LyricsForm })),
+  { ssr: false },
+);
 
 const ITEMS_PER_PAGE = 20;
 
@@ -83,6 +88,18 @@ export function LyricsLibraryContent() {
   useEffect(() => {
     void fetchLibrary();
   }, [fetchLibrary]);
+
+  useEffect(() => {
+    const preload = () => {
+      void import('./LyricsForm');
+    };
+    if (typeof requestIdleCallback !== 'undefined') {
+      const id = requestIdleCallback(preload);
+      return () => cancelIdleCallback(id);
+    }
+    const t = window.setTimeout(preload, 1500);
+    return () => window.clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;

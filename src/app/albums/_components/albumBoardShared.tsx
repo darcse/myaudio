@@ -96,7 +96,13 @@ export function BoardCollage({ albums }: { albums: Album[] }) {
           style={{ background: 'var(--badge-bg)' }}
         >
           {item?.cover_image_url ? (
-            <img src={item.cover_image_url} alt="" className="absolute inset-0 w-full h-full object-cover" />
+            <img
+              src={item.cover_image_url}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center text-[10px] opacity-40">—</div>
           )}
@@ -176,7 +182,13 @@ export function BoardExpandedAlbumGrid({
               </span>
             ) : null}
             {item.cover_image_url ? (
-              <img src={item.cover_image_url} alt="" className="w-full h-full object-cover" />
+              <img
+                src={item.cover_image_url}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
             ) : (
               <div
                 className="w-full h-full flex items-center justify-center text-xs opacity-45"

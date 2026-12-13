@@ -327,7 +327,13 @@ export function LyricsTranslateLibraryContent() {
                 style={{ boxShadow: 'var(--shadow)' }}
               >
                 {card.coverImageUrl ? (
-                  <img src={card.coverImageUrl} alt="" className="h-full w-full object-cover" />
+                  <img
+                    src={card.coverImageUrl}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   <div
                     className="flex h-full w-full items-center justify-center text-xs opacity-50"
@@ -406,7 +412,13 @@ export function LyricsTranslateLibraryContent() {
                       style={{ background: 'var(--badge-bg)' }}
                     >
                       {album.cover_image_url ? (
-                        <img src={album.cover_image_url} alt="" className="h-full w-full object-cover" />
+                        <img
+                          src={album.cover_image_url}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
                       ) : null}
                     </div>
                     <div className="min-w-0 flex-1">
