@@ -219,3 +219,46 @@ export async function resolveCatalogCacheUserId(): Promise<string | null> {
   const { data } = await client.auth.getSession();
   return data.session?.user?.id ?? null;
 }
+
+export function getCatalogLibraryCacheGeneration(): number {
+  return cache.generation;
+}
+
+let catalogPrefetchInflight: Promise<void> | null = null;
+
+export function prefetchCatalogLibrary(): void {
+  if (catalogPrefetchInflight) return;
+
+  const requestToken = { current: null as Promise<void> | null };
+  const request = (async () => {
+    const generationAtStart = getCatalogLibraryCacheGeneration();
+    try {
+      const userId = await resolveCatalogCacheUserId();
+      if (getCatalogLibraryCacheGeneration() !== generationAtStart) return;
+      if (getFreshCatalogLibraryCache(userId)) return;
+
+      const existing = getCatalogLibraryCache();
+      if (existing) {
+        await revalidateCatalogLibrary(userId);
+      } else {
+        await ensureCatalogLibrary({ userId });
+      }
+
+      if (getCatalogLibraryCacheGeneration() !== generationAtStart) {
+        const currentUserId = await resolveCatalogCacheUserId();
+        const cached = getCatalogLibraryCache();
+        if (cached && cached.userId !== currentUserId) {
+          clearCatalogLibraryCache();
+        }
+      }
+    } catch {
+    } finally {
+      if (catalogPrefetchInflight === requestToken.current) {
+        catalogPrefetchInflight = null;
+      }
+    }
+  })();
+
+  requestToken.current = request;
+  catalogPrefetchInflight = request;
+}

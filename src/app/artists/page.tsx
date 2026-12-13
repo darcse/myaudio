@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
+import { ArtistsPageSkeleton } from '@/components/RouteSkeleton';
 import { ArtistsLibraryContent } from './_components/ArtistsLibraryContent';
 
 type ArtistsPageProps = {
@@ -16,7 +17,7 @@ export default async function ArtistsPage({ searchParams }: ArtistsPageProps) {
   }
 
   return (
-    <Suspense fallback={<div className="p-8 text-center opacity-70">로딩 중...</div>}>
+    <Suspense fallback={<ArtistsPageSkeleton />}>
       <ArtistsLibraryContent catalogScope="popular" />
     </Suspense>
   );

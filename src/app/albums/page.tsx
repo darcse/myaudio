@@ -1,9 +1,10 @@
 import { Suspense } from 'react';
+import { AlbumsPageSkeleton } from '@/components/RouteSkeleton';
 import { AlbumsLibraryContent } from './_components/AlbumsLibraryContent';
 
 export default function AlbumsPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center opacity-70">로딩 중...</div>}>
+    <Suspense fallback={<AlbumsPageSkeleton />}>
       <AlbumsLibraryContent catalogScope="popular" />
     </Suspense>
   );

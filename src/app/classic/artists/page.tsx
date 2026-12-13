@@ -1,9 +1,10 @@
 import { Suspense } from 'react';
+import { ArtistsPageSkeleton } from '@/components/RouteSkeleton';
 import { ArtistsLibraryContent } from '@/app/artists/_components/ArtistsLibraryContent';
 
 export default function ClassicArtistsPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center opacity-70">로딩 중...</div>}>
+    <Suspense fallback={<ArtistsPageSkeleton />}>
       <ArtistsLibraryContent catalogScope="classic" />
     </Suspense>
   );

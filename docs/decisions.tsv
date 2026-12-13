@@ -25,3 +25,5 @@ D-023	2026-12-08	간헐적 표시 지연(1~7초)을 이유로 한 Supabase Pro �
 D-024	2026-12-12	매칭 채점 앵커 최상급이 90~95까지라 96~100점 구간은 프롬프트에 정의가 없다. 100점도 허용하되 재채점 분포에서 96점 이상이 많으면 "96점 이상은 거의 부여하지 않는다" 문구를 추가한다	codex(gpt-6.3-astra) 검수 T-211	보류	src/lib/geminiHeadfiMatchScore.ts
 D-025	2026-12-12	콤보 자동 채움은 작곡가와 같은 최빈값 방식이고 대표 우선순위는 적용하지 않는다. 대표 우선 읽기 규칙은 아티스트 상세 화면(CLASSIC-006)에서 다룬다	codex 검수 T-212	거절	CoArtistComboSelect.tsx, buildCoArtistComboOptions, CLASSIC-006
 D-026	2026-12-12	추가 아티스트가 대표 이름과 같은 경우의 서버 액션 중복 검증은 두지 않는다. 클라이언트 폼에서 막고 서버는 행간 중복만 조용히 제거(작곡가와 동일). 외부에서 오는 저장 경로가 생기면 재검토	codex 검수 T-212	보류	src/app/albums/actions.ts, sanitizeCoArtistsForSave
+D-027	2026-12-13	카탈로그 선조회는 Pop & Rock·Classic 메뉴 링크에만 둔다. CatalogTabBar·아티스트 링크는 같은 카탈로그 캐시를 쓰므로 앨범 링크 호버로 이미 데워진다	codex 검수 T-220	거절	src/components/Navigation.tsx, CatalogTabBar.tsx
+D-028	2026-12-13	ensureCatalogLibrary의 then이 세대가 달라도 data==null이면 저장하는 동작과 AlbumForm의 사용자 ID 미검사는 기존 동작이라 T-220에서 바꾸지 않고 선조회 쪽만 방어. 계정 전환 경합이 실제로 보이면 별도 TASK	codex 검수 T-220	보류	src/lib/catalogLibraryCache.ts, AlbumForm.tsx

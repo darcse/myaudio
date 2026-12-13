@@ -1,9 +1,10 @@
 import { Suspense } from 'react';
+import { HeadfiPageSkeleton } from '@/components/RouteSkeleton';
 import { HeadfiLibraryContent } from './_components/HeadfiLibraryContent';
 
 export default function HeadfiPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center opacity-70">로딩 중...</div>}>
+    <Suspense fallback={<HeadfiPageSkeleton />}>
       <HeadfiLibraryContent />
     </Suspense>
   );

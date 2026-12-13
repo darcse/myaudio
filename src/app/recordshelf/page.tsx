@@ -1,9 +1,10 @@
 import { Suspense } from 'react';
+import { RecordShelfPageSkeleton } from '@/components/RouteSkeleton';
 import { AlbumsLibraryContent } from '@/app/albums/_components/AlbumsLibraryContent';
 
 export default function RecordShelfPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center opacity-70">로딩 중...</div>}>
+    <Suspense fallback={<RecordShelfPageSkeleton />}>
       <AlbumsLibraryContent physicalOwnedOnly />
     </Suspense>
   );

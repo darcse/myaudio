@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { AlbumStatsContent } from '@/app/albums/stats/_components/AlbumStatsContent';
 import { HeadfiUsageStatsContent } from '@/app/headfi/stats/_components/HeadfiUsageStatsContent';
+import { InsightsPageSkeleton } from '@/components/RouteSkeleton';
 import { AlbumsTopContent } from './_components/AlbumsTopContent';
 import { ArtistsTopContent } from './_components/ArtistsTopContent';
 import { GenreStatsContent } from './_components/GenreStatsContent';
@@ -20,7 +21,7 @@ function normalizeTab(raw: string | undefined): InsightsTabId | 'archive' {
 }
 
 function LoadingFallback() {
-  return <div className="py-16 text-center text-sm opacity-70">로딩 중...</div>;
+  return <InsightsPageSkeleton />;
 }
 
 export default async function InsightsPage({ searchParams }: Props) {

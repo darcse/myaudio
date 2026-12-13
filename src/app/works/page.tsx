@@ -1,9 +1,10 @@
 import { Suspense } from 'react';
+import { WorksPageSkeleton } from '@/components/RouteSkeleton';
 import { LyricsLibraryContent } from './_components/LyricsLibraryContent';
 
 export default function WorksPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center opacity-70">로딩 중...</div>}>
+    <Suspense fallback={<WorksPageSkeleton />}>
       <LyricsLibraryContent />
     </Suspense>
   );

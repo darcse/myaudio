@@ -1,0 +1,39 @@
+{
+  "id": "T-219",
+  "feature_id": "CLASSIC-007",
+  "reason": "new",
+  "origin": "JW 승인(2026-12-12) — HANDOFF 다음 첫 액션 CLASSIC-007 착수. 통계 아티스트 집계에 추가 아티스트 반영",
+  "review": "codex",
+  "goal": "청취 통계·Top 아티스트·주간 인기·장르별 Top 아티스트 등 아티스트 집계에서 Classic 앨범의 추가 아티스트(co_artists)도 그 앨범 1건·청취로 잡히게 한다. 대표 아티스트의 집계 값과 Pop & Rock 값은 바뀌지 않는다.",
+  "context": "스펙: docs/specs/album.md '추가 아티스트' 절(37행에 CLASSIC-007 후속 언급), feature_list/CLASSIC.json CLASSIC-007. 이전 TASK(T-212~218)의 scope·done은 잊고 이 TASK만 따른다. 헬퍼 getAlbumArtistNames(album)(src/app/albums/utils.ts 약 322행)이 대표+co_artists 이름 배열을 준다. 현재 대표 album.artist만 쓰는 집계 지점: src/app/albums/stats/albumListenStats.ts 약 557행(아티스트 청취 랭킹)과 약 725행(장르별 topArtists), src/lib/weeklyHot.ts 약 108행(rankWeeklyHotArtist)과 약 139행(buildWeeklyListenStats의 artistCount), src/app/albums/stats/_components/AlbumStatsContent.tsx 약 470행(uniqueArtistCount). 그 밖에 Insights(src/app/insights/_components/ArtistsTopContent.tsx 등)·Dashboard(src/app/_components)가 같은 함수를 쓰거나 별도로 대표 album.artist로 집계하는 곳이 있는지 grep으로 확인해 아티스트 단위 집계면 같은 규칙을 적용한다(앨범 단위 표시의 subtitle·카드 텍스트는 대표 아티스트 그대로 둔다). 규칙: (1) Classic 앨범(isClassicGenre(album.genre1), src/app/albums/utils.ts)만 getAlbumArtistNames로 대표+추가를 집계하고 그 외 앨범은 기존처럼 대표만 쓴다. (2) 같은 앨범에서 같은 사람은 한 번만 센다 — 이름 비교는 정규화 키(normalizeCoArtistNameKey 또는 isSameArtistName)로 중복을 제거하되 집계 키(표시 이름)는 첫 등장 이름을 쓴다. (3) isVariousArtistName 제외 규칙은 추가 아티스트 이름에도 적용한다. (4) 추가 아티스트가 속한 앨범은 그 사람의 albumCount 1, listenCount는 앨범 청취 수로 잡히고, 대표 커버 선택·동률 정렬 등 기존 로직은 그대로 재사용한다. Favorite 가산점·취향 점수(artistTasteScore 등)는 반영하지 않는다(스펙). 이 로직은 집계 결과를 바꾸므로 검수 대상이다. DB 스키마 변경·SQL 없음.",
+  "scope": {
+    "in": [
+      "src/app/albums/stats/albumListenStats.ts",
+      "src/lib/weeklyHot.ts",
+      "src/app/albums/stats/_components/AlbumStatsContent.tsx (uniqueArtistCount)",
+      "grep으로 확인된 그 밖의 아티스트 단위 집계 지점(Insights·Dashboard 등) 중 대표 album.artist로만 세는 곳",
+      "src/app/albums/utils.ts (필요 시 집계용 이름 목록 헬퍼 추가)"
+    ],
+    "out": [
+      "Favorite 가산점·취향 점수(artistTasteScore) 변경",
+      "앨범 단위 표시(카드 subtitle·상세 아티스트 텍스트)",
+      "buildArtistSummaries·아티스트 메뉴(T-215~218 완료)",
+      "AlbumForm·앨범 저장 액션",
+      "DB 스키마·SQL",
+      "Pop & Rock 집계 변경",
+      "feature_list·docs/specs·passes 수정"
+    ]
+  },
+  "done": [
+    "아티스트 청취 랭킹에서 Classic 앨범의 추가 아티스트가 그 앨범의 청취 수·앨범 수 1로 집계된다",
+    "주간 인기 아티스트·주간 통계 artistCount·기간 요약 uniqueArtistCount·장르별 topArtists가 같은 규칙을 쓴다",
+    "한 앨범에서 대표와 같은 이름의 추가 항목이나 추가끼리 중복은 한 번만 집계된다. Various Artists 제외 규칙이 추가 이름에도 적용된다",
+    "Classic이 아닌 앨범과 co_artists가 없는 앨범의 집계 결과는 이전과 같다",
+    "Favorite 가산점·취향 점수 계산은 변경되지 않았다",
+    "grep으로 확인한 그 밖의 대표 album.artist 단독 집계 지점의 처리(적용/제외 이유)를 result에 적었다",
+    "npx tsc --noEmit, npm run lint 통과",
+    "git add·commit·push·dev 서버·브라우저 조작을 하지 않았다"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- utils에 isVariousArtistName 이전·getAlbumStatArtistNames 추가(Classic만 대표+co_artists, normalizeCoArtistNameKey로 앨범 내 중복 제거, Various 제외, 표시명은 첫 등장)\n- buildArtistListenRankings·장르 topArtists(buildGenreFieldListenRankings)·weeklyHot(rankWeeklyHotArtist·buildWeeklyListenStats)·AlbumStatsContent uniqueArtistCount·AlbumDiaryContent uniqueArtistCount가 동일 헬퍼 사용\n- albumListenStats는 isVariousArtistName을 utils에서 re-export(기존 import 경로 유지)\n\n건너뛴 항목:\n- Favorite·취향 점수(artistTasteScore 등)·앨범 카드 subtitle·buildArtistSummaries·AlbumForm·DB·feature_list(scope.out)\n\ngrep 기타 지점:\n- Insights GenreStatsContent: buildGenre1/2ListenRankings 경유로 적용됨\n- Dashboard(buildWeeklyHotSnapshot): weeklyHot 경유로 적용됨. 앨범 카드 artist 텍스트는 표시라 미변경\n- Insights ArtistsTopContent: buildArtistTasteScoreRanking(취향 점수) → scope.out으로 제외\n- AlbumDiaryContent uniqueArtistCount: 아티스트 단위 집계라 동일 규칙 적용\n- buildAlbumListenRankings의 artist 필드는 앨범 단위 표시용이라 대표만 유지\n\n검증:\n- npx tsc --noEmit: 통과\n- npm run lint: 통과(기존 no-img-element warning 3건, 무관)\n- git add·commit·push·dev 서버·브라우저 조작 없음\n\ngit diff --stat: 6 files, +125/-77 (TASK.json 포함). 소스: albums/utils, albumListenStats, weeklyHot, AlbumStatsContent, AlbumDiaryContent\n\n범위 밖 발견: 없음\n\n검토 수정: getAlbumStatArtistNames에서 Various 제외를 제거하고, buildArtistListenRankings·rankWeeklyHotArtist·buildWeeklyListenStats 3곳만 이름별 isVariousArtistName 필터(장르 topArtists·uniqueArtistCount·Diary는 기존처럼 미제외). tsc·lint 재통과.\n\n검수: 지적 1 / 반영 1 / 반박 0\n- 반영(중요): 대시보드 주간 앨범 SELECT에 co_artists·genre1 누락 → src/app/page.tsx:106 SELECT 추가(Classic 분기가 꺼져 있었음)"
+}

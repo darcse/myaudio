@@ -2,27 +2,29 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { Home, LogIn, LogOut, Menu, RefreshCw, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthState } from '@/hooks/useAuthState';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { PaletteToggle } from '@/components/PaletteToggle';
 import { CATALOG_SCOPE_LABELS } from '@/lib/catalogScope';
-import { clearCatalogLibraryCache } from '@/lib/catalogLibraryCache';
+import { clearCatalogLibraryCache, prefetchCatalogLibrary } from '@/lib/catalogLibraryCache';
 
-type NavItem = { name: string; path: string; matchPaths?: string[] };
+type NavItem = { name: string; path: string; matchPaths?: string[]; prefetchCatalog?: boolean };
 
 const navItems: NavItem[] = [
   {
     name: CATALOG_SCOPE_LABELS.popular,
     path: '/albums',
     matchPaths: ['/albums', '/artists'],
+    prefetchCatalog: true,
   },
   {
     name: CATALOG_SCOPE_LABELS.classic,
     path: '/classic/albums',
     matchPaths: ['/classic'],
+    prefetchCatalog: true,
   },
   { name: 'Lyrics', path: '/lyrics' },
   { name: 'RecordShelf', path: '/recordshelf' },
@@ -35,6 +37,7 @@ const iconButtonClass =
   'inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors hover:bg-[var(--badge-bg)]';
 
 const HOME_EXTERNAL_HREF = 'https://sshlove.com';
+const NAV_PENDING_TIMEOUT_MS = 10_000;
 
 export function Navigation() {
   const pathname = usePathname();
@@ -42,6 +45,39 @@ export function Navigation() {
   const isAuthenticated = useAuthState();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [reloading, setReloading] = useState(false);
+  const [navPending, setNavPending] = useState(false);
+  const pendingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearNavPending = useCallback(() => {
+    if (pendingTimerRef.current) {
+      clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = null;
+    }
+    setNavPending(false);
+  }, []);
+
+  const startNavPending = useCallback(
+    (href: string) => {
+      if (pathname === href) return;
+      setNavPending(true);
+      if (pendingTimerRef.current) clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = setTimeout(() => {
+        setNavPending(false);
+        pendingTimerRef.current = null;
+      }, NAV_PENDING_TIMEOUT_MS);
+    },
+    [pathname],
+  );
+
+  useEffect(() => {
+    clearNavPending();
+  }, [pathname, clearNavPending]);
+
+  useEffect(() => {
+    return () => {
+      if (pendingTimerRef.current) clearTimeout(pendingTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -69,6 +105,17 @@ export function Navigation() {
     window.location.reload();
   }, [reloading]);
 
+  const handleCatalogPrefetch = useCallback(() => {
+    if (isAuthenticated !== true) return;
+    prefetchCatalogLibrary();
+  }, [isAuthenticated]);
+
+  const shouldStartNavPending = useCallback((event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; button: number }) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+    if (event.button !== 0) return false;
+    return true;
+  }, []);
+
   const getActive = useCallback(
     (item: NavItem) => {
       const prefixes = item.matchPaths ?? [item.path];
@@ -79,10 +126,24 @@ export function Navigation() {
     [pathname],
   );
 
+  const linkHandlers = useCallback(
+    (item: NavItem, closeMobile?: boolean) => ({
+      onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+        if (closeMobile) setMobileMenuOpen(false);
+        if (!shouldStartNavPending(event)) return;
+        startNavPending(item.path);
+      },
+      onMouseEnter: item.prefetchCatalog ? handleCatalogPrefetch : undefined,
+      onFocus: item.prefetchCatalog ? handleCatalogPrefetch : undefined,
+    }),
+    [handleCatalogPrefetch, shouldStartNavPending, startNavPending],
+  );
+
   const navLinks = useMemo(
     () =>
       navItems.map((item) => {
         const active = getActive(item);
+        const handlers = linkHandlers(item);
         return (
           <Link
             key={item.path}
@@ -91,25 +152,44 @@ export function Navigation() {
               active ? 'opacity-100' : 'opacity-60 hover:opacity-100'
             }`}
             style={{ color: 'var(--foreground)' }}
+            onClick={handlers.onClick}
+            onMouseEnter={handlers.onMouseEnter}
+            onFocus={handlers.onFocus}
           >
             {item.name}
           </Link>
         );
       }),
-    [getActive],
+    [getActive, linkHandlers],
   );
 
   return (
     <nav
       className="sticky top-0 z-50 border-b transition-colors duration-300 backdrop-blur-xl supports-[backdrop-filter]:bg-[var(--card-bg)/0.92]"
       style={{ borderColor: 'var(--border)', background: 'var(--card-bg)' }}
+      aria-busy={navPending || undefined}
     >
+      {navPending ? (
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 overflow-hidden"
+          aria-hidden
+        >
+          <div
+            className="h-full w-full animate-pulse"
+            style={{ background: 'var(--foreground)', opacity: 0.55 }}
+          />
+        </div>
+      ) : null}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 relative">
         <div className="flex h-[var(--app-header-height)] items-center justify-between gap-3">
           <Link
             href="/"
             className="text-[17px] font-semibold tracking-tight transition-opacity hover:opacity-80 shrink-0 min-w-0"
             style={{ color: 'var(--foreground)' }}
+            onClick={(event) => {
+              if (!shouldStartNavPending(event)) return;
+              startNavPending('/');
+            }}
           >
             MyAudio
           </Link>
@@ -168,6 +248,10 @@ export function Navigation() {
                     style={{ color: 'var(--foreground)' }}
                     aria-label="로그인"
                     title="로그인"
+                    onClick={(event) => {
+                      if (!shouldStartNavPending(event)) return;
+                      startNavPending('/login');
+                    }}
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -226,6 +310,7 @@ export function Navigation() {
               <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-4 py-3">
                 {navItems.map((item) => {
                   const active = getActive(item);
+                  const handlers = linkHandlers(item, true);
                   return (
                     <Link
                       key={item.path}
@@ -236,7 +321,9 @@ export function Navigation() {
                           : 'opacity-70 hover:opacity-100 hover:bg-[var(--badge-bg)]'
                       }`}
                       style={{ color: 'var(--foreground)' }}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={handlers.onClick}
+                      onMouseEnter={handlers.onMouseEnter}
+                      onFocus={handlers.onFocus}
                     >
                       {item.name}
                     </Link>
@@ -303,7 +390,11 @@ export function Navigation() {
                       style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}
                       aria-label="로그인"
                       title="로그인"
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={(event) => {
+                        setMobileMenuOpen(false);
+                        if (!shouldStartNavPending(event)) return;
+                        startNavPending('/login');
+                      }}
                     >
                       <LogIn size={16} strokeWidth={2} />
                     </Link>
@@ -316,4 +407,3 @@ export function Navigation() {
     </nav>
   );
 }
-
