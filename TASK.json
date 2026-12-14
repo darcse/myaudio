@@ -1,37 +1,20 @@
 {
-  "id": "T-223",
-  "feature_id": "UX-016",
-  "reason": "new",
-  "origin": "JW 지시(2026-12-13) — 화면 로딩 0.1초 목표 검토(docs/reports/perf-load-review.md) 개선안 7번",
+  "id": "T-224",
+  "feature_id": "BUG-019",
+  "reason": "bug",
+  "origin": "JW 보고(2026-12-14) — 이어폰의 구동력·구동등급이 저장되지 않음",
   "review": "none",
-  "goal": "앨범·작품 화면의 초기 JS와 이미지 요청을 줄인다. 추첨·취향·작품 편집 같이 열 때만 쓰는 모달을 필요할 때 불러오게 하고, 화면 밖 표지 이미지는 지연 로드하며, 외부 글꼴 CSS의 연결 지연을 줄인다.",
-  "context": "근거: docs/reports/perf-load-review.md 2절 '공통 경로'(글꼴·이미지)·'/albums·/artists·/classic'(정적 import 모달)과 3절 7번. 현재 정적 import: src/app/albums/_components/AlbumsLibraryContent.tsx 약 14~19행의 AlbumLotteryModal, MusicTasteModal (그 밖에 AlbumForm·AlbumDetailModal·HeadfiDetailModal), src/app/works/_components/LyricsLibraryContent.tsx 약 30~31행의 LyricsForm, LyricsDetailModal. 이미지는 일반 img에 loading 속성이 없다: src/app/albums/_components/albumBoardShared.tsx 99·179행, src/app/lyrics/_components/LyricsTranslateLibraryContent.tsx 330·409행. 글꼴은 src/app/layout.tsx 35~38행에서 jsdelivr CDN의 pretendard.min.css를 stylesheet로 불러온다(globals.css 40·173행에서 font-family). 제안 설계(더 나은 안이 있으면 반박 가능): ① 열 때만 쓰는 AlbumLotteryModal·MusicTasteModal·LyricsForm은 next/dynamic으로 바꾸고 열릴 때만 렌더한다(열린 상태일 때만 마운트). 첫 오픈 지연을 줄이려고 화면이 한가해진 뒤(requestIdleCallback 또는 짧은 setTimeout) 한 번 미리 import()하는 정도는 허용한다. 자주 쓰는 AlbumDetailModal·AlbumForm·LyricsDetailModal·HeadfiDetailModal은 바꾸지 않는다. 모달 동작·props·열림 상태는 그대로여야 한다. ② 위 img 4곳에 loading=\"lazy\"와 decoding=\"async\"를 붙인다. 첫 화면에 들어오는 이미지는 브라우저가 바로 로드하므로 별도 priority 처리는 하지 않는다. 기존 eslint-disable(no-img-element) 방식은 유지하고 next/image로 바꾸지 않는다. ③ 글꼴: layout.tsx에 jsdelivr에 대한 preconnect(crossOrigin)를 추가한다. 글꼴 파일 자체를 로컬로 옮기는 일은 패키지 추가나 파일 다운로드가 필요하므로 이 TASK에서 하지 않는다. 이전 TASK(T-222)의 scope·done은 잊고 이 TASK만 따른다. CONVENTIONS.md·DESIGN.md가 있으면 디자인 기준을 따른다.",
+  "goal": "이어폰 저장 시 볼륨 구동력(volume)·구동 타입(volume_type)이 DB에 저장되게 한다.",
+  "context": "src/app/headfi/actions.ts mapHeadfiData의 이어폰 분기가 volume·volume_type을 ''로 고정하고 있었다. 헤드폰 분기는 data 값을 쓴다. 플래너가 직접 수정(한 줄 수준).",
   "scope": {
-    "in": [
-      "src/app/albums/_components/AlbumsLibraryContent.tsx (AlbumLotteryModal·MusicTasteModal dynamic 전환)",
-      "src/app/works/_components/LyricsLibraryContent.tsx (LyricsForm dynamic 전환)",
-      "src/app/albums/_components/albumBoardShared.tsx (img lazy)",
-      "src/app/lyrics/_components/LyricsTranslateLibraryContent.tsx (img lazy)",
-      "src/app/layout.tsx (preconnect 추가)"
-    ],
-    "out": [
-      "AlbumDetailModal·AlbumForm·LyricsDetailModal·HeadfiDetailModal 등 자주 쓰는 모달 변경",
-      "글꼴 로컬화·패키지 추가·next/font 도입",
-      "next/image 전환, 이미지 썸네일·리사이즈",
-      "다른 화면의 img·import 정리",
-      "조회·캐시 구조 변경",
-      "DB 스키마·SQL, feature_list·docs/specs·passes 수정"
-    ]
+    "in": ["src/app/headfi/actions.ts (이어폰 분기 volume·volume_type)"],
+    "out": ["다른 카테고리 분기", "DB 스키마·SQL", "기존 저장분 데이터 보정"]
   },
   "done": [
-    "AlbumLotteryModal·MusicTasteModal·LyricsForm이 동적으로 불러와지고, 열었을 때 이전과 같게 동작한다(props·열림·닫힘·저장 흐름 변경 없음)",
-    "지정한 img 4곳에 loading=lazy와 decoding=async가 적용되어 있고 표시 결과(크기·크롭)는 이전과 같다",
-    "layout.tsx에 cdn.jsdelivr.net preconnect가 추가되어 있고 기존 stylesheet 링크는 그대로다",
-    "SSR 오류나 hydration 불일치를 만들지 않는다(dynamic은 클라이언트 컴포넌트 안에서 사용)",
-    "result에 동적 전환한 컴포넌트 목록과 미리 불러오기 방식, 건드리지 않은 모달과 이유를 적었다",
-    "npx tsc --noEmit, npm run lint, npm run build:check 통과",
-    "git add·commit·push·dev 서버·npm run build·브라우저 조작을 하지 않았다"
+    "이어폰 저장 시 volume·volume_type이 폼 값으로 저장된다",
+    "npx tsc --noEmit 통과",
+    "JW 수동 확인 완료"
   ],
   "status": "done",
-  "result": "변경 요약:\n- AlbumsLibraryContent: AlbumLotteryModal·MusicTasteModal을 next/dynamic(.then named export, ssr:false)으로 전환. tasteModalOpen·randomLotteryOpen일 때만 마운트. requestIdleCallback(없으면 1.5s setTimeout)으로 두 모듈을 한 번 미리 import.\n- LyricsLibraryContent: LyricsForm만 동일 패턴으로 dynamic 전환. selectedItem이 있을 때만 마운트. idle 미리 import.\n- albumBoardShared img 2곳, LyricsTranslateLibraryContent img 2곳에 loading=\"lazy\" decoding=\"async\" 추가(표시 class·크롭 유지, next/image 미사용).\n- layout.tsx: cdn.jsdelivr.net preconnect(crossOrigin=anonymous) 추가. 기존 Pretendard stylesheet 링크 유지.\n\n동적 전환: AlbumLotteryModal, MusicTasteModal, LyricsForm.\n미리 불러오기: requestIdleCallback → fallback setTimeout(1500).\n건드리지 않은 모달: AlbumDetailModal·AlbumForm·LyricsDetailModal·HeadfiDetailModal — TASK scope.out(자주 쓰는 모달 유지).\n\n건너뛴 항목: 글꼴 로컬화·next/font·패키지 추가(scope.out). 썸네일·리사이즈·next/image 전환(scope.out).\n\n검증: npx tsc --noEmit 통과. npm run lint 통과(기존 match-map img warning 3건만, 이번 변경 무관). npm run build:check 통과.\ngit diff --stat(해당 파일): AlbumsLibraryContent +50/-일부, LyricsLibraryContent +19, albumBoardShared +16, LyricsTranslateLibraryContent +16, layout +1, TASK.json status/result. 합계 약 108 insertions / 45 deletions.\ngit add·commit·push·dev·npm run build·브라우저 조작 없음.\n\n\n플래너 검토(review none): diff 직접 확인. AlbumLotteryModal은 open 변화마다 내부 상태를 초기화하는 effect가 이미 있어 닫힐 때 언마운트해도 동작이 같다. 브라우저 확인: 미실시(JW 수동 확인 대기). 글꼴 로컬화는 패키지 추가가 필요해 미착수."
+  "result": "변경: actions.ts 이어폰 분기 volume·volume_type을 data 값으로 교체(2줄). 검증: npx tsc --noEmit 통과. JW가 이어폰 수정 저장 후 값 유지 확인. 기존에 저장된 이어폰은 빈 값이라 재입력 필요. BUG-019 passes true."
 }
