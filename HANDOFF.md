@@ -3,10 +3,11 @@
 > 갱신은 기능 단위 커밋·푸시 또는 기기·에이전트 전환 시점에만 한다. 통째로 덮어쓰고 누적하지 않는다. 50~100줄 이내.
 > 순서: TASK.json 갱신 → 이 파일 덮어쓰기 → 같은 커밋·푸시. 상태값·명세는 적지 않고 TASK id·feature id·경로로 가리킨다.
 
-- 갱신: 2026-12-13 / 기기: 맥미니 / 에이전트: claude
+- 갱신: 2026-12-14 / 에이전트: claude
 
 ## 현재 상태
 
+- **BUG-019 수정 완료·JW 확인**(T-224, passes true): 이어폰의 볼륨 구동력·구동 타입이 저장되지 않던 문제. `src/app/headfi/actions.ts`의 `mapHeadfiData` 이어폰 분기. 수정 전에 저장한 이어폰은 빈 값이라 다시 입력해야 한다(데이터 보정은 범위 밖)
 - **화면 로딩 개선 4건 완료·JW 확인**: T-220~T-223(feature UX-013~016, passes true). 근거 보고서는 `docs/reports/perf-load-review.md`(Codex 6.3 astra 조사)
   - T-220: 라우트 `loading.tsx` 스켈레톤(`RouteSkeleton.tsx`), 메뉴 클릭 즉시 진행 바, Pop & Rock·Classic 메뉴 호버·포커스 선조회(`prefetchCatalogLibrary`, 로그인 확정 시에만)
   - T-221: 캐시 stale이면 같은 사용자의 이전 목록을 먼저 보여주고 뒤에서 갱신(`getStaleCatalogLibrarySnapshot`), 삭제 표시(`deletedAlbumIds`)로 삭제 앨범 재출현 방지, "목록 갱신 중…" 표시
