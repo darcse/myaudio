@@ -11,6 +11,7 @@ import {
   saveHeadfiDeviceSettingToDB,
   updateHeadfiDeviceSettingInDB,
 } from '../actions';
+import { isHeadfiOutOfCollectionStatus } from '../headfiStatus';
 import type { HeadfiDeviceSetting, HeadfiDeviceSettingFormData } from '../types';
 
 type DacAmpOption = {
@@ -234,7 +235,13 @@ export function HeadfiSettingsSection({ headfiId, isAuthenticated }: HeadfiSetti
             disabled={busy}
           >
             <option value="">DAC/AMP/DAP 선택</option>
-            {dacAmpOptions.map((option) => (
+            {dacAmpOptions
+              .filter(
+                (option) =>
+                  !isHeadfiOutOfCollectionStatus(option.status2?.trim()) ||
+                  String(option.id) === row.dac_amp_id,
+              )
+              .map((option) => (
               <option key={option.id} value={String(option.id)}>
                 {optionLabelById.get(option.id) ?? `${option.brand} ${option.model}`}
               </option>
