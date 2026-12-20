@@ -35,7 +35,7 @@
 - dev 런처: Tauri 웹뷰(macOS). 외부 링크 열기는 런처 capabilities의 shell open 권한(`http`/`https` 한정)이 있어야 동작한다.
 
 ## 적용 스택 규칙
-stacks/tailwind.md, stacks/supabase.md, stacks/ai-api.md
+stacks/tailwind.md, stacks/supabase.md, stacks/ai-api.md, stacks/vercel.md
 
 ## 영역
 
