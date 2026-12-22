@@ -9,7 +9,7 @@
 
 - **심야 청음실 디자인 개편 진행 중**. 시안과 인계서는 `docs/prototype/night-listening/`(이미지를 뺀 HTML 소스 + README). 원본은 JW 맥의 `~/Downloads/MyAudio-Concepts/MyAudio-Night-Handoff`
 - 1단계(T-225, UX-017) 완료·JW 확인: 심야 팔레트(`data-palette="night"`)와 앨범 상세 모달
-- 2단계(T-226·T-227, UX-018) 완료·JW 확인: 상단 메뉴와 홈
+- 2단계(T-226·T-227·T-228, UX-018) 완료·JW 확인: 상단 메뉴와 홈
 - 남은 단계: 3 앨범 목록 → 4 아티스트 → 5 나머지 화면(Head-fi·Lyrics·Works·Insights 등) 심야 색 점검
 - 미커밋 변경: 없음(.claude/는 커밋 대상 아님)
 
@@ -17,6 +17,7 @@
 
 - D-031 심야는 세 번째 다크 팔레트이고 매일 교대에는 넣지 않는다. 배치 변경은 모든 테마에 적용한다
 - D-036 홈 레코드판 그림은 LP 소장 여부와 관계없이 모든 앨범에 상징으로 표시한다(D-032의 LP 전용을 대체)
+- D-037 홈 오늘의 앨범 아래 공백은 앨범 소개 3줄로 채우고 lg 이상에서만 보인다
 - D-032 홈 배치, D-033 7일 막대 차트와 서울 기준 날짜, D-034 Classic·RecordShelf에도 같은 모양 적용(시안 README의 "Classic에 번지지 않게"보다 우선)
 - 심야 분위기의 강도(배경 빛·앰버 양)는 JW가 1단계 화면을 보고 이대로 확정했다
 - 시안에만 있는 기능(취향 점수순·청취 횟수순 정렬, 격자/목록 버튼)은 만들지 않는다. 글꼴은 Pretendard 유지
@@ -44,5 +45,5 @@
 
 ## 다음 첫 액션
 
-1. 3단계 앨범 목록 TASK(T-228)와 feature(UX-019)를 쓴다. 대상 `AlbumList.tsx`·`AlbumPageHeader.tsx`·`CatalogTabBar.tsx`, 읽을 스펙 `docs/specs/album.md`·`ui.md`. 심야에서 카드마다 장르 칩이 앰버라 과하므로 조정을 검토한다
+1. 3단계 앨범 목록 TASK(T-229)와 feature(UX-019)를 쓴다. 대상 `AlbumList.tsx`·`AlbumPageHeader.tsx`·`CatalogTabBar.tsx`, 읽을 스펙 `docs/specs/album.md`·`ui.md`. 심야에서 카드마다 장르 칩이 앰버라 과하므로 조정을 검토한다
 2. 개편과 별개로 남은 일: 배포 환경 로딩 측정(`docs/reports/perf-load-review.md` 4절)
