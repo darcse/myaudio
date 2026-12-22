@@ -75,7 +75,7 @@ function HeadphoneGrid({
             <HeadphoneThumb imageUrl={h.image_url} alt={thumbAlt} />
             <div className="min-w-0 flex-1">
               {showRank ? (
-                <span className="mb-0.5 block text-[10px] font-bold uppercase tracking-wide opacity-60">
+                <span className="mb-0.5 block text-[10px] font-bold uppercase tracking-wide tabular-nums opacity-60">
                   {idx + 1}순위
                 </span>
               ) : null}
@@ -143,7 +143,7 @@ export function AlbumRecommendedGearSection({
     <div className="space-y-6">
       <section>
         <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold opacity-90">
-          <Headphones className="size-4 shrink-0 opacity-80" aria-hidden />
+          <Headphones className="size-4 shrink-0" style={{ color: 'var(--gold)' }} aria-hidden />
           베스트 매칭
         </h3>
         <p className="mb-3 text-[11px] opacity-60">
@@ -154,7 +154,7 @@ export function AlbumRecommendedGearSection({
         ) : hasBestMatchContent ? (
           <div className="space-y-3">
             {bestMatch.source === 'history' && bestMatch.historyCount != null ? (
-              <p className="text-[11px] opacity-60">
+              <p className="text-[11px] tabular-nums opacity-60">
                 감상 기록 기준 · {bestMatch.historyCount}회
               </p>
             ) : null}
@@ -184,7 +184,7 @@ export function AlbumRecommendedGearSection({
       <section className="border-t pt-6" style={{ borderColor: 'var(--border)' }}>
         <div className="mb-3 flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold opacity-90">
-            <Sparkles className="size-4 shrink-0 opacity-80" aria-hidden />
+            <Sparkles className="size-4 shrink-0" style={{ color: 'var(--gold)' }} aria-hidden />
             AI 추천 리시버
           </h3>
           {isAuthenticated === true && onRefreshAiRecommend ? (

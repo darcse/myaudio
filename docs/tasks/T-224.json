@@ -1,0 +1,20 @@
+{
+  "id": "T-224",
+  "feature_id": "BUG-019",
+  "reason": "bug",
+  "origin": "JW 보고(2026-12-14) — 이어폰의 구동력·구동등급이 저장되지 않음",
+  "review": "none",
+  "goal": "이어폰 저장 시 볼륨 구동력(volume)·구동 타입(volume_type)이 DB에 저장되게 한다.",
+  "context": "src/app/headfi/actions.ts mapHeadfiData의 이어폰 분기가 volume·volume_type을 ''로 고정하고 있었다. 헤드폰 분기는 data 값을 쓴다. 플래너가 직접 수정(한 줄 수준).",
+  "scope": {
+    "in": ["src/app/headfi/actions.ts (이어폰 분기 volume·volume_type)"],
+    "out": ["다른 카테고리 분기", "DB 스키마·SQL", "기존 저장분 데이터 보정"]
+  },
+  "done": [
+    "이어폰 저장 시 volume·volume_type이 폼 값으로 저장된다",
+    "npx tsc --noEmit 통과",
+    "JW 수동 확인 완료"
+  ],
+  "status": "done",
+  "result": "변경: actions.ts 이어폰 분기 volume·volume_type을 data 값으로 교체(2줄). 검증: npx tsc --noEmit 통과. JW가 이어폰 수정 저장 후 값 유지 확인. 기존에 저장된 이어폰은 빈 값이라 재입력 필요. BUG-019 passes true."
+}

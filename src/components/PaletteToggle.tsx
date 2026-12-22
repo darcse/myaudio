@@ -15,12 +15,14 @@ import {
 const PALETTE_NAMES: Record<ResolvedPalette, string> = {
   wine: '와인·로즈',
   indigo: '인디고·앰버',
+  night: '심야 청음실',
 };
 
 const MODE_NAMES: Record<PaletteMode, string> = {
   auto: '매일 교대',
   wine: '와인·로즈 고정',
   indigo: '인디고·앰버 고정',
+  night: '심야 청음실 고정',
 };
 
 export function PaletteToggle() {
@@ -59,7 +61,7 @@ export function PaletteToggle() {
       ? `${MODE_NAMES.auto}, 오늘은 ${PALETTE_NAMES[todayPalette]}`
       : MODE_NAMES[paletteMode];
   const label = `팔레트: ${current} (클릭 시 ${MODE_NAMES[nextMode]}, 다크 모드에서만 적용)`;
-  const iconColor = appliedPalette === 'indigo' ? 'var(--accent)' : 'var(--foreground)';
+  const iconColor = appliedPalette !== 'wine' ? 'var(--accent)' : 'var(--foreground)';
 
   return (
     <button

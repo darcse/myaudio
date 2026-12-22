@@ -46,7 +46,7 @@ export function AlbumIntroSection({
     <div className={variant === 'tab' ? '' : 'pt-4 border-t'} style={variant === 'tab' ? undefined : { borderColor: 'var(--border)' }}>
       <div className="flex items-center justify-between gap-2 mb-3">
         <strong className="text-sm flex items-center gap-1.5">
-          <Disc3 className="size-4 opacity-80" />
+          <Disc3 className="size-4" style={{ color: 'var(--gold)' }} />
           앨범 소개
         </strong>
         {isAuthenticated !== false ? (

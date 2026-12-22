@@ -565,8 +565,8 @@ export function AlbumList({
             <span>필터</span>
             {hasActiveFilters && (
               <span
-                className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[11px] font-semibold leading-none text-white rounded-full tabular-nums"
-                style={{ background: 'var(--accent)' }}
+                className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[11px] font-semibold leading-none rounded-full tabular-nums"
+                style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
                 aria-label={`활성 필터 ${activeFilters.length}개`}
               >
                 {activeFilters.length}

@@ -44,6 +44,7 @@ interface AlbumDetailModalProps {
 
 const modalPanelStyle: CSSProperties = {
   padding: 0,
+  background: 'var(--album-modal-bg)',
   maxHeight: 'min(56rem, calc(100dvh - 2rem))',
   height: 'min(56rem, calc(100dvh - 2rem))',
 };
@@ -68,7 +69,7 @@ const TAB_ITEMS: { id: DetailTab; label: string }[] = [
 function tabButtonClass(active: boolean): string {
   return `inline-flex shrink-0 items-center gap-1 whitespace-nowrap border-b-2 px-0.5 pb-3 text-xs transition-colors sm:gap-1.5 sm:px-1 sm:text-sm ${
     active
-      ? 'border-[var(--foreground)] font-semibold opacity-100'
+      ? 'border-[var(--active)] font-semibold text-[var(--active)] opacity-100'
       : 'border-transparent opacity-60 hover:opacity-90'
   }`;
 }

@@ -16,7 +16,8 @@
 
 ## 다크 팔레트
 
-- **다크 팔레트(와인·로즈 / 인디고·앰버)**: 라이트는 항상 와인·로즈이고, 다크에서만 `<html data-palette="indigo">`일 때 인디고·앰버 토큰(`globals.css`의 `:root.theme-dark[data-palette="indigo"]`와 시스템 다크용 `:root:not(.theme-light)[data-palette="indigo"]` 두 블록)이 적용된다. 새 색 토큰을 추가하면 와인(기본 블록)과 인디고 블록 양쪽을 같이 점검한다(`--glass-end`, `--match-score-gray-*`는 `--card-bg`에서 계산되므로 인디고 블록에서 덮어쓰지 않는다. 즐겨찾기 하트·danger는 팔레트와 무관). 설정은 `palette-mode`(localStorage): `auto`(기본, 서울 날짜 하루 번호가 홀수면 인디고, 짝수면 와인) / `wine` / `indigo`. 규칙은 `src/lib/theme.ts`의 `resolvePalette`와 `layout.tsx` 인라인 스크립트에 같은 로직이 두 번 있으므로 바꿀 때 둘 다 수정한다. 헤더의 `PaletteToggle`이 auto → wine → indigo 순으로 돌린다.
+- **다크 팔레트(와인·로즈 / 인디고·앰버 / 심야 청음실)**: 라이트는 항상 와인·로즈이고, 다크에서만 `<html data-palette="indigo">`이면 인디고·앰버, `<html data-palette="night">`이면 심야 청음실 토큰이 적용된다. 각 팔레트는 `globals.css`의 `:root.theme-dark[data-palette="…"]`와 시스템 다크용 `:root:not(.theme-light)[data-palette="…"]` 두 블록에 같은 값으로 둔다. 새 색 토큰을 추가하면 와인(기본 블록)과 인디고·심야 블록을 같이 점검한다(`--glass-end`, `--match-score-gray-*`는 `--card-bg`에서 계산되므로 팔레트 블록에서 덮어쓰지 않는다. 즐겨찾기 하트·danger는 팔레트와 무관). 설정은 `palette-mode`(localStorage): `auto`(기본, 서울 날짜 하루 번호가 홀수면 인디고, 짝수면 와인. 심야는 고르지 않는다) / `wine` / `indigo` / `night`, 알 수 없는 값은 `auto`. 규칙은 `src/lib/theme.ts`의 `resolvePalette`·`applyPalette`와 `layout.tsx` 인라인 스크립트에 같은 로직이 두 번 있으므로 바꿀 때 둘 다 수정한다. 와인이면 `data-palette`를 지운다. 헤더의 `PaletteToggle`이 auto → wine → indigo → night 순으로 돌린다.
+- **심야 전용 토큰**: `--active`(선택 탭 글자·밑줄, 기본 `--foreground`), `--meter-start`(점수 막대 그라디언트 시작색, 기본 `--accent`, 끝은 `--gold`), `--album-modal-bg`(앨범 상세 모달 패널 배경, 기본 `--card-bg`), `--page-glow`(`body::before` 고정 배경 빛, 기본 `none`, 그라디언트만 쓰고 이미지 금지). 기본값은 `:root` 한 곳에만 두고 심야 두 블록에서만 덮으므로 다른 테마의 화면은 바뀌지 않는다. 컴포넌트에는 심야 전용 분기나 hex를 넣지 않고 토큰만 쓴다. `--accent` 배경 위 글자는 `--accent-fg`를 쓴다(심야 앰버 위 흰 글자는 읽히지 않는다).
 
 ## 반응형 확인 폭
 

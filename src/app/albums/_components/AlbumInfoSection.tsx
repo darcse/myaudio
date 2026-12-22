@@ -121,7 +121,8 @@ export function AlbumInfoHeroSection({
             <img
               src={viewingItem.cover_image_url}
               alt="앨범 커버"
-              className="aspect-square max-h-full max-w-full object-contain rounded-xl shadow-2xl"
+              className="aspect-square max-h-full max-w-full object-contain rounded-xl"
+              style={{ boxShadow: '0 18px 40px rgba(0,0,0,0.6), 0 4px 12px rgba(0,0,0,0.35)' }}
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
@@ -132,6 +133,11 @@ export function AlbumInfoHeroSection({
             <Music className="size-12 opacity-30" strokeWidth={1.5} />
           </div>
         )}
+        <div
+          className="pointer-events-none absolute inset-0 z-[2]"
+          style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.58) 32%, transparent 58%)' }}
+          aria-hidden
+        />
         <div className="absolute bottom-0 left-0 right-0 z-[3] p-5">
           {(() => {
             const heroChips = isClassicAlbum
@@ -158,7 +164,7 @@ export function AlbumInfoHeroSection({
                   <span
                     key={chip.key}
                     className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-white"
-                    style={{ background: 'rgba(255,255,255,0.2)' }}
+                    style={{ background: 'rgba(0,0,0,0.45)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.25)' }}
                   >
                     {chip.label}
                   </span>
@@ -168,8 +174,13 @@ export function AlbumInfoHeroSection({
           })()}
           <div className="flex items-end justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <h2 className="text-xl font-bold text-white leading-snug line-clamp-2">{viewingItem.album_name}</h2>
-              <p className="text-sm text-white/70 mt-0.5 truncate">
+              <h2
+                className="text-xl font-bold text-white leading-snug line-clamp-2"
+                style={{ textShadow: '0 1px 12px rgba(0,0,0,0.6)' }}
+              >
+                {viewingItem.album_name}
+              </h2>
+              <p className="text-sm text-white/80 mt-0.5 truncate" style={{ textShadow: '0 1px 8px rgba(0,0,0,0.6)' }}>
                 {viewingItem.artist ? (
                   <Link
                     href={`/artists?role=artist&artist=${encodeURIComponent(viewingItem.artist)}`}

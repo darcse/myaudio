@@ -30,16 +30,16 @@ export function nextThemeMode(current: ThemeMode): ThemeMode {
   return CYCLE[(index + 1) % CYCLE.length];
 }
 
-export type PaletteMode = 'auto' | 'wine' | 'indigo';
-export type ResolvedPalette = 'wine' | 'indigo';
+export type PaletteMode = 'auto' | 'wine' | 'indigo' | 'night';
+export type ResolvedPalette = 'wine' | 'indigo' | 'night';
 
 const PALETTE_STORAGE_KEY = 'palette-mode';
-const PALETTE_CYCLE: PaletteMode[] = ['auto', 'wine', 'indigo'];
+const PALETTE_CYCLE: PaletteMode[] = ['auto', 'wine', 'indigo', 'night'];
 
 export function getStoredPaletteMode(): PaletteMode {
   if (typeof window === 'undefined') return 'auto';
   const stored = window.localStorage.getItem(PALETTE_STORAGE_KEY);
-  return stored === 'wine' || stored === 'indigo' ? stored : 'auto';
+  return stored === 'wine' || stored === 'indigo' || stored === 'night' ? stored : 'auto';
 }
 
 export function resolvePalette(mode: PaletteMode, now: Date = new Date()): ResolvedPalette {
@@ -60,8 +60,9 @@ export function resolvePalette(mode: PaletteMode, now: Date = new Date()): Resol
 export function applyPalette(mode: PaletteMode) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  if (resolvePalette(mode) === 'indigo') root.dataset.palette = 'indigo';
-  else delete root.dataset.palette;
+  const palette = resolvePalette(mode);
+  if (palette === 'wine') delete root.dataset.palette;
+  else root.dataset.palette = palette;
   window.dispatchEvent(new Event('palette-mode-change'));
 }
 

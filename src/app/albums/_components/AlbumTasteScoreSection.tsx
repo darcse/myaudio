@@ -21,7 +21,9 @@ export function AlbumTasteScoreSection({ viewingItem, listenStats }: AlbumTasteS
     <div className="flex w-full flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-sm font-semibold opacity-80">취향 점수</span>
-        <span className="text-2xl font-bold tabular-nums">{score.total}</span>
+        <span className="text-2xl font-bold tabular-nums" style={{ color: 'var(--gold)' }}>
+          {score.total}
+        </span>
       </div>
       <div
         className="h-1.5 w-full overflow-hidden rounded-full"
@@ -29,7 +31,10 @@ export function AlbumTasteScoreSection({ viewingItem, listenStats }: AlbumTasteS
       >
         <div
           className="h-full rounded-full"
-          style={{ width: `${score.total}%`, background: 'var(--accent)' }}
+          style={{
+            width: `${score.total}%`,
+            background: 'linear-gradient(90deg, var(--meter-start), var(--gold))',
+          }}
         />
       </div>
       <p className="text-xs tabular-nums opacity-60">{breakdown}</p>
