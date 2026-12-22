@@ -7,21 +7,24 @@
 
 ## 현재 상태
 
-- **심야 청음실 디자인 개편 진행 중**. 시안과 인계서는 `docs/prototype/night-listening/`(이미지를 뺀 HTML 소스 + README). 원본은 JW 맥의 `~/Downloads/MyAudio-Concepts/MyAudio-Night-Handoff`
+- **심야 청음실 디자인 개편 5단계 모두 완료**(UX-017~UX-021). 시안과 인계서는 `docs/prototype/night-listening/`(이미지를 뺀 HTML 소스 + README). 원본은 JW 맥의 `~/Downloads/MyAudio-Concepts/MyAudio-Night-Handoff`
 - 1단계(T-225, UX-017) 완료·JW 확인: 심야 팔레트(`data-palette="night"`)와 앨범 상세 모달
 - 2단계(T-226·T-227·T-228, UX-018) 완료·JW 확인: 상단 메뉴와 홈
 - 3단계(T-229, UX-019) 완료·에고 라이트 확인(JW 승인): 앨범 목록 카드·탭·선택 버튼. Classic·RecordShelf 포함
 - 4단계(T-230, UX-020) 완료·JW 확인: 아티스트 상세 히어로와 목록. Classic·Insights 아티스트 모달 포함
-- 남은 단계: 5 나머지 화면(Head-fi·Lyrics·Works·Insights 등) 심야 색 점검
+- 5단계(T-231·T-232, UX-021) 완료·JW 확인: 나머지 화면 색 점검과 선택 버튼 통일. 진행 중인 TASK 없음
 - 미커밋 변경: 없음(.claude/는 커밋 대상 아님)
 
 ## 핵심 결정 (최근)
 
+- D-041 심야 매칭맵은 최고 단계만 앰버, 그 아래는 청회색(`--score-mid`). 심야는 `--gold`와 `--accent`가 같은 색이라 둘로 단계를 나누면 구분되지 않는다
+- D-042 선택된 필터·탭은 모든 테마에서 `src/lib/toggleStyles.ts`의 `SELECTED_BUTTON_STYLE`·`filterToggleStyle`을 쓴다. 라이트에서 차이가 약한 편이지만 JW가 보고 그대로 확정했다
+- D-043 포지션맵 밀폐형 점은 `--dot-closed-hp`(라이트 남색, 다크 밝은 파랑)
 - D-031 심야는 세 번째 다크 팔레트이고 매일 교대에는 넣지 않는다. 배치 변경은 모든 테마에 적용한다
 - D-036 홈 레코드판 그림은 LP 소장 여부와 관계없이 모든 앨범에 상징으로 표시한다(D-032의 LP 전용을 대체)
 - D-039 아티스트 상세는 사진이 배경으로 이어지는 A안. 넓은·좁은 배치는 패널 폭 기준(컨테이너 쿼리 36rem)이고 짧은 변 400px 미만 사진은 덜 확대한다(`ArtistProfileImage.tsx`)
 - D-040 아티스트 목록에 얼굴 사진은 넣지 않는다(보류). 원본 용량이 커서 스크롤 부담이 크다
-- D-038 앨범 목록 카드의 장르·연도는 칩 대신 글 한 줄, 표지 모서리 4px, 탭은 밑줄, 선택 버튼은 `SELECTED_BUTTON_STYLE`(`albumBoardShared.tsx`) 하나를 같이 쓴다
+- D-038 앨범 목록 카드의 장르·연도는 칩 대신 글 한 줄, 표지 모서리 4px, 탭은 밑줄, 선택 버튼은 D-042를 따른다
 - D-037 홈 오늘의 앨범 아래 공백은 앨범 소개 3줄로 채우고 lg 이상에서만 보인다
 - D-032 홈 배치, D-033 7일 막대 차트와 서울 기준 날짜, D-034 Classic·RecordShelf에도 같은 모양 적용(시안 README의 "Classic에 번지지 않게"보다 우선)
 - 심야 분위기의 강도(배경 빛·앰버 양)는 JW가 1단계 화면을 보고 이대로 확정했다
@@ -30,6 +33,8 @@
 
 ## 주의사항
 
+- Tailwind `dark:`는 `globals.css`의 `@custom-variant dark`로 앱 테마를 따른다(시스템 설정이 아님). 정의를 지우면 테마와 시스템이 다를 때 어긋난다
+- 통계 헤드파이 추이의 2023년 10월 칸은 사진 주소가 있는데 하얗게 보인 적이 있다(로딩 지연인지 깨진 주소인지 미확인)
 - 삭제 표시는 새 조회 결과에 그 앨범 id가 없을 때만 지운다(`reconcileCatalogAlbumDeletedMarks`). fresh·stale·ensure·revalidate 결과를 화면에 적용하는 경로는 `filterDeletedAlbumsFromCatalog`를 거친다. 새 적용 경로를 만들면 같은 필터를 쓴다
 - 요청 번호 가드(`fetchRequestIdRef`)는 마지막 요청만 `isLoading`·`isRefreshing`을 끈다. silent 재조회가 최초 로딩을 덮어도 플래그가 굳지 않게 `clearFetchFlags`에서 둘 다 끈다
 - `loading.tsx`는 하위 라우트에도 상속된다. 구조가 다른 하위 화면(다이어리·통계·가사 편집 등)에는 null을 반환하는 `loading.tsx`를 둔다. 새 하위 라우트를 추가하면 확인한다
@@ -52,5 +57,5 @@
 
 ## 다음 첫 액션
 
-1. 5단계 나머지 화면 심야 색 점검: Head-fi·Lyrics·Works·Insights·다이어리·통계에서 하드코딩 색(hex·white·black)과 `--accent` 배경 위 글자를 코드로 먼저 찾고(`docs/specs/ui.md`의 심야 전용 토큰 기준), 고칠 목록을 JW에게 보여준 뒤 TASK(T-231)와 feature(UX-021)를 쓴다. 화면 확인은 JW 승인 후 에고 라이트로
-2. 개편과 별개로 남은 일: 배포 환경 로딩 측정(`docs/reports/perf-load-review.md` 4절)
+1. 새 작업은 JW에게 묻는다. 심야 개편은 끝났다
+2. 남은 후보: 배포 환경 로딩 측정(`docs/reports/perf-load-review.md` 4절)
