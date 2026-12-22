@@ -9,9 +9,9 @@ import {
   STATUS_FILTER_OPTIONS,
   deviceDisplayName,
   deviceModelName,
-  filterToggleStyle,
   getPositionDotColor,
 } from './positionMapUtils';
+import { filterToggleStyle } from '@/lib/toggleStyles';
 
 type PositionMapFilterBarProps = {
   statusFilter: StatusFilter;

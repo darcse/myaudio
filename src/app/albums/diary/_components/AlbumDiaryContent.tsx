@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, CalendarDays, LayoutList, Music, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
+import { filterToggleStyle } from '@/lib/toggleStyles';
 import { fetchAllRows, fetchSmallTableRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
 import { useAuthState } from '@/hooks/useAuthState';
 import { AlbumDetailModal } from '@/app/albums/_components/AlbumDetailModal';
@@ -80,15 +81,6 @@ const initialAlbumFormData: AlbumFormData = {
   owns_cassette: false,
   tracks: [],
 };
-
-function filterToggleStyle(active: boolean): CSSProperties {
-  return {
-    fontSize: '12px',
-    background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-    color: active ? 'var(--background)' : 'var(--foreground)',
-    border: '1px solid var(--border)',
-  };
-}
 
 export function AlbumDiaryContent() {
   const isAuthenticated = useAuthState();

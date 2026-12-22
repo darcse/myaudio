@@ -1,0 +1,44 @@
+{
+  "id": "T-231",
+  "feature_id": "UX-021",
+  "reason": "new",
+  "origin": "JW 승인(2026-12-23) — 심야 청음실 5단계 색 점검, 샘플 비교 후 제안대로 확정",
+  "review": "codex",
+  "goal": "나머지 화면에서 심야·다크 테마에 묻히거나 구분되지 않는 고정 색을 토큰으로 바로잡는다. 배치와 기능은 바꾸지 않는다.",
+  "context": "읽을 스펙: docs/specs/ui.md(다크 팔레트·심야 전용 토큰), docs/specs/headfi.md의 포지션맵·매칭맵 부분. 결정: D-041, D-043. 선택 버튼(D-042)은 다음 작업 T-232이므로 이번에 손대지 않는다.\n\n구현 내용\n① 매칭맵 점수: 심야는 --gold와 --accent가 같은 #ffbe65라 상위 단계가 구분되지 않는다. globals.css에 --score-mid(:root 기본 var(--accent), 심야 두 블록 #7fb0c6)와 --score-mid-fg(:root 기본 var(--accent-fg), 심야 두 블록 var(--foreground))를 추가한다. matchMapScoreUi.tsx의 scoreCellBackground·scoreTextColor·averageScoreBarColor에서 var(--accent)를 var(--score-mid)로 바꾸고 비율은 유지한다. scoreCellTextColor는 270 이상 var(--accent-fg), 260 이상 var(--score-mid-fg), 나머지 var(--foreground). --gold를 쓰는 최고 단계와 M 배지는 그대로 둔다. 범례(MatchMapToolbar)는 scoreCellBackground를 쓰므로 저절로 따라온다.\n② 포지션맵 점: positionMapUtils.ts의 '밀폐형 헤드폰' #1E3A8A 두 곳(범례·getPositionDotColor)을 var(--dot-closed-hp)로 바꾼다. 값은 라이트 #1E3A8A, 다크 전체 #5B7CFA. :root·시스템 다크 :root·theme-light·theme-dark 네 곳에 선언한다. 팔레트 블록에는 넣지 않는다. 색 문자열을 이어 붙이거나 파싱하는 사용처(예: `${color}33`)가 있는지 확인한다.\n③ dark: 변형: Tailwind v4 기본 dark:는 시스템 설정만 보므로 앱 테마(theme-light·theme-dark 클래스)와 어긋난다. globals.css의 @import 바로 아래에 @custom-variant dark를 정의해 .theme-dark이면 적용, 클래스가 없으면 시스템 다크일 때만 적용, .theme-light이면 적용하지 않게 한다. 사용처 23곳(dark:hover:bg-white/10, /5)은 고치지 않는다. 생성된 CSS에서 dark:hover:bg-white/10이 hover:bg-black/5보다 뒤에 오거나 우선하는지 메모리 컴파일로 확인한다.\n④ 오류 문구: text-red-500 5곳(ArtistDetailPanel, ListenHistoryComboSelect, AlbumListenHistorySection, login/page, HeadfiFormAccessoryLinks)과 정의되지 않은 토큰 var(--destructive, #dc2626) 3곳(HeadfiForm 2, HeadfiFormTraitInputs 1)을 var(--danger)로 통일한다. 문구·role은 그대로.\n⑤ HeadfiTrendSection.tsx 월별 카드(278행 부근): 사진이 있는 칸은 흰 배경을 유지하고, 사진이 없는 칸만 배경 var(--badge-bg), 안쪽 원 #f3f4f6은 var(--surface-elevated), 아이콘 #9ca3af는 var(--muted)로 바꾼다.\n⑥ docs/specs/ui.md의 심야 전용 토큰 설명에 --score-mid·--score-mid-fg를, 다크 팔레트 설명에 --dot-closed-hp와 dark: 변형이 앱 테마를 따른다는 문장을 추가한다.\n\n그대로 두는 색: 표지·사진 위 흰 글자와 어두운 막, 스트리밍 서비스 브랜드 색, 무드 그라디언트, 모달 뒤 어두운 막.\n컴포넌트에 심야 전용 분기나 새 hex를 넣지 않는다(토큰 값은 globals.css에만).\n과거 사례: Tailwind v4에서 정의되지 않은 토큰 클래스는 tsc·build가 잡지 못한다 (출처 [[Tailwind v4에서 정의되지 않은 토큰 클래스는 tsc와 build가 잡지 못한다]], 1회 사례)",
+  "scope": {
+    "in": [
+      "src/app/globals.css",
+      "src/app/headfi/match-map/_components/matchMapScoreUi.tsx",
+      "src/app/headfi/map/_components/positionMapUtils.ts",
+      "src/app/albums/stats/_components/HeadfiTrendSection.tsx (월별 카드 사진 칸만)",
+      "src/app/artists/_components/ArtistDetailPanel.tsx (오류 문구 색만)",
+      "src/app/albums/_components/ListenHistoryComboSelect.tsx (오류 문구 색만)",
+      "src/app/albums/_components/AlbumListenHistorySection.tsx (오류 문구 색만)",
+      "src/app/login/page.tsx (오류 문구 색만)",
+      "src/app/headfi/_components/HeadfiFormAccessoryLinks.tsx (오류 문구 색만)",
+      "src/app/headfi/_components/HeadfiForm.tsx (오류 문구 색만)",
+      "src/app/headfi/_components/HeadfiFormTraitInputs.tsx (오류 문구 색만)",
+      "docs/specs/ui.md"
+    ],
+    "out": [
+      "선택된 버튼·필터·탭 모양(T-232)",
+      "점수 구간 값과 계산",
+      "dark: 사용처 23곳의 클래스",
+      "기존 토큰 값 변경",
+      "배치·문구·동작",
+      "DB·API"
+    ]
+  },
+  "done": [
+    "심야에서 매칭맵 최고 단계만 앰버이고 그 아래 두 단계는 청회색 계열이다",
+    "와인·인디고·라이트의 매칭맵 색은 계산값이 이전과 같다",
+    "포지션맵 밀폐형 점이 다크에서 #5B7CFA, 라이트에서 #1E3A8A다",
+    "dark: 변형이 theme-dark·theme-light·클래스 없음 세 경우에 앱 테마대로 적용됨을 생성 CSS로 확인했다",
+    "src에 text-red-500과 --destructive가 남아 있지 않다",
+    "사진 없는 월별 칸만 테마 색으로 바뀐다",
+    "npx tsc --noEmit·npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약\n① globals.css: @import 아래 @custom-variant dark 추가(:root.theme-dark & / 시스템 다크 + :root:not(.theme-light):not(.theme-dark) &). :root에 --score-mid: var(--accent), --score-mid-fg: var(--accent-fg) 추가, 심야 두 블록에 --score-mid: #7fb0c6, --score-mid-fg: var(--foreground). --dot-closed-hp를 :root·theme-light #1E3A8A, 시스템 다크 :root·theme-dark #5B7CFA로 4곳 선언(팔레트 블록에는 없음).\n② matchMapScoreUi.tsx: scoreCellBackground(260·245 단계), scoreTextColor(260·245 단계), averageScoreBarColor(256·251·246·240 단계)의 var(--accent)를 var(--score-mid)로 교체, 비율 유지. scoreCellTextColor는 270 이상 --accent-fg, 260 이상 --score-mid-fg, 나머지 --foreground. --gold 최고 단계·M 배지는 그대로.\n③ positionMapUtils.ts: 밀폐형 헤드폰 #1E3A8A 2곳(POSITION_DOT_LEGEND, getPositionDotColor)을 var(--dot-closed-hp)로. 사용처 7곳 모두 style background에 그대로 넣으며 문자열 결합·파싱은 없음.\n④ 오류 문구: text-red-500 5곳을 text-[var(--danger)]로, var(--destructive, #dc2626) 3곳을 var(--danger)로. 문구·role 그대로.\n⑤ HeadfiTrendSection.tsx 월별 카드: 사진이 있으면 bg-white 유지, 없으면 배경 var(--badge-bg), 안쪽 원 var(--surface-elevated), 아이콘 var(--muted).\n⑥ docs/specs/ui.md: 심야 전용 토큰에 --score-mid·--score-mid-fg, 다크 팔레트에 --dot-closed-hp와 dark: 변형이 앱 테마를 따른다는 문장 추가.\n\n건너뛴 항목: 없음. dark: 사용처 23곳은 scope.out이라 그대로 둠.\n\n검증\n- npx tsc --noEmit: 오류 없음\n- npm run lint: 0 errors, 경고 3건(범위 밖 MatchMapComboCard·MatchMapReceiverCard·MatchMapScoreListModal의 기존 no-img-element)\n- Tailwind 메모리 컴파일(@tailwindcss/node compile, 파일 미생성): dark:hover:bg-white/10은 ':root.theme-dark &' 와 '@media (prefers-color-scheme: dark) { :root:not(.theme-light):not(.theme-dark) & }' 두 가지로만 생성되어 theme-light에서는 적용되지 않음. 출력 순서상 hover:bg-black/5(idx 4519)보다 뒤(idx 5601)이고 선택자 우선순위도 더 높음. text-[var(--danger)]는 color: var(--danger)로 생성됨.\n- 와인·인디고·라이트는 --score-mid=--accent, --score-mid-fg=--accent-fg이므로 계산값이 이전과 같음(scoreCellTextColor 260 이상도 기존과 동일하게 --accent-fg).\n- rg 'text-red-500|--destructive' src: 0건\n\n참고: 브라우저 화면 확인은 하지 않음(심야 매칭맵 색 단계, 다크 포지션맵 점, Insights 사진 없는 월 칸은 JW 확인 필요).\n\ngit diff --stat(src·docs/specs): 12 files changed, 49 insertions(+), 24 deletions(-)\n\n검수: 지적 0 / 반영 0 / 반박 0 (codex)"
+}

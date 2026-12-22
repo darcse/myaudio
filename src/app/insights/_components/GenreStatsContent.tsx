@@ -1,13 +1,14 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Disc, Trophy, UserCircle, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { fetchAllRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
+import { filterToggleStyle } from '@/lib/toggleStyles';
 import { useAuthState } from '@/hooks/useAuthState';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { AlbumDetailModal } from '@/app/albums/_components/AlbumDetailModal';
@@ -90,15 +91,6 @@ const initialAlbumFormData: AlbumFormData = {
 
 function padDetailSlots<T>(items: T[]): Array<T | null> {
   return Array.from({ length: DETAIL_SLOT_COUNT }, (_, index) => items[index] ?? null);
-}
-
-function filterToggleStyle(active: boolean): CSSProperties {
-  return {
-    fontSize: '12px',
-    background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-    color: active ? 'var(--background)' : 'var(--foreground)',
-    border: '1px solid var(--border)',
-  };
 }
 
 function RankBadge({ rank }: { rank: number }) {

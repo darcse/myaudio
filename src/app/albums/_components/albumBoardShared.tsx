@@ -6,18 +6,13 @@ import { CassetteTape, Disc, Disc3, LayoutGrid, LayoutList, Music } from 'lucide
 import type { Album } from '../types';
 import { albumHasAllTimeYear, releaseYearFromAlbum } from '../utils';
 import { getMoodGradientPair, hexToRgba } from '../moodGradient';
+import { SELECTED_BUTTON_STYLE } from '@/lib/toggleStyles';
 import {
   normalizeAlbumAllTimeTier,
   TASTE_SCORE_ALL_TIME_TIER_LABELS,
 } from '@/lib/albumTasteScore';
 
 export type LibraryViewMode = 'list' | 'moodboard' | 'genreboard';
-
-export const SELECTED_BUTTON_STYLE = {
-  background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
-  color: 'var(--accent)',
-  border: '1px solid color-mix(in srgb, var(--accent) 45%, transparent)',
-} as const satisfies CSSProperties;
 
 const coverBadgeStyle = {
   background: '#2F3440',

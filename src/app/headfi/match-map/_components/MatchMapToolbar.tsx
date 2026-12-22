@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from 'react';
 import type { ConnectionGroup } from './connectionGroup';
+import { filterToggleStyle } from '@/lib/toggleStyles';
 import { scoreCellBackground } from './matchMapScoreUi';
 
 export type ConnectionFilter = '전체' | ConnectionGroup;
@@ -47,15 +48,6 @@ const LEGEND_ITEMS: { label: string; swatch?: string; master?: boolean }[] = [
     master: true,
   },
 ];
-
-function filterToggleStyle(active: boolean): CSSProperties {
-  return {
-    fontSize: '12px',
-    background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-    color: active ? 'var(--background)' : 'var(--foreground)',
-    border: '1px solid var(--border)',
-  };
-}
 
 const dividerStyle: CSSProperties = {
   width: '1px',

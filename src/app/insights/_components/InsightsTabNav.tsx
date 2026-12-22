@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { BarChart3 } from 'lucide-react';
+import { SELECTED_BUTTON_STYLE } from '@/lib/toggleStyles';
 
 export type InsightsTabId = 'ranking' | 'trend' | 'usage' | 'genre' | 'albums' | 'artists' | 'library';
 
@@ -47,11 +48,15 @@ export function InsightsTabNav({ activeTab }: InsightsTabNavProps) {
               key={tab.id}
               href={tabHref(tab.id)}
               className={tabButtonClass(active)}
-              style={{
-                background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-                color: active ? 'var(--background)' : 'var(--foreground)',
-                border: '1px solid var(--border)',
-              }}
+              style={
+                active
+                  ? SELECTED_BUTTON_STYLE
+                  : {
+                      background: 'var(--badge-bg)',
+                      color: 'var(--foreground)',
+                      border: '1px solid var(--border)',
+                    }
+              }
               aria-current={active ? 'page' : undefined}
             >
               {tab.label}

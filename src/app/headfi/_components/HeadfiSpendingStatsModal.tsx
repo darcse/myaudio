@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { BarChart2 } from 'lucide-react';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
+import { SELECTED_BUTTON_STYLE } from '@/lib/toggleStyles';
 import type { Headfi, HeadfiAccessory, HeadfiSale } from '../types';
 import {
   buildHeadfiSpendingStats,
@@ -214,10 +215,11 @@ export function HeadfiSpendingStatsModal({ open, onClose, library, accessories, 
               key={tab.id}
               type="button"
               className="btn-apple flex-1 px-3 py-2 text-sm font-medium"
-              style={{
-                background: statsTab === tab.id ? 'var(--foreground)' : 'transparent',
-                color: statsTab === tab.id ? 'var(--background)' : 'var(--foreground)',
-              }}
+              style={
+                statsTab === tab.id
+                  ? SELECTED_BUTTON_STYLE
+                  : { background: 'transparent', color: 'var(--foreground)' }
+              }
               onClick={() => setStatsTab(tab.id)}
               aria-pressed={statsTab === tab.id}
             >
@@ -239,11 +241,15 @@ export function HeadfiSpendingStatsModal({ open, onClose, library, accessories, 
                   key={year}
                   type="button"
                   className="btn-apple px-3 py-1.5 text-xs"
-                  style={{
-                    background: monthlyYear === year ? 'var(--foreground)' : 'var(--badge-bg)',
-                    color: monthlyYear === year ? 'var(--background)' : 'var(--foreground)',
-                    border: '1px solid var(--border)',
-                  }}
+                  style={
+                    monthlyYear === year
+                      ? SELECTED_BUTTON_STYLE
+                      : {
+                          background: 'var(--badge-bg)',
+                          color: 'var(--foreground)',
+                          border: '1px solid var(--border)',
+                        }
+                  }
                   onClick={() => setMonthlyYear(year)}
                 >
                   {year}

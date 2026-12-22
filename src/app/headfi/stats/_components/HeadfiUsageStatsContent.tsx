@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { BarChart3, Cpu, Headphones, Layers, Radio, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
+import { filterToggleStyle } from '@/lib/toggleStyles';
 import { fetchAllRows, fetchSmallTableRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
 import { useAuthState } from '@/hooks/useAuthState';
 import { HeadfiDetailModal } from '@/app/headfi/_components/HeadfiDetailModal';
@@ -37,15 +38,6 @@ import {
 } from '@/app/albums/stats/albumListenStats';
 import { ListenHistoryMediaThumb } from '@/components/ListenHistoryMediaThumb';
 import { TopGearListenSection } from './TopGearListenSection';
-
-function filterToggleStyle(active: boolean): React.CSSProperties {
-  return {
-    fontSize: '12px',
-    background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-    color: active ? 'var(--background)' : 'var(--foreground)',
-    border: '1px solid var(--border)',
-  };
-}
 
 export function HeadfiUsageStatsContent({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();

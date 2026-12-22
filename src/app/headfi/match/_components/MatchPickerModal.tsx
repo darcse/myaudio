@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { SELECTED_BUTTON_STYLE } from '@/lib/toggleStyles';
 
 export type MatchPickerItem = {
   id: string;
@@ -120,11 +121,15 @@ export function MatchPickerModal({
                     key={chip.id}
                     type="button"
                     className="rounded-full px-2.5 py-1 text-[11px] font-medium transition-opacity"
-                    style={{
-                      background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-                      color: active ? 'var(--background)' : 'var(--foreground)',
-                      border: active ? '1px solid var(--foreground)' : '1px solid var(--border)',
-                    }}
+                    style={
+                      active
+                        ? SELECTED_BUTTON_STYLE
+                        : {
+                            background: 'var(--badge-bg)',
+                            color: 'var(--foreground)',
+                            border: '1px solid var(--border)',
+                          }
+                    }
                     onClick={() => onFilterChange(chip.id)}
                   >
                     {chip.label}

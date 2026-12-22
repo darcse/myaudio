@@ -40,15 +40,6 @@ export function deviceModelName(item: Headfi): string {
   return item.model?.trim() || '—';
 }
 
-export function filterToggleStyle(active: boolean): React.CSSProperties {
-  return {
-    fontSize: '12px',
-    background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-    color: active ? 'var(--background)' : 'var(--foreground)',
-    border: '1px solid var(--border)',
-  };
-}
-
 export function matchesMapFilters(
   item: Headfi,
   statusFilter: StatusFilter,

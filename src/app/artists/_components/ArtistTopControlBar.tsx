@@ -12,6 +12,7 @@ import {
 } from '@/app/albums/constants';
 import type { AlbumTagFilterOption } from '@/app/albums/utils';
 import type { CatalogScope } from '@/lib/catalogScope';
+import { SELECTED_BUTTON_STYLE } from '@/lib/toggleStyles';
 import {
   ARTIST_SORT_OPTIONS,
   type ArtistSortOption,
@@ -152,11 +153,15 @@ export function ArtistTopControlBar({
           type="button"
           onClick={() => setFormOpen((open) => !open)}
           className={formCloudButtonClassName}
-          style={{
-            background: formActive ? 'var(--foreground)' : 'var(--surface-elevated)',
-            color: formActive ? 'var(--background)' : 'var(--foreground)',
-            border: '1px solid var(--border)',
-          }}
+          style={
+            formActive
+              ? SELECTED_BUTTON_STYLE
+              : {
+                  background: 'var(--surface-elevated)',
+                  color: 'var(--foreground)',
+                  border: '1px solid var(--border)',
+                }
+          }
           aria-label={`${formCloudLabel} 필터`}
           aria-expanded={formOpen}
           aria-haspopup="true"

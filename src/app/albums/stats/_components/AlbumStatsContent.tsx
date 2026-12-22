@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type React
 import { BarChart3, Disc, Mic2, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
+import { filterToggleStyle } from '@/lib/toggleStyles';
 import { fetchAllRows, fetchSmallTableRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
 import { useAuthState } from '@/hooks/useAuthState';
 import { getClientErrorMessage } from '@/lib/supabase-error';
@@ -98,15 +99,6 @@ const initialAlbumFormData: AlbumFormData = {
   owns_cassette: false,
   tracks: [],
 };
-
-function filterToggleStyle(active: boolean): React.CSSProperties {
-  return {
-    fontSize: '12px',
-    background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-    color: active ? 'var(--background)' : 'var(--foreground)',
-    border: '1px solid var(--border)',
-  };
-}
 
 function RankBadge({ rank }: { rank: number }) {
   const highlight = rank <= 3;

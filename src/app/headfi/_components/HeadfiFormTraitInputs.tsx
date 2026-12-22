@@ -3,11 +3,13 @@
 import type { CSSProperties } from 'react';
 import { LISTENING_TRAIT_DISPLAY, LISTENING_TRAIT_STEPS } from '../listeningEvaluation';
 import type { HeadfiFormData } from '../types';
+import { SELECTED_BUTTON_STYLE } from '@/lib/toggleStyles';
 
 function traitButtonStyle(active: boolean): CSSProperties {
+  if (active) return SELECTED_BUTTON_STYLE;
   return {
-    background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-    color: active ? 'var(--background)' : 'var(--foreground)',
+    background: 'var(--badge-bg)',
+    color: 'var(--foreground)',
     border: '1px solid var(--border)',
   };
 }

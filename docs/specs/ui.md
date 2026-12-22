@@ -9,7 +9,7 @@
   - 헤더: `glass-header`
 
 - 커스텀 클래스: `@layer utilities` 필수 (Tailwind v4)
-- 앨범·아티스트 메뉴 탭(`CatalogTabBar`)은 알약 없이 글자 + 아래 2px 밑줄이며, 활성은 `--active`, 비활성은 `--muted`다. 앨범 목록의 선택된 버튼(라이브러리 태그·보기 전환·RecordShelf 매체)은 `albumBoardShared.tsx`의 `SELECTED_BUTTON_STYLE`(옅은 `--accent` 배경·글자·테두리) 하나를 같이 쓴다.
+- 앨범·아티스트 메뉴 탭(`CatalogTabBar`)은 알약 없이 글자 + 아래 2px 밑줄이며, 활성은 `--active`, 비활성은 `--muted`다. 선택된 버튼·필터·탭은 모든 테마에서 `src/lib/toggleStyles.ts`의 `SELECTED_BUTTON_STYLE`(옅은 `--accent` 배경·글자·테두리) 하나를 같이 쓴다. 앨범 목록(라이브러리 태그·보기 전환·RecordShelf 매체)뿐 아니라 Insights 탭, 통계·다이어리·Head-fi(포지션맵·매칭맵·사용 통계·지출 통계·청음 성향 입력·매칭 선택)의 필터·탭, 태그 구름, 아티스트 장르2 필터, 랜덤 추천 칩이 포함된다. 작은 필터 칩은 같은 파일의 `filterToggleStyle(active)`(12px, 비선택은 `--badge-bg` 배경·`--border` 테두리)를 쓰고 사본을 만들지 않는다. 순위 배지·정보 알약·탭 밑줄처럼 선택 버튼이 아닌 것은 대상이 아니다.
 
 ## 메인 카드 스타일
 

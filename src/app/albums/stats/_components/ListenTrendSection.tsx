@@ -11,6 +11,7 @@ import {
   STATS_MIN_YEAR,
   type ListenTrendUnit,
 } from '../albumListenStats';
+import { filterToggleStyle } from '@/lib/toggleStyles';
 import { ListenTrendChart } from './ListenTrendChart';
 
 type HistoryRow = { album_id: number | null; listened_at: string | null };
@@ -20,15 +21,6 @@ type ListenTrendSectionProps = {
   now: Date;
   loadError: string | null;
 };
-
-function filterToggleStyle(active: boolean): React.CSSProperties {
-  return {
-    fontSize: '12px',
-    background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-    color: active ? 'var(--background)' : 'var(--foreground)',
-    border: '1px solid var(--border)',
-  };
-}
 
 const TREND_UNITS: ListenTrendUnit[] = ['year', 'month', 'week'];
 

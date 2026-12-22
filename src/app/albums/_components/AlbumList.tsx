@@ -5,7 +5,8 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { LayoutGrid, LayoutList, List, Music, X } from 'lucide-react';
 import { usedCountryNames } from '@/components/CountryComboSelect';
 import type { LibraryViewMode } from './albumBoardShared';
-import { PhysicalOwnedCoverIcons, SELECTED_BUTTON_STYLE } from './albumBoardShared';
+import { PhysicalOwnedCoverIcons } from './albumBoardShared';
+import { SELECTED_BUTTON_STYLE } from '@/lib/toggleStyles';
 import {
   CLASSIC_FORM_OPTIONS,
   formatClassicFormLabel,

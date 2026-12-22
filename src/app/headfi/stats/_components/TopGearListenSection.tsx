@@ -8,16 +8,8 @@ import {
   gearCategoryFilterLabel,
   formatPeriodLabel,
 } from '@/app/albums/stats/albumListenStats';
+import { filterToggleStyle } from '@/lib/toggleStyles';
 import { formatListenHistoryMediaLabel } from '@/lib/listenHistoryGear';
-
-function filterToggleStyle(active: boolean): React.CSSProperties {
-  return {
-    fontSize: '12px',
-    background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-    color: active ? 'var(--background)' : 'var(--foreground)',
-    border: '1px solid var(--border)',
-  };
-}
 
 function RankBadge({ rank }: { rank: number }) {
   const highlight = rank <= 3;

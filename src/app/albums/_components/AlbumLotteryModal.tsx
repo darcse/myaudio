@@ -10,6 +10,7 @@ import {
   type CatalogLotteryFilterRow,
 } from '../albumLotteryDraw';
 import type { CatalogScope } from '@/lib/catalogScope';
+import { SELECTED_BUTTON_STYLE } from '@/lib/toggleStyles';
 import type { Album } from '../types';
 import {
   ALL_GENRE1_FILTER,
@@ -471,11 +472,15 @@ export function AlbumLotteryModal({
                       disabled={catalogBusy}
                       onClick={() => setCatalogAlbumTypeFilter(option.value)}
                       className={CATALOG_CHIP_CLASS}
-                      style={{
-                        background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-                        color: active ? 'var(--background)' : 'var(--foreground)',
-                        border: '1px solid var(--border)',
-                      }}
+                      style={
+                        active
+                          ? SELECTED_BUTTON_STYLE
+                          : {
+                              background: 'var(--badge-bg)',
+                              color: 'var(--foreground)',
+                              border: '1px solid var(--border)',
+                            }
+                      }
                       aria-checked={active}
                     >
                       {option.label}
@@ -495,13 +500,15 @@ export function AlbumLotteryModal({
                   setCatalogTag((prev) => (prev === 'All Time' ? '전체' : 'All Time'))
                 }
                 className={CATALOG_CHIP_CLASS}
-                style={{
-                  background: catalogYearDisabled ? 'var(--foreground)' : 'var(--badge-bg)',
-                  color: catalogYearDisabled ? 'var(--background)' : 'var(--foreground)',
-                  border: catalogYearDisabled
-                    ? '1px solid var(--foreground)'
-                    : '1px dashed var(--border)',
-                }}
+                style={
+                  catalogYearDisabled
+                    ? SELECTED_BUTTON_STYLE
+                    : {
+                        background: 'var(--badge-bg)',
+                        color: 'var(--foreground)',
+                        border: '1px dashed var(--border)',
+                      }
+                }
                 aria-pressed={catalogYearDisabled}
                 aria-label="All Time"
               >

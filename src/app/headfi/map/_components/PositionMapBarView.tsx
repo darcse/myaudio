@@ -1,7 +1,8 @@
 'use client';
 
 import type { BarSortKey, PlottedDevice } from './positionMapTypes';
-import { deviceModelName, filterToggleStyle, getPositionDotColor } from './positionMapUtils';
+import { deviceModelName, getPositionDotColor } from './positionMapUtils';
+import { filterToggleStyle } from '@/lib/toggleStyles';
 
 type PositionMapBarViewProps = {
   plotted: PlottedDevice[];
