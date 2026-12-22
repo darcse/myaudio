@@ -10,13 +10,15 @@
 - **심야 청음실 디자인 개편 진행 중**. 시안과 인계서는 `docs/prototype/night-listening/`(이미지를 뺀 HTML 소스 + README). 원본은 JW 맥의 `~/Downloads/MyAudio-Concepts/MyAudio-Night-Handoff`
 - 1단계(T-225, UX-017) 완료·JW 확인: 심야 팔레트(`data-palette="night"`)와 앨범 상세 모달
 - 2단계(T-226·T-227·T-228, UX-018) 완료·JW 확인: 상단 메뉴와 홈
-- 남은 단계: 3 앨범 목록 → 4 아티스트 → 5 나머지 화면(Head-fi·Lyrics·Works·Insights 등) 심야 색 점검
+- 3단계(T-229, UX-019) 완료·에고 라이트 확인(JW 승인): 앨범 목록 카드·탭·선택 버튼. Classic·RecordShelf 포함
+- 남은 단계: 4 아티스트 → 5 나머지 화면(Head-fi·Lyrics·Works·Insights 등) 심야 색 점검
 - 미커밋 변경: 없음(.claude/는 커밋 대상 아님)
 
 ## 핵심 결정 (최근)
 
 - D-031 심야는 세 번째 다크 팔레트이고 매일 교대에는 넣지 않는다. 배치 변경은 모든 테마에 적용한다
 - D-036 홈 레코드판 그림은 LP 소장 여부와 관계없이 모든 앨범에 상징으로 표시한다(D-032의 LP 전용을 대체)
+- D-038 앨범 목록 카드의 장르·연도는 칩 대신 글 한 줄, 표지 모서리 4px, 탭은 밑줄, 선택 버튼은 `SELECTED_BUTTON_STYLE`(`albumBoardShared.tsx`) 하나를 같이 쓴다
 - D-037 홈 오늘의 앨범 아래 공백은 앨범 소개 3줄로 채우고 lg 이상에서만 보인다
 - D-032 홈 배치, D-033 7일 막대 차트와 서울 기준 날짜, D-034 Classic·RecordShelf에도 같은 모양 적용(시안 README의 "Classic에 번지지 않게"보다 우선)
 - 심야 분위기의 강도(배경 빛·앰버 양)는 JW가 1단계 화면을 보고 이대로 확정했다
@@ -41,9 +43,10 @@
 - 간헐 지연은 서버 쪽 원인으로 남아 있다(D-023). ALBUM-055의 passes: false는 폐기 항목
 - 이 프로젝트 개발 서버는 2026-12-22 기준 `localhost:3001`이다(3000은 다른 프로젝트). 포트는 바뀔 수 있으니 확인한다
 - 에고 라이트로 비로그인 화면을 볼 때는 `127.0.0.1` 주소를 쓰면 로그아웃하지 않아도 된다. 앨범 모달은 열기만 해도 애플뮤직 주소를 찾아 저장하므로 점검 때는 `/api/apple-music-album` 응답을 막는다. 로그인 홈은 추천 리시버가 없는 오늘의 앨범이면 AI 추천을 자동 생성하므로 GET이 아닌 요청도 막는다
+- 에고 라이트 탭을 여러 개 동시에 띄우면 Supabase 조회가 10~20초대로 늦어져 시간 초과가 난다. 앨범 화면은 2개 이하로 돌린다. 뒤에 있는 탭은 색 전환 효과가 멈춰 이전 색이 측정되므로 transition을 끄고 잰다
 - 비로그인은 청취 기록이 0건으로 조회돼 홈 7일 차트가 나오지 않는다(정상). 차트는 로그인 상태에서 확인한다
 
 ## 다음 첫 액션
 
-1. 3단계 앨범 목록 TASK(T-229)와 feature(UX-019)를 쓴다. 대상 `AlbumList.tsx`·`AlbumPageHeader.tsx`·`CatalogTabBar.tsx`, 읽을 스펙 `docs/specs/album.md`·`ui.md`. 심야에서 카드마다 장르 칩이 앰버라 과하므로 조정을 검토한다
+1. 4단계 아티스트 화면: 모양 선택지는 말로 묻지 말고 HTML 샘플로 먼저 보여주고 JW가 고른 뒤 TASK(T-230)와 feature(UX-020)를 쓴다. 시안 기준은 `docs/prototype/night-listening/README.md`의 "3. 아티스트", 대상 `src/app/artists/_components/`의 `ArtistsLibraryContent.tsx`·`ArtistListSidebar.tsx`·`ArtistDetailPanel.tsx`, 읽을 스펙 `docs/specs/album.md`(아티스트 메뉴 규칙)·`ui.md`(Artists 레이아웃 예외). 탭은 T-229에서 이미 바뀌었다. role·artist는 URL이 유일한 기준이고 Classic 아티스트 화면도 같은 컴포넌트다
 2. 개편과 별개로 남은 일: 배포 환경 로딩 측정(`docs/reports/perf-load-review.md` 4절)
