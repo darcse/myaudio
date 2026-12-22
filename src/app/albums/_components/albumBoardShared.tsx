@@ -13,6 +13,12 @@ import {
 
 export type LibraryViewMode = 'list' | 'moodboard' | 'genreboard';
 
+export const SELECTED_BUTTON_STYLE = {
+  background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
+  color: 'var(--accent)',
+  border: '1px solid color-mix(in srgb, var(--accent) 45%, transparent)',
+} as const satisfies CSSProperties;
+
 const coverBadgeStyle = {
   background: '#2F3440',
   color: '#EAEAF0',
@@ -235,7 +241,7 @@ export function LibraryViewModeIcons({
       className="h-[38px] w-[38px] flex items-center justify-center rounded-lg shrink-0 transition-opacity hover:opacity-90"
       style={
         viewMode === mode
-          ? { background: 'var(--foreground)', color: 'var(--background)' }
+          ? SELECTED_BUTTON_STYLE
           : { background: 'var(--card-bg)', border: '1px solid var(--border)' }
       }
     >

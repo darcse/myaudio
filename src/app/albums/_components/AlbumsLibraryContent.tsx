@@ -638,7 +638,7 @@ export function AlbumsLibraryContent({
           />
         </div>
       ) : (
-        <div className={`${isAuthenticated && !physicalOwnedOnly ? 'mt-8 pt-8 border-t-2' : ''}`} style={{ borderColor: 'var(--border)' }}>
+        <div className={`${isAuthenticated && !physicalOwnedOnly ? 'mt-5 pt-5 border-t' : ''}`} style={{ borderColor: 'var(--border)' }}>
           {!physicalOwnedOnly && !isClassicScope && libraryViewMode === 'moodboard' ? (
             <AlbumMoodboard
               library={scopedLibrary}

@@ -1,11 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { LayoutGrid, LayoutList, List, Music, X } from 'lucide-react';
 import { usedCountryNames } from '@/components/CountryComboSelect';
 import type { LibraryViewMode } from './albumBoardShared';
-import { PhysicalOwnedBadges, PhysicalOwnedCoverIcons } from './albumBoardShared';
+import { PhysicalOwnedCoverIcons, SELECTED_BUTTON_STYLE } from './albumBoardShared';
 import {
   CLASSIC_FORM_OPTIONS,
   formatClassicFormLabel,
@@ -26,10 +26,15 @@ import { AlbumLotteryModal } from './AlbumLotteryModal';
 import { AlbumTagFilterPopover } from './AlbumTagFilterPopover';
 import type { AlbumLibraryTag, AlbumMediaFilter } from '../_hooks/useAlbumFilters';
 
-const GENRE1_CHIP_STYLE = {
-  background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
-  color: 'var(--accent)',
-} as const;
+const CARD_META_BUTTON_CLASS =
+  'cursor-pointer rounded-sm hover:underline hover:text-[var(--accent)] focus-visible:underline focus-visible:text-[var(--accent)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]';
+
+interface CardMetaItem {
+  key: string;
+  label: string;
+  onClick?: () => void;
+  pressed?: boolean;
+}
 
 interface AlbumListProps {
   yearOptions: string[];
@@ -214,6 +219,64 @@ export function AlbumList({
 
   const hasActiveFilters = activeFilters.length > 0;
 
+  const physicalOwnedLabels = (item: Album) =>
+    [
+      item.owns_cd ? 'CD' : null,
+      item.owns_lp ? 'LP' : null,
+      item.owns_cassette ? '카세트' : null,
+    ].filter((label): label is string => Boolean(label));
+
+  const cardMetaItems = (item: Album): CardMetaItem[] => {
+    const items: CardMetaItem[] = [];
+    if (classicCardTags) {
+      const instrument = item.classic_instrument?.trim();
+      if (instrument) {
+        items.push({
+          key: 'instrument',
+          label: instrument,
+          onClick: () => toggleInstrumentFilter(instrument),
+          pressed: listInstrumentFilter === instrument,
+        });
+      }
+      const form = item.genre2?.trim();
+      if (form && isClassicFormOption(item.genre2)) {
+        items.push({
+          key: 'form',
+          label: item.genre2!,
+          onClick: () => toggleFormFilter(form),
+          pressed: listFormFilter === form,
+        });
+      }
+      if (isRecordshelf) {
+        physicalOwnedLabels(item).forEach((label) => items.push({ key: label, label }));
+      }
+      return items;
+    }
+    if (isRecordshelf) {
+      physicalOwnedLabels(item).forEach((label) => items.push({ key: label, label }));
+    }
+    if (item.release_date && !hideYearTagOnCard) {
+      items.push({ key: 'year', label: item.release_date.substring(0, 4) });
+    }
+    const genre1 = item.genre1?.trim();
+    if (genre1) {
+      items.push({
+        key: 'genre1',
+        label: genre1,
+        onClick: onGenreLabelClick ? () => onGenreLabelClick(item.genre1!) : undefined,
+      });
+    }
+    const genre2 = item.genre2?.trim();
+    if (!isRecordshelf && genre2 && genre2 !== genre1) {
+      items.push({
+        key: 'genre2',
+        label: genre2,
+        onClick: onSubGenreLabelClick ? () => onSubGenreLabelClick(item.genre2!) : undefined,
+      });
+    }
+    return items;
+  };
+
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [listCurrentPage]);
@@ -396,11 +459,15 @@ export function AlbumList({
                       setListCurrentPage(1);
                     }}
                     className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
-                    style={{
-                      background: active ? 'var(--foreground)' : 'var(--badge-bg)',
-                      color: active ? 'var(--background)' : 'var(--foreground)',
-                      border: '1px solid var(--border)',
-                    }}
+                    style={
+                      active
+                        ? SELECTED_BUTTON_STYLE
+                        : {
+                            background: 'var(--badge-bg)',
+                            color: 'var(--foreground)',
+                            border: '1px solid var(--border)',
+                          }
+                    }
                     aria-pressed={active}
                   >
                     {tag}
@@ -448,7 +515,7 @@ export function AlbumList({
                 className="h-[38px] w-[38px] flex items-center justify-center rounded-lg shrink-0 transition-opacity hover:opacity-90"
                 style={
                   libraryViewMode === 'list'
-                    ? { background: 'var(--foreground)', color: 'var(--background)' }
+                    ? SELECTED_BUTTON_STYLE
                     : { background: 'var(--card-bg)', border: '1px solid var(--border)' }
                 }
               >
@@ -463,7 +530,7 @@ export function AlbumList({
                 className="h-[38px] w-[38px] flex items-center justify-center rounded-lg shrink-0 transition-opacity hover:opacity-90"
                 style={
                   libraryViewMode === 'moodboard'
-                    ? { background: 'var(--foreground)', color: 'var(--background)' }
+                    ? SELECTED_BUTTON_STYLE
                     : { background: 'var(--card-bg)', border: '1px solid var(--border)' }
                 }
               >
@@ -478,7 +545,7 @@ export function AlbumList({
                 className="h-[38px] w-[38px] flex items-center justify-center rounded-lg shrink-0 transition-opacity hover:opacity-90"
                 style={
                   libraryViewMode === 'genreboard'
-                    ? { background: 'var(--foreground)', color: 'var(--background)' }
+                    ? SELECTED_BUTTON_STYLE
                     : { background: 'var(--card-bg)', border: '1px solid var(--border)' }
                 }
               >
@@ -519,7 +586,7 @@ export function AlbumList({
                   className="h-[38px] px-3 text-[13px] font-medium rounded-lg shrink-0 transition-opacity hover:opacity-90"
                   style={
                     listMediaFilter === opt.value
-                      ? { background: 'var(--foreground)', color: 'var(--background)' }
+                      ? SELECTED_BUTTON_STYLE
                       : { background: 'var(--card-bg)', border: '1px solid var(--border)' }
                   }
                   aria-pressed={listMediaFilter === opt.value}
@@ -616,11 +683,11 @@ export function AlbumList({
             {paginatedLibrary.map((item) => (
               <div
                 key={item.id}
-                className="group cursor-pointer"
+                className="group min-w-0 cursor-pointer"
                 onClick={() => onItemClick(item)}
               >
                 <div
-                  className="relative aspect-square mb-3 rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-[1.02]"
+                  className="relative aspect-square mb-3 rounded-[4px] overflow-hidden transition-transform duration-300 group-hover:scale-[1.02]"
                   style={{ boxShadow: 'var(--shadow)' }}
                 >
                   {item.cover_image_url ? (
@@ -646,11 +713,11 @@ export function AlbumList({
 
                 <div className="space-y-1">
                   <div className="flex justify-between items-start gap-2">
-                    <h3 className="font-bold text-sm leading-tight truncate flex-1">
+                    <h3 className="font-bold text-base leading-tight truncate flex-1">
                       {item.album_name}
                     </h3>
                   </div>
-                  <div className="flex items-center gap-1.5 text-xs opacity-60 truncate">
+                  <div className="flex items-center gap-1.5 text-[13px] opacity-75 truncate">
                     {item.country && (
                       <span>
                         {countryOptions.find((c) => c.name === item.country)?.flag || ''}
@@ -659,104 +726,40 @@ export function AlbumList({
                     <span className="truncate">{item.artist}</span>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {classicCardTags ? (
-                      <>
-                        {item.classic_instrument?.trim() ? (
-                          <button
-                            type="button"
-                            className="text-[12px] font-bold tracking-wide px-2 py-0.5 rounded-full cursor-pointer hover:opacity-90"
-                            style={
-                              listInstrumentFilter === item.classic_instrument.trim()
-                                ? { background: 'var(--foreground)', color: 'var(--background)' }
-                                : GENRE1_CHIP_STYLE
-                            }
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleInstrumentFilter(item.classic_instrument!.trim());
-                            }}
-                            aria-pressed={listInstrumentFilter === item.classic_instrument.trim()}
-                          >
-                            {item.classic_instrument.trim()}
-                          </button>
-                        ) : null}
-                        {item.genre2?.trim() && isClassicFormOption(item.genre2) ? (
-                          <button
-                            type="button"
-                            className={
-                              listFormFilter === item.genre2.trim()
-                                ? 'text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-full cursor-pointer hover:opacity-90'
-                                : 'text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-full cursor-pointer hover:opacity-90 badge-apple'
-                            }
-                            style={
-                              listFormFilter === item.genre2.trim()
-                                ? { background: 'var(--foreground)', color: 'var(--background)' }
-                                : undefined
-                            }
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleFormFilter(item.genre2!.trim());
-                            }}
-                            aria-pressed={listFormFilter === item.genre2.trim()}
-                          >
-                            {item.genre2}
-                          </button>
-                        ) : null}
-                        {isRecordshelf ? <PhysicalOwnedBadges album={item} /> : null}
-                      </>
-                    ) : (
-                      <>
-                        {isRecordshelf ? <PhysicalOwnedBadges album={item} /> : null}
-                        {item.release_date && !hideYearTagOnCard && (
-                          <span className="text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-full badge-apple">
-                            {item.release_date.substring(0, 4)}
-                          </span>
-                        )}
-
-                        {item.genre1 && (
-                          onGenreLabelClick ? (
-                            <button
-                              type="button"
-                              className="text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-full cursor-pointer hover:opacity-90"
-                              style={GENRE1_CHIP_STYLE}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onGenreLabelClick(item.genre1!);
-                              }}
-                            >
-                              {item.genre1.toUpperCase()}
-                            </button>
-                          ) : (
-                            <span
-                              className="text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-full"
-                              style={GENRE1_CHIP_STYLE}
-                            >
-                              {item.genre1.toUpperCase()}
-                            </span>
-                          )
-                        )}
-
-                        {!isRecordshelf && item.genre2 && (
-                          onSubGenreLabelClick ? (
-                            <button
-                              type="button"
-                              className="text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-full cursor-pointer hover:opacity-90 badge-apple"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onSubGenreLabelClick(item.genre2!);
-                              }}
-                            >
-                              {item.genre2}
-                            </button>
-                          ) : (
-                            <span className="text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-full badge-apple">
-                              {item.genre2}
-                            </span>
-                          )
-                        )}
-                      </>
-                    )}
-                  </div>
+                  {(() => {
+                    const metaItems = cardMetaItems(item);
+                    if (metaItems.length === 0) return null;
+                    return (
+                      <div className="flex min-w-0 items-center text-xs pt-0.5" style={{ color: 'var(--muted)' }}>
+                        {metaItems.map((meta, index) => {
+                          const sizeClass =
+                            index === metaItems.length - 1 ? 'min-w-0 truncate' : 'shrink-0 whitespace-nowrap';
+                          return (
+                            <Fragment key={meta.key}>
+                              {index > 0 ? (
+                                <span aria-hidden="true" className="shrink-0 px-1">·</span>
+                              ) : null}
+                              {meta.onClick ? (
+                                <button
+                                  type="button"
+                                  className={`${CARD_META_BUTTON_CLASS} ${sizeClass}${meta.pressed ? ' text-[var(--accent)] font-semibold' : ''}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    meta.onClick?.();
+                                  }}
+                                  aria-pressed={meta.pressed}
+                                >
+                                  {meta.label}
+                                </button>
+                              ) : (
+                                <span className={sizeClass}>{meta.label}</span>
+                              )}
+                            </Fragment>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             ))}

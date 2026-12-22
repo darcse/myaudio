@@ -65,7 +65,7 @@ export function CatalogTabBar({ scope, className }: CatalogTabBarProps) {
 
   return (
     <div
-      className={`flex flex-wrap items-center gap-1.5 ${className ?? ''}`.trim()}
+      className={`flex flex-wrap items-center gap-4 ${className ?? ''}`.trim()}
       role="tablist"
       aria-label={scope === 'classic' ? 'Classic 메뉴' : 'Pop & Rock 메뉴'}
     >
@@ -75,11 +75,10 @@ export function CatalogTabBar({ scope, className }: CatalogTabBarProps) {
           href={tab.href}
           role="tab"
           aria-selected={tab.active}
-          className="shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm"
+          className="shrink-0 border-b-2 px-0.5 pt-1 pb-1.5 text-xs font-medium transition-colors sm:text-sm"
           style={{
-            background: tab.active ? 'var(--foreground)' : 'var(--badge-bg)',
-            color: tab.active ? 'var(--background)' : 'var(--foreground)',
-            border: '1px solid var(--border)',
+            color: tab.active ? 'var(--active)' : 'var(--muted)',
+            borderBottomColor: tab.active ? 'var(--active)' : 'transparent',
           }}
         >
           {tab.label}

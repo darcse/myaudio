@@ -9,6 +9,7 @@
   - 헤더: `glass-header`
 
 - 커스텀 클래스: `@layer utilities` 필수 (Tailwind v4)
+- 앨범·아티스트 메뉴 탭(`CatalogTabBar`)은 알약 없이 글자 + 아래 2px 밑줄이며, 활성은 `--active`, 비활성은 `--muted`다. 앨범 목록의 선택된 버튼(라이브러리 태그·보기 전환·RecordShelf 매체)은 `albumBoardShared.tsx`의 `SELECTED_BUTTON_STYLE`(옅은 `--accent` 배경·글자·테두리) 하나를 같이 쓴다.
 
 ## 메인 카드 스타일
 
