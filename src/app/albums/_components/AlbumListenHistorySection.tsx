@@ -575,7 +575,7 @@ export function AlbumListenHistorySection({
             formatOptionLabel={formatListenHistoryOptionLabel}
             aria-label="Receiver"
           />
-          {receiverError ? <p className="mt-1 text-xs text-red-500">{receiverError}</p> : null}
+          {receiverError ? <p className="mt-1 text-xs text-[var(--danger)]">{receiverError}</p> : null}
         </div>
       </div>
       <div>

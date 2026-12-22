@@ -298,7 +298,7 @@ export function HeadfiFormAccessoryLinks({
                   value={registerDate}
                   onChange={(e) => setRegisterDate(e.target.value)}
                 />
-                {registerError ? <p className="text-xs text-red-500">{registerError}</p> : null}
+                {registerError ? <p className="text-xs text-[var(--danger)]">{registerError}</p> : null}
                 <button
                   type="button"
                   className="btn-apple btn-apple-primary h-[36px] px-3 text-sm"

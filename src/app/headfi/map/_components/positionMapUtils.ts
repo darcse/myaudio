@@ -13,7 +13,7 @@ import type {
 
 export const POSITION_DOT_LEGEND = [
   { label: '오픈형 헤드폰', color: '#57C1FF' },
-  { label: '밀폐형 헤드폰', color: '#1E3A8A' },
+  { label: '밀폐형 헤드폰', color: 'var(--dot-closed-hp)' },
   { label: '커널형 이어폰', color: '#EF4444' },
   { label: '오픈형 이어폰', color: '#F97316' },
   { label: '세미 오픈/기타', color: '#888888' },
@@ -26,7 +26,7 @@ export const MOBILE_MAX_WIDTH_MQ = '(max-width: 639px)';
 
 export function getPositionDotColor(item: Headfi): string {
   if (item.category === '헤드폰' && item.type1 === '오픈형') return '#57C1FF';
-  if (item.category === '헤드폰' && item.type1 === '밀폐형') return '#1E3A8A';
+  if (item.category === '헤드폰' && item.type1 === '밀폐형') return 'var(--dot-closed-hp)';
   if (item.category === '이어폰' && item.type1 === '커널형') return '#EF4444';
   if (item.category === '이어폰' && item.type1 === '오픈형') return '#F97316';
   return '#888888';

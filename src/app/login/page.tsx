@@ -83,7 +83,7 @@ export default function LoginPage() {
           </div>
         </div>
         {error && (
-          <p className="text-sm text-red-500">{error}</p>
+          <p className="text-sm text-[var(--danger)]">{error}</p>
         )}
 
         <hr className="my-8" style={{ borderColor: 'var(--border)', borderTopWidth: 1 }} />

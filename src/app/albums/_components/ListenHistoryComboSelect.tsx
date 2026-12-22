@@ -42,7 +42,7 @@ export function ListenHistoryComboSelect({
         ))}
       </select>
       {loadError ? (
-        <p className="mt-1 text-xs text-red-500">조합 목록을 불러오지 못했습니다. 새로고침해 주세요.</p>
+        <p className="mt-1 text-xs text-[var(--danger)]">조합 목록을 불러오지 못했습니다. 새로고침해 주세요.</p>
       ) : null}
     </div>
   );

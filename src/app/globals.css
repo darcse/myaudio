@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+@custom-variant dark {
+  :root.theme-dark & {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.theme-light):not(.theme-dark) & {
+      @slot;
+    }
+  }
+}
+
 :root {
   --background: #faf7f2;
   --foreground: #1c1917;
@@ -24,6 +35,7 @@
   --match-score-gray-soft: color-mix(in srgb, #a39a92 28%, var(--card-bg));
   --glass-end: color-mix(in srgb, var(--card-bg) 94%, black);
   --gold: #a9741f;
+  --dot-closed-hp: #1E3A8A;
   --app-header-height: 3.5rem;
   --player-inset: 0px;
   --radar-score: #7a2e3a;
@@ -33,6 +45,8 @@
   --album-modal-bg: var(--card-bg);
   --page-glow: none;
   --chart-bar: color-mix(in srgb, var(--foreground) 48%, transparent);
+  --score-mid: var(--accent);
+  --score-mid-fg: var(--accent-fg);
 }
 
 @theme inline {
@@ -76,6 +90,7 @@
     --match-score-gray-soft: color-mix(in srgb, #d8cfc8 46%, var(--card-bg));
     --glass-end: color-mix(in srgb, var(--card-bg) 72%, black);
     --gold: #e0b46a;
+    --dot-closed-hp: #5B7CFA;
     --radar-score: #d98b96;
     --radar-tooltip-score: #f5f0ea;
   }
@@ -104,6 +119,7 @@
   --match-score-gray-soft: color-mix(in srgb, #a39a92 28%, var(--card-bg));
   --glass-end: color-mix(in srgb, var(--card-bg) 94%, black);
   --gold: #a9741f;
+  --dot-closed-hp: #1E3A8A;
   --radar-score: #7a2e3a;
   --radar-tooltip-score: #7a2e3a;
 }
@@ -130,6 +146,7 @@
   --match-score-gray-soft: color-mix(in srgb, #d8cfc8 46%, var(--card-bg));
   --glass-end: color-mix(in srgb, var(--card-bg) 72%, black);
   --gold: #e0b46a;
+  --dot-closed-hp: #5B7CFA;
   --radar-score: #d98b96;
   --radar-tooltip-score: #f5f0ea;
 }
@@ -195,6 +212,8 @@
     radial-gradient(ellipse 70% 55% at 22% 30%, rgba(40, 69, 84, 0.3), transparent 70%),
     linear-gradient(180deg, rgba(23, 40, 50, 0.25), transparent 45%);
   --chart-bar: #5b8496;
+  --score-mid: #7fb0c6;
+  --score-mid-fg: var(--foreground);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -221,6 +240,8 @@
       radial-gradient(ellipse 70% 55% at 22% 30%, rgba(40, 69, 84, 0.3), transparent 70%),
       linear-gradient(180deg, rgba(23, 40, 50, 0.25), transparent 45%);
     --chart-bar: #5b8496;
+    --score-mid: #7fb0c6;
+    --score-mid-fg: var(--foreground);
   }
 }
 

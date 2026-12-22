@@ -275,7 +275,10 @@ export function HeadfiTrendSection() {
                   color: 'var(--foreground)',
                 }}
               >
-                <div className="relative mb-3 aspect-square overflow-hidden rounded-lg bg-white">
+                <div
+                  className={`relative mb-3 aspect-square overflow-hidden rounded-lg${row.thumbnailUrl ? ' bg-white' : ''}`}
+                  style={row.thumbnailUrl ? undefined : { background: 'var(--badge-bg)' }}
+                >
                   {row.thumbnailUrl ? (
                     <img
                       src={row.thumbnailUrl}
@@ -286,9 +289,9 @@ export function HeadfiTrendSection() {
                     <div className="flex h-full w-full items-center justify-center">
                       <div
                         className="flex size-14 items-center justify-center rounded-full"
-                        style={{ background: '#f3f4f6' }}
+                        style={{ background: 'var(--surface-elevated)' }}
                       >
-                        <Headphones className="size-7" strokeWidth={1.5} style={{ color: '#9ca3af' }} aria-hidden />
+                        <Headphones className="size-7" strokeWidth={1.5} style={{ color: 'var(--muted)' }} aria-hidden />
                       </div>
                     </div>
                   )}

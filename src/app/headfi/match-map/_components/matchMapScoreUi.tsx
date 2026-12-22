@@ -28,10 +28,10 @@ export function scoreCellBackground(total: number): string {
     return 'color-mix(in srgb, var(--gold) 68%, var(--card-bg))';
   }
   if (total >= 260) {
-    return 'color-mix(in srgb, var(--accent) 50%, var(--card-bg))';
+    return 'color-mix(in srgb, var(--score-mid) 50%, var(--card-bg))';
   }
   if (total >= 245) {
-    return 'color-mix(in srgb, var(--accent) 20%, var(--card-bg))';
+    return 'color-mix(in srgb, var(--score-mid) 20%, var(--card-bg))';
   }
   if (total >= 230) {
     return 'var(--match-score-gray-strong)';
@@ -40,14 +40,15 @@ export function scoreCellBackground(total: number): string {
 }
 
 export function scoreCellTextColor(total: number): string {
-  if (total >= 260) return 'var(--accent-fg)';
+  if (total >= 270) return 'var(--accent-fg)';
+  if (total >= 260) return 'var(--score-mid-fg)';
   return 'var(--foreground)';
 }
 
 export function scoreTextColor(total: number): string {
   if (total >= 270) return 'var(--gold)';
-  if (total >= 260) return 'var(--accent)';
-  if (total >= 245) return 'color-mix(in srgb, var(--accent) 45%, var(--muted))';
+  if (total >= 260) return 'var(--score-mid)';
+  if (total >= 245) return 'color-mix(in srgb, var(--score-mid) 45%, var(--muted))';
   return 'var(--foreground)';
 }
 
@@ -57,10 +58,10 @@ export function averageScoreBarWidth(average: number): number {
 
 export function averageScoreBarColor(average: number): string {
   if (average >= 261) return 'var(--gold)';
-  if (average >= 256) return 'var(--accent)';
-  if (average >= 251) return 'color-mix(in srgb, var(--accent) 76%, transparent)';
-  if (average >= 246) return 'color-mix(in srgb, var(--accent) 56%, transparent)';
-  if (average >= 240) return 'color-mix(in srgb, var(--accent) 38%, transparent)';
+  if (average >= 256) return 'var(--score-mid)';
+  if (average >= 251) return 'color-mix(in srgb, var(--score-mid) 76%, transparent)';
+  if (average >= 246) return 'color-mix(in srgb, var(--score-mid) 56%, transparent)';
+  if (average >= 240) return 'color-mix(in srgb, var(--score-mid) 38%, transparent)';
   return 'color-mix(in srgb, var(--muted) 45%, transparent)';
 }
 

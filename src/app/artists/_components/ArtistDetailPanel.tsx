@@ -219,7 +219,7 @@ export function ArtistDetailPanel({
           </p>
         ) : null}
         {favoriteFailed ? (
-          <p role="alert" className="mt-0.5 text-xs text-red-500">
+          <p role="alert" className="mt-0.5 text-xs text-[var(--danger)]">
             Favorite 저장에 실패했습니다.
           </p>
         ) : null}

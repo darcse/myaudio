@@ -359,7 +359,7 @@ export function HeadfiForm({
                       gearId={gearId}
                     />
                     {listenError ? (
-                      <p className="col-span-2 text-sm" style={{ color: 'var(--destructive, #dc2626)' }}>
+                      <p className="col-span-2 text-sm" style={{ color: 'var(--danger)' }}>
                         {listenError}
                       </p>
                     ) : null}
@@ -374,7 +374,7 @@ export function HeadfiForm({
                 >
                   <HeadfiFormListeningEvaluation formData={formData} setFormData={setFormData} />
                   {listenError ? (
-                    <p className="col-span-2 text-sm" style={{ color: 'var(--destructive, #dc2626)' }}>
+                    <p className="col-span-2 text-sm" style={{ color: 'var(--danger)' }}>
                       {listenError}
                     </p>
                   ) : null}

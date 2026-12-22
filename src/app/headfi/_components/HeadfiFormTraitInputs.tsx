@@ -87,7 +87,7 @@ export function HeadfiFormTraitInputs({
         })}
       </div>
       {draftError ? (
-        <p className="mt-2 text-xs" style={{ color: 'var(--destructive, #dc2626)' }}>
+        <p className="mt-2 text-xs" style={{ color: 'var(--danger)' }}>
           {draftError}
         </p>
       ) : null}
