@@ -165,7 +165,7 @@ function DashboardHeadfiCategoriesBody({
               <Link
                 key={cat}
                 href={`/headfi?category=${encodeURIComponent(cat)}&status=${encodeURIComponent('보유중')}`}
-                className={`${headfiCategoryItemClass} flex flex-row items-center justify-start gap-2 rounded-xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] px-2.5 py-2 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--border))]`}
+                className={`${headfiCategoryItemClass} flex flex-row items-center justify-start gap-2 rounded-xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] px-2.5 py-2 lg:gap-1.5 lg:px-2 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--border))]`}
               >
                 <span
                   className="shrink-0 [&_svg]:size-4"
@@ -175,7 +175,7 @@ function DashboardHeadfiCategoriesBody({
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="shrink-0 text-sm font-bold tabular-nums leading-none">{count}</span>
-                  <span className="min-w-0 truncate text-[10px] leading-tight opacity-60">{cat}</span>
+                  <span className="min-w-0 truncate text-[10px] leading-tight opacity-60 lg:whitespace-normal lg:break-keep">{cat}</span>
                 </span>
               </Link>
             ))}

@@ -135,7 +135,6 @@ export function DashboardTodayAlbum({
   const showReceivers =
     receiverIds.length > 0 ? receiversLoading || receivers.length > 0 : generating;
   const tintColor = normalizeDominantColors(album.dominant_colors)[0];
-  const ownsLp = Boolean(album.owns_lp);
   const litTicks = tasteScore ? Math.round((tasteScore.total / 100) * METER_TICK_COUNT) : 0;
 
   return (
@@ -146,10 +145,10 @@ export function DashboardTodayAlbum({
       className="flex h-full w-full cursor-pointer flex-col gap-4 text-left transition-opacity hover:opacity-90"
       aria-label={`오늘의 앨범 ${title}`}
     >
-      <p className="home-label pr-28 text-[17px] font-semibold">오늘의 앨범</p>
+      <p className="home-label pr-28 text-[17px] font-semibold leading-none">오늘의 앨범</p>
       <div className="flex w-full flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
         <div
-          className={`relative isolate w-full shrink-0 sm:w-[46%] ${ownsLp ? 'max-w-[414px]' : 'max-w-[340px]'}`}
+          className="relative isolate w-full max-w-[414px] shrink-0 sm:w-[46%]"
         >
           {tintColor ? (
             <div
@@ -158,14 +157,12 @@ export function DashboardTodayAlbum({
               aria-hidden
             />
           ) : null}
-          {ownsLp ? (
-            <div
-              className="home-vinyl absolute bottom-[4%] right-0 top-[4%] aspect-square"
-              aria-hidden
-            />
-          ) : null}
           <div
-            className={`relative aspect-square overflow-hidden rounded-[4px] ${ownsLp ? 'w-[82%]' : 'w-full'}`}
+            className="home-vinyl absolute bottom-[4%] right-0 top-[4%] aspect-square"
+            aria-hidden
+          />
+          <div
+            className="relative aspect-square w-[82%] overflow-hidden rounded-[4px]"
             style={{
               boxShadow: '0 18px 30px rgba(0, 0, 0, 0.35)',
               border: '1px solid var(--border)',
@@ -216,7 +213,7 @@ export function DashboardTodayAlbum({
                   <span className="text-xs font-normal opacity-60"> / 100</span>
                 </span>
               </div>
-              <div className="mt-2 flex h-5 items-center gap-1" aria-hidden>
+              <div className="mt-2 flex h-5 items-center justify-between gap-1" aria-hidden>
                 {Array.from({ length: METER_TICK_COUNT }, (_, index) => {
                   const lit = index < litTicks;
                   const peak = index === litTicks - 1;
