@@ -12,12 +12,12 @@
 
 ## 메인 카드 스타일
 
-- **메인 카드 스타일**: 메인 카드는 `.card-glass`(`--card-bg`에서 `--glass-end`로 가는 그라디언트, 우상단 accent 글로우, 다크는 어둡게), 카드 안 항목은 `.tile-glass`를 쓴다. `.card-apple`은 다른 페이지가 계속 쓰므로 바꾸지 않는다. 타일 하단 줄은 왼쪽에 상대 날짜(오늘·어제·N일 전, 30일 이상 M/D), 오른쪽에 횟수 배지(청취만)를 둔다. `--gold`(점수·강조색)는 `--glass-end`와 같이 `:root`·시스템 다크·`theme-light`·`theme-dark` 네 곳에 선언한다. 오늘의 앨범 카드의 앨범 대표색 틴트는 `backgroundImage` 레이어로 얹어 그라디언트를 덮지 않는다.
+- **메인 카드 스타일**: 메인 카드는 `.card-glass`(`--card-bg`에서 `--glass-end`로 가는 그라디언트, 우상단 accent 글로우, 다크는 어둡게), 카드 안 항목은 `.tile-glass`를 쓴다. `.card-apple`은 다른 페이지가 계속 쓰므로 바꾸지 않는다. 타일 하단 줄은 왼쪽에 상대 날짜(오늘·어제·N일 전, 30일 이상 M/D), 오른쪽에 횟수 배지(청취만)를 둔다. `--gold`(점수·강조색)는 `--glass-end`와 같이 `:root`·시스템 다크·`theme-light`·`theme-dark` 네 곳에 선언한다. 홈의 오늘의 앨범·이번 주는 카드 상자 없이 배경 위에 두고(구분선으로 나눔), 보유 기기·최근 청취·최근 등록·최근 구매 구역은 `.card-glass`를 쓴다. 오늘의 앨범의 앨범 대표색은 표지 뒤의 흐린 빛 레이어로 쓴다. 홈 전용 유틸은 `.home-label`(구역 제목 왼쪽 3px `--gold` 막대)과 `.home-vinyl`(레코드판 그라디언트, 무채색만)이다.
 
 ## 다크 팔레트
 
 - **다크 팔레트(와인·로즈 / 인디고·앰버 / 심야 청음실)**: 라이트는 항상 와인·로즈이고, 다크에서만 `<html data-palette="indigo">`이면 인디고·앰버, `<html data-palette="night">`이면 심야 청음실 토큰이 적용된다. 각 팔레트는 `globals.css`의 `:root.theme-dark[data-palette="…"]`와 시스템 다크용 `:root:not(.theme-light)[data-palette="…"]` 두 블록에 같은 값으로 둔다. 새 색 토큰을 추가하면 와인(기본 블록)과 인디고·심야 블록을 같이 점검한다(`--glass-end`, `--match-score-gray-*`는 `--card-bg`에서 계산되므로 팔레트 블록에서 덮어쓰지 않는다. 즐겨찾기 하트·danger는 팔레트와 무관). 설정은 `palette-mode`(localStorage): `auto`(기본, 서울 날짜 하루 번호가 홀수면 인디고, 짝수면 와인. 심야는 고르지 않는다) / `wine` / `indigo` / `night`, 알 수 없는 값은 `auto`. 규칙은 `src/lib/theme.ts`의 `resolvePalette`·`applyPalette`와 `layout.tsx` 인라인 스크립트에 같은 로직이 두 번 있으므로 바꿀 때 둘 다 수정한다. 와인이면 `data-palette`를 지운다. 헤더의 `PaletteToggle`이 auto → wine → indigo → night 순으로 돌린다.
-- **심야 전용 토큰**: `--active`(선택 탭 글자·밑줄, 기본 `--foreground`), `--meter-start`(점수 막대 그라디언트 시작색, 기본 `--accent`, 끝은 `--gold`), `--album-modal-bg`(앨범 상세 모달 패널 배경, 기본 `--card-bg`), `--page-glow`(`body::before` 고정 배경 빛, 기본 `none`, 그라디언트만 쓰고 이미지 금지). 기본값은 `:root` 한 곳에만 두고 심야 두 블록에서만 덮으므로 다른 테마의 화면은 바뀌지 않는다. 컴포넌트에는 심야 전용 분기나 hex를 넣지 않고 토큰만 쓴다. `--accent` 배경 위 글자는 `--accent-fg`를 쓴다(심야 앰버 위 흰 글자는 읽히지 않는다).
+- **심야 전용 토큰**: `--active`(선택 탭 글자·밑줄, 기본 `--foreground`), `--meter-start`(점수 막대 그라디언트 시작색, 기본 `--accent`, 끝은 `--gold`), `--album-modal-bg`(앨범 상세 모달 패널 배경, 기본 `--card-bg`), `--page-glow`(`body::before` 고정 배경 빛, 기본 `none`, 그라디언트만 쓰고 이미지 금지), `--chart-bar`(홈 이번 주 막대 차트의 오늘 외 막대, 기본 `color-mix(in srgb, var(--foreground) 48%, transparent)`, 심야 `#5b8496`). 상단 메뉴의 활성 링크는 데스크톱에서 아래 지름 5px `--active` 점으로 표시하고 데스크톱·모바일 모두 `aria-current="page"`를 단다. 기본값은 `:root` 한 곳에만 두고 심야 두 블록에서만 덮으므로 다른 테마의 화면은 바뀌지 않는다. 컴포넌트에는 심야 전용 분기나 hex를 넣지 않고 토큰만 쓴다. `--accent` 배경 위 글자는 `--accent-fg`를 쓴다(심야 앰버 위 흰 글자는 읽히지 않는다).
 
 ## 반응형 확인 폭
 

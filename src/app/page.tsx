@@ -3,6 +3,7 @@ import { fetchAllRows, fetchSmallTableRows, selectCountOptions } from '@/lib/sup
 import type { Album } from '@/app/albums/types';
 import type { Headfi } from '@/app/headfi/types';
 import {
+  buildWeeklyDailyCounts,
   buildWeeklyHotSnapshot,
   getRollingSevenDayRange,
 } from '@/lib/weeklyHot';
@@ -19,15 +20,6 @@ const TODAY_ALBUM_CANDIDATE_FILTER = `album_type.is.null,album_type.not.in.(${TA
 ).join(',')})`;
 
 const TODAY_ALBUM_NOT_CLASSIC_FILTER = 'genre1.is.null,genre1.neq.Classic';
-
-function pad2(n: number) {
-  return String(n).padStart(2, '0');
-}
-
-function localDateKey(ms: number) {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-}
 
 function seoulDateKey(date: Date) {
   return new Intl.DateTimeFormat('en-CA', {
@@ -47,12 +39,14 @@ function hashDateKey(key: string) {
 }
 
 function emptyWeekly(now: Date): DashboardWeekly {
+  const weekRange = getRollingSevenDayRange(now);
   return {
     weeklyHot: {
-      weekRange: getRollingSevenDayRange(now),
+      weekRange,
       hotArtist: null,
       hotAlbums: [],
       stats: { artistCount: 0, albumCount: 0, listenCount: 0 },
+      dailyCounts: buildWeeklyDailyCounts(weekRange, []),
     },
     weeklyHotArtistProfileUrl: null,
   };
@@ -62,7 +56,7 @@ export default async function Home() {
   const supabase = await createClient();
   const now = new Date();
   const weekRange = getRollingSevenDayRange(now);
-  const weekStartKey = localDateKey(weekRange.startMs);
+  const weekStartKey = seoulDateKey(new Date(weekRange.startMs));
 
   const countsPromise: Promise<DashboardCounts> = (async () => {
     const [totalAlbums, totalHeadfi, monthlyListens] = await Promise.all([

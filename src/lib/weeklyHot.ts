@@ -25,14 +25,40 @@ export type WeeklyListenStats = {
   listenCount: number;
 };
 
+export type WeeklyDailyCount = {
+  dateKey: string;
+  weekday: string;
+  listenCount: number;
+};
+
 export type WeeklyHotSnapshot = {
   weekRange: WeekRange;
   hotArtist: WeeklyHotArtistItem | null;
   hotAlbums: AlbumListenRankItem[];
   stats: WeeklyListenStats;
+  dailyCounts: WeeklyDailyCount[];
 };
 
 type HistoryRow = { album_id: number | null; listened_at: string | null };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+// Asia/Seoul은 서머타임이 없어 +09:00 고정으로 계산한다.
+const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000;
+const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
+
+function seoulDayStartMs(ms: number): number {
+  return Math.floor((ms + SEOUL_OFFSET_MS) / DAY_MS) * DAY_MS - SEOUL_OFFSET_MS;
+}
+
+function seoulDateParts(ms: number) {
+  const shifted = new Date(ms + SEOUL_OFFSET_MS);
+  return {
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate(),
+    weekday: shifted.getUTCDay(),
+  };
+}
 
 function parseListenedAtMs(listenedAt: string): number | null {
   const trimmed = listenedAt.trim();
@@ -40,31 +66,44 @@ function parseListenedAtMs(listenedAt: string): number | null {
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
     const [year, month, day] = trimmed.split('-').map((part) => parseInt(part, 10));
     if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return null;
-    return new Date(year, month - 1, day).getTime();
+    return Date.UTC(year, month - 1, day) - SEOUL_OFFSET_MS;
   }
   const parsed = Date.parse(trimmed);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
 export function getRollingSevenDayRange(reference = new Date()): WeekRange {
-  const end = new Date(reference);
-  end.setHours(23, 59, 59, 999);
-
-  const start = new Date(reference);
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - 6);
-
+  const todayStartMs = seoulDayStartMs(reference.getTime());
   return {
-    startMs: start.getTime(),
-    endMs: end.getTime(),
+    startMs: todayStartMs - 6 * DAY_MS,
+    endMs: todayStartMs + DAY_MS - 1,
   };
 }
 
 export function formatWeekRangeLabel(range: WeekRange): string {
-  const start = new Date(range.startMs);
-  const end = new Date(range.endMs);
+  const start = seoulDateParts(range.startMs);
+  const end = seoulDateParts(range.endMs);
   const pad = (value: number) => String(value).padStart(2, '0');
-  return `${start.getMonth() + 1}/${pad(start.getDate())} ~ ${end.getMonth() + 1}/${pad(end.getDate())}`;
+  return `${start.month}/${pad(start.day)} ~ ${end.month}/${pad(end.day)}`;
+}
+
+export function buildWeeklyDailyCounts(week: WeekRange, filtered: HistoryRow[]): WeeklyDailyCount[] {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const parts = seoulDateParts(week.startMs + index * DAY_MS);
+    return {
+      dateKey: `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`,
+      weekday: WEEKDAY_LABELS[parts.weekday],
+      listenCount: 0,
+    };
+  });
+  for (const row of filtered) {
+    const ms = row.listened_at ? parseListenedAtMs(row.listened_at) : null;
+    if (ms == null) continue;
+    const index = Math.floor((ms - week.startMs) / DAY_MS);
+    if (index >= 0 && index < days.length) days[index].listenCount += 1;
+  }
+  return days;
 }
 
 export function filterHistoryByWeek(rows: HistoryRow[], week: WeekRange): HistoryRow[] {
@@ -165,5 +204,6 @@ export function buildWeeklyHotSnapshot(
     hotArtist: rankWeeklyHotArtist(albums, filtered),
     hotAlbums: buildAlbumListenRankings(albums, filtered, albumLimit),
     stats: buildWeeklyListenStats(albums, filtered),
+    dailyCounts: buildWeeklyDailyCounts(weekRange, filtered),
   };
 }

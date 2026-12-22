@@ -148,15 +148,23 @@ export function Navigation() {
           <Link
             key={item.path}
             href={item.path}
-            className={`font-medium transition-colors duration-200 whitespace-nowrap ${
+            className={`relative font-medium transition-colors duration-200 whitespace-nowrap ${
               active ? 'opacity-100' : 'opacity-60 hover:opacity-100'
             }`}
             style={{ color: 'var(--foreground)' }}
+            aria-current={active ? 'page' : undefined}
             onClick={handlers.onClick}
             onMouseEnter={handlers.onMouseEnter}
             onFocus={handlers.onFocus}
           >
             {item.name}
+            {active ? (
+              <span
+                className="pointer-events-none absolute -bottom-2 left-1/2 size-[5px] -translate-x-1/2 rounded-full"
+                style={{ background: 'var(--active)' }}
+                aria-hidden
+              />
+            ) : null}
           </Link>
         );
       }),
@@ -321,6 +329,7 @@ export function Navigation() {
                           : 'opacity-70 hover:opacity-100 hover:bg-[var(--badge-bg)]'
                       }`}
                       style={{ color: 'var(--foreground)' }}
+                      aria-current={active ? 'page' : undefined}
                       onClick={handlers.onClick}
                       onMouseEnter={handlers.onMouseEnter}
                       onFocus={handlers.onFocus}

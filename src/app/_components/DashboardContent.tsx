@@ -2,7 +2,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BarChart3, Headphones, RefreshCw } from 'lucide-react';
@@ -81,17 +81,12 @@ type DashboardContentProps = {
   todayPromise: Promise<TodayAlbum | null>;
 };
 
-const recentAlbumGridClass = 'grid grid-cols-2 gap-4 sm:gap-6';
-const recentListenGridClass = 'grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3';
-const recentListenDividerRowsClass = 'lg:grid-rows-[auto_1fr_auto]';
-const recentListenDividerClass = 'hidden h-px self-center lg:col-span-full lg:block';
-const recentListenDividerStyle = {
-  background: 'linear-gradient(90deg, transparent, var(--border), transparent)',
-};
-const recentHeadfiGridClass = 'grid grid-cols-2 gap-4 sm:gap-6';
-const bottomListenCarouselClass =
-  'card-glass flex flex-col overflow-hidden p-5 lg:col-span-3 lg:row-span-2';
-const bottomRowClass = 'grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-6';
+const recentListenGridClass = 'grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6';
+const recentRowGridClass = 'grid grid-cols-1 gap-3 sm:grid-cols-2';
+const recentRowTileClass = 'tile-glass group flex min-w-0 w-full cursor-pointer items-center gap-3 text-left';
+const recentRowCoverClass =
+  'relative size-24 shrink-0 overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]';
+const bottomRowClass = 'grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6';
 
 function formatRelativeDay(value: string | null | undefined): string | null {
   const raw = value?.trim();
@@ -501,8 +496,7 @@ export function DashboardContent({
   return (
     <div className="mx-auto max-w-6xl px-4 pb-2 pt-8 sm:px-6" style={{ color: 'var(--foreground)' }}>
       <h1
-        className="section-title mb-4 flex items-center justify-between gap-3 border-b pb-2 text-[28px]"
-        style={{ borderColor: 'var(--border)' }}
+        className="section-title mb-2 flex items-center justify-between gap-3 text-[28px]"
       >
         <span className="flex items-center gap-2">
           <BarChart3 className="size-5 shrink-0 opacity-80" strokeWidth={1.5} aria-hidden />
@@ -524,137 +518,125 @@ export function DashboardContent({
 
       <DashboardCountsSlot countsPromise={countsPromise} />
 
-      <div className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-stretch">
-        <DashboardHeadfiCard headfiCategoriesPromise={headfiCategoriesPromise} />
-        <DashboardWeeklyCard
-          weeklyPromise={weeklyPromise}
-          onAlbumClick={(albumId) => void openAlbumById(albumId)}
-          onArtistClick={(artistName) => void openArtistByName(artistName)}
-        />
+      <div
+        className="mb-8 grid grid-cols-1 gap-6 border-b pb-8 lg:grid-cols-3 lg:gap-0"
+        style={{ borderColor: 'var(--border)' }}
+      >
         <DashboardTodaySlot
           todayPromise={todayPromise}
           canGenerate={isAuthenticated === true}
           onAlbumClick={(albumId) => void openAlbumById(albumId)}
           onRandomClick={() => setRandomLotteryOpen(true)}
         />
+        <DashboardWeeklyCard
+          weeklyPromise={weeklyPromise}
+          onAlbumClick={(albumId) => void openAlbumById(albumId)}
+          onArtistClick={(artistName) => void openArtistByName(artistName)}
+        />
       </div>
+
+      <DashboardHeadfiCard headfiCategoriesPromise={headfiCategoriesPromise} />
 
       <div ref={belowFoldSentinelRef} aria-hidden />
 
-      <div className={`mb-8 ${bottomRowClass}`}>
-        <section className={bottomListenCarouselClass}>
-          <div className="mb-3 flex shrink-0 items-center justify-between gap-2 pt-0.5">
-            <h3 className="text-[15px] font-semibold">최근 청취 앨범</h3>
-            <Link href="/albums/diary" className="link-apple shrink-0 text-sm">
-              더보기 &rarr;
-            </Link>
+      <section className="card-glass mb-8 flex flex-col overflow-hidden p-5">
+        <div className="mb-3 flex shrink-0 items-center justify-between gap-2 pt-0.5">
+          <h3 className="home-label text-[15px] font-semibold">최근 청취 앨범</h3>
+          <Link href="/albums/diary" className="link-apple shrink-0 text-sm">
+            더보기 &rarr;
+          </Link>
+        </div>
+        {!belowFoldLoaded ? (
+          <div className={recentListenGridClass} aria-hidden>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="tile-glass">
+                <div
+                  className="mb-2 aspect-square animate-pulse rounded-xl"
+                  style={{ background: 'var(--badge-bg)' }}
+                />
+                <div className="h-[4.5rem]" />
+              </div>
+            ))}
           </div>
-          {!belowFoldLoaded ? (
-            <div
-              className={`min-h-0 flex-1 content-between ${recentListenGridClass} ${recentListenDividerRowsClass}`}
-              aria-hidden
-            >
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <Fragment key={i}>
-                  {i === 3 ? (
-                    <div className={recentListenDividerClass} style={recentListenDividerStyle} />
-                  ) : null}
-                  <div className="tile-glass">
-                    <div
-                      className="mb-2 aspect-square animate-pulse rounded-xl"
-                      style={{ background: 'var(--badge-bg)' }}
-                    />
-                    <div className="h-[4.5rem]" />
-                  </div>
-                </Fragment>
-              ))}
-            </div>
-          ) : monthlyListenAlbums.length === 0 ? (
-            <p className="flex flex-1 items-center text-sm opacity-60">최근 청취 기록이 없습니다.</p>
-          ) : (
-            <div
-              className={`min-h-0 flex-1 content-between ${recentListenGridClass} ${
-                monthlyListenAlbums.length >= 6 ? recentListenDividerRowsClass : ''
-              }`}
-            >
-              {monthlyListenAlbums.slice(0, 6).map((row, index) => {
-                const label = row.album_name?.trim() || '앨범';
-                return (
-                  <Fragment key={row.id}>
-                  {index === 3 ? (
-                    <div className={recentListenDividerClass} style={recentListenDividerStyle} />
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => void openAlbumById(row.id)}
-                    className="tile-glass group min-w-0 w-full cursor-pointer text-left"
-                    aria-label={label}
-                    title={`${row.artist ?? ''} — ${row.album_name} (${row.listenCount}회)`}
+        ) : monthlyListenAlbums.length === 0 ? (
+          <p className="flex flex-1 items-center text-sm opacity-60">최근 청취 기록이 없습니다.</p>
+        ) : (
+          <div className={recentListenGridClass}>
+            {monthlyListenAlbums.slice(0, 6).map((row) => {
+              const label = row.album_name?.trim() || '앨범';
+              return (
+                <button
+                  key={row.id}
+                  type="button"
+                  onClick={() => void openAlbumById(row.id)}
+                  className="tile-glass group min-w-0 w-full cursor-pointer text-left"
+                  aria-label={label}
+                  title={`${row.artist ?? ''} — ${row.album_name} (${row.listenCount}회)`}
+                >
+                  <div
+                    className="relative mb-2 aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
+                    style={{ border: '1px solid var(--border)' }}
                   >
-                    <div
-                      className="relative mb-2 aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
-                      style={{ border: '1px solid var(--border)' }}
-                    >
-                      {row.cover_image_url ? (
-                        <img
-                          src={row.cover_image_url}
-                          alt={label}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div
-                          className="flex h-full w-full items-center justify-center text-xs opacity-50"
-                          style={{ background: 'var(--badge-bg)' }}
-                        >
-                          No Cover
-                        </div>
-                      )}
-                    </div>
-                    <p className="truncate text-xs font-semibold sm:text-[13px]">{label}</p>
-                    {row.artist?.trim() ? (
-                      <p className="truncate text-[11px] opacity-60">{row.artist}</p>
-                    ) : null}
-                    <div className={tileFooterClass}>
-                      <span className="text-[11px] opacity-60">
-                        {formatRelativeDay(row.lastListenedAt) ?? '-'}
-                      </span>
-                      <span className={tileBadgeClass} style={tileBadgeStyle}>
-                        {row.listenCount}회
-                      </span>
-                    </div>
-                  </button>
-                  </Fragment>
-                );
-              })}
-            </div>
-          )}
-        </section>
+                    {row.cover_image_url ? (
+                      <img
+                        src={row.cover_image_url}
+                        alt={label}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div
+                        className="flex h-full w-full items-center justify-center text-xs opacity-50"
+                        style={{ background: 'var(--badge-bg)' }}
+                      >
+                        No Cover
+                      </div>
+                    )}
+                  </div>
+                  <p className="truncate text-xs font-semibold sm:text-[13px]">{label}</p>
+                  {row.artist?.trim() ? (
+                    <p className="truncate text-[11px] opacity-60">{row.artist}</p>
+                  ) : null}
+                  <div className={tileFooterClass}>
+                    <span className="text-[11px] opacity-60">
+                      {formatRelativeDay(row.lastListenedAt) ?? '-'}
+                    </span>
+                    <span className={tileBadgeClass} style={tileBadgeStyle}>
+                      {row.listenCount}회
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
-        <section className="card-glass flex flex-col p-5 lg:col-span-2">
+      <div className={`mb-8 ${bottomRowClass}`}>
+        <section className="card-glass flex flex-col p-5">
           <div className="mb-3 flex shrink-0 items-center justify-between pt-0.5">
-            <h3 className="text-[15px] font-semibold">최근 등록 앨범</h3>
+            <h3 className="home-label text-[15px] font-semibold">최근 등록 앨범</h3>
             <Link href="/albums" className="link-apple text-sm">
               더보기 &rarr;
             </Link>
           </div>
           {!belowFoldLoaded ? (
-            <div className={`min-h-0 flex-1 content-center ${recentAlbumGridClass}`} aria-hidden>
+            <div className={recentRowGridClass} aria-hidden>
               {[0, 1].map((i) => (
-                <div key={i} className="tile-glass">
+                <div key={i} className="tile-glass flex items-center gap-3">
                   <div
-                    className="mb-2 aspect-square animate-pulse rounded-xl"
+                    className="size-24 shrink-0 animate-pulse rounded-xl"
                     style={{ background: 'var(--badge-bg)' }}
                   />
-                  <div className="h-[4.5rem]" />
+                  <div className="h-[4.5rem] flex-1" />
                 </div>
               ))}
             </div>
           ) : recentAlbums.length === 0 ? (
             <p className="flex flex-1 items-center justify-center text-sm opacity-60">등록된 앨범이 없습니다.</p>
           ) : (
-            <div className={`min-h-0 flex-1 content-center ${recentAlbumGridClass}`}>
+            <div className={recentRowGridClass}>
               {recentAlbums.slice(0, 2).map((album) => {
                 const label = album.album_name?.trim() || '앨범';
                 return (
@@ -662,13 +644,10 @@ export function DashboardContent({
                     key={album.id}
                     type="button"
                     onClick={() => void openAlbumById(album.id)}
-                    className="tile-glass group min-w-0 w-full cursor-pointer text-left"
+                    className={recentRowTileClass}
                     aria-label={label}
                   >
-                    <div
-                      className="relative mb-2 aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
-                      style={{ border: '1px solid var(--border)' }}
-                    >
+                    <div className={recentRowCoverClass} style={{ border: '1px solid var(--border)' }}>
                       {album.cover_image_url ? (
                         <img
                           src={album.cover_image_url}
@@ -686,14 +665,16 @@ export function DashboardContent({
                         </div>
                       )}
                     </div>
-                    <p className="truncate text-xs font-semibold sm:text-[13px]">{label}</p>
-                    {album.artist?.trim() ? (
-                      <p className="truncate text-[11px] opacity-60">{album.artist}</p>
-                    ) : null}
-                    <div className={tileFooterClass}>
-                      <span className="text-[11px] opacity-60">
-                        {formatRelativeDay(album.created_at) ?? '-'}
-                      </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold sm:text-[13px]">{label}</p>
+                      {album.artist?.trim() ? (
+                        <p className="truncate text-[11px] opacity-60">{album.artist}</p>
+                      ) : null}
+                      <div className={tileFooterClass}>
+                        <span className="text-[11px] opacity-60">
+                          {formatRelativeDay(album.created_at) ?? '-'}
+                        </span>
+                      </div>
                     </div>
                   </button>
                 );
@@ -702,38 +683,38 @@ export function DashboardContent({
           )}
         </section>
 
-        <section className="card-glass flex flex-col p-5 lg:col-span-2">
+        <section className="card-glass flex flex-col p-5">
           <div className="mb-3 flex shrink-0 items-center justify-between pt-0.5">
-            <h3 className="text-[15px] font-semibold">최근 구매 기기</h3>
+            <h3 className="home-label text-[15px] font-semibold">최근 구매 기기</h3>
             <Link href="/headfi" className="link-apple text-sm">
               더보기 &rarr;
             </Link>
           </div>
           {!belowFoldLoaded ? (
-            <div className={`min-h-0 flex-1 content-center ${recentHeadfiGridClass}`} aria-hidden>
+            <div className={recentRowGridClass} aria-hidden>
               {[0, 1].map((i) => (
-                <div key={i} className="tile-glass">
+                <div key={i} className="tile-glass flex items-center gap-3">
                   <div
-                    className="mb-2 aspect-square animate-pulse rounded-xl"
+                    className="size-24 shrink-0 animate-pulse rounded-xl"
                     style={{ background: 'var(--badge-bg)' }}
                   />
-                  <div className="h-[4.5rem]" />
+                  <div className="h-[4.5rem] flex-1" />
                 </div>
               ))}
             </div>
           ) : recentHeadfi.length === 0 ? (
             <p className="flex flex-1 items-center justify-center text-sm opacity-60">구매한 기기가 없습니다.</p>
           ) : (
-            <div className={`min-h-0 flex-1 content-center ${recentHeadfiGridClass}`}>
+            <div className={recentRowGridClass}>
               {recentHeadfi.map((headfi) => (
                 <button
                   key={headfi.id}
                   type="button"
                   onClick={() => void openHeadfiById(headfi.id)}
-                  className="tile-glass group min-w-0 w-full cursor-pointer text-left"
+                  className={recentRowTileClass}
                 >
                   <div
-                    className="relative mb-2 aspect-square overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
+                    className={recentRowCoverClass}
                     style={{
                       border: '1px solid var(--border)',
                       background: 'var(--badge-bg)',
@@ -753,15 +734,17 @@ export function DashboardContent({
                       </div>
                     )}
                   </div>
-                  <p className="truncate text-xs font-semibold sm:text-[13px]">{headfi.model ?? '—'}</p>
-                  <p className="truncate text-[11px] opacity-60">{headfi.brand ?? '—'}</p>
-                  {headfi.purchase_date ? (
-                    <div className={tileFooterClass}>
-                      <span className="text-[11px] opacity-60">
-                        {formatRelativeDay(headfi.purchase_date) ?? '-'}
-                      </span>
-                    </div>
-                  ) : null}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold sm:text-[13px]">{headfi.model ?? '—'}</p>
+                    <p className="truncate text-[11px] opacity-60">{headfi.brand ?? '—'}</p>
+                    {headfi.purchase_date ? (
+                      <div className={tileFooterClass}>
+                        <span className="text-[11px] opacity-60">
+                          {formatRelativeDay(headfi.purchase_date) ?? '-'}
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
                 </button>
               ))}
             </div>
