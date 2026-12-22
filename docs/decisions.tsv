@@ -35,3 +35,4 @@ D-033	2026-12-22	홈 이번 주에 최근 7일 일별 청취 막대 차트를 �
 D-034	2026-12-22	심야 청음실의 새 모양은 앨범 목록·모달·아티스트 상세를 공유하는 Classic·RecordShelf에도 함께 적용한다(화면별로 분리하지 않음)	JW 결정 (심야 청음실 계획)	확정	AlbumList.tsx, AlbumDetailModal.tsx, ArtistDetailPanel.tsx
 D-035	2026-12-22	홈 7일 차트의 1회 이상 막대 최소 높이 4%는 유지하고, 오프셋 없는 시각 문자열 처리는 추가하지 않는다(listened_at은 날짜만 저장)	Codex 검수 (T-226)	거절	DashboardThisWeekPanel.tsx, src/lib/weeklyHot.ts
 D-036	2026-12-22	홈 오늘의 앨범의 레코드판 그림은 LP 소장 여부와 관계없이 모든 앨범에 상징으로 표시한다(D-032의 LP 전용 표시를 대체)	JW 결정 (홈 화면 확인 후)	확정	DashboardTodayAlbum.tsx, UX-018
+D-037	2026-12-22	홈 오늘의 앨범 아래 공백은 앨범 소개(album_intro) 최대 3줄로 채우고 lg 이상에서만 표시한다. 수록곡·표지 확대 안은 쓰지 않는다	JW 결정 (샘플 비교 후)	확정	DashboardTodayAlbum.tsx, src/app/page.tsx, UX-018

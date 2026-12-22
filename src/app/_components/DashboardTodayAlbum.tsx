@@ -27,6 +27,7 @@ export type TodayAlbum = Pick<
   | 'owns_cassette'
   | 'ai_recommended_headphone_ids'
   | 'dominant_colors'
+  | 'album_intro'
 >;
 
 interface RecommendedReceiver {
@@ -125,6 +126,7 @@ export function DashboardTodayAlbum({
   const artist = album.artist?.trim() || '';
   const year = album.release_date?.trim().slice(0, 4) || '';
   const artistLine = [artist, year].filter(Boolean).join(' · ');
+  const intro = album.album_intro?.trim() || '';
   const badges = [
     album.genre1?.trim(),
     album.genre2?.trim(),
@@ -276,6 +278,12 @@ export function DashboardTodayAlbum({
           ) : null}
         </div>
       </div>
+      {intro ? (
+        <div className="hidden w-full border-t border-[var(--border)] pt-4 lg:block">
+          <p className="text-xs opacity-60">앨범 소개</p>
+          <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed opacity-80">{intro}</p>
+        </div>
+      ) : null}
     </button>
     <button
       type="button"

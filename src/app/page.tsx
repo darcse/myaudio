@@ -184,7 +184,7 @@ export default async function Home() {
       const todayAlbumRes = await supabase
         .from('album')
         .select(
-          'id, album_name, artist, cover_image_url, genre1, genre2, release_date, album_type, year, all_time_tier, owns_cd, owns_lp, owns_cassette, ai_recommended_headphone_ids, dominant_colors',
+          'id, album_name, artist, cover_image_url, genre1, genre2, release_date, album_type, year, all_time_tier, owns_cd, owns_lp, owns_cassette, ai_recommended_headphone_ids, dominant_colors, album_intro',
         )
         .or(TODAY_ALBUM_CANDIDATE_FILTER)
         .or(TODAY_ALBUM_NOT_CLASSIC_FILTER)
