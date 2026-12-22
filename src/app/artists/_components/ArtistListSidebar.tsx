@@ -41,8 +41,8 @@ export function ArtistListSidebar({
 
   return (
     <aside
-      className="flex h-full max-h-[calc(100dvh-14rem)] min-h-[20rem] flex-col rounded-xl border lg:max-h-none lg:min-h-0"
-      style={{ borderColor: 'var(--border)', background: 'var(--card-bg)' }}
+      className="flex h-full max-h-[calc(100dvh-14rem)] min-h-[20rem] flex-col lg:max-h-none lg:min-h-0 lg:border-r"
+      style={{ borderColor: 'var(--border)' }}
     >
       <div
         className="flex items-center gap-1.5 border-b px-3 py-2.5 text-sm font-semibold tabular-nums"
@@ -86,15 +86,18 @@ export function ArtistListSidebar({
                     onClick={() => onSelect(artist.name)}
                     className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors"
                     style={{
-                      background: active ? 'var(--badge-bg)' : 'transparent',
-                      color: 'var(--foreground)',
+                      background: active
+                        ? 'color-mix(in srgb, var(--accent) 13%, transparent)'
+                        : 'transparent',
+                      color: active ? 'var(--accent)' : 'var(--foreground)',
                       opacity: active ? 1 : 0.85,
                     }}
+                    aria-current={active ? 'true' : undefined}
                   >
                     <span className="min-w-0 truncate font-medium">{artist.name}</span>
                     <span
-                      className="shrink-0 rounded-full px-2 py-0.5 text-[11px] tabular-nums opacity-70"
-                      style={{ background: 'var(--badge-bg)' }}
+                      className="shrink-0 text-xs tabular-nums"
+                      style={{ color: 'var(--muted)' }}
                     >
                       {artist.albumCount}
                     </span>

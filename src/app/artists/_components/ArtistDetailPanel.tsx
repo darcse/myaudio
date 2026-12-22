@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, ImagePlus } from 'lucide-react';
 import { BoardExpandedAlbumGrid } from '@/app/albums/_components/albumBoardShared';
-import { AlbumCoverBlurBackdrop } from '@/app/albums/_components/AlbumCoverBlurBackdrop';
 import type { Album } from '@/app/albums/types';
 import type { CatalogScope } from '@/lib/catalogScope';
 import { fetchArtistNote, type ArtistNoteRow } from '@/lib/artistNotes';
@@ -24,7 +23,7 @@ import { ArtistFavoriteToggle } from './ArtistFavoriteToggle';
 import { ArtistExternalLinksSection, type ArtistLinksPatch } from './ArtistExternalLinksSection';
 import { ArtistInfoEditModal, type ArtistSaveOptions } from './ArtistInfoEditModal';
 import { ArtistNoteModal } from './ArtistNoteModal';
-import { ArtistProfileImage } from './ArtistProfileImage';
+import { ArtistProfileHero, ArtistProfileImageForm } from './ArtistProfileImage';
 import { ArtistRelatedSection } from './ArtistRelatedSection';
 import { ArtistStatsSection } from './ArtistStatsSection';
 import { ArtistWikiSection } from './ArtistWikiSection';
@@ -93,6 +92,8 @@ export function ArtistDetailPanel({
   onFavoriteChange,
 }: ArtistDetailPanelProps) {
   const [linksEditing, setLinksEditing] = useState(false);
+  const [imageEditing, setImageEditing] = useState(false);
+  const [photoRetryKey, setPhotoRetryKey] = useState(0);
   const [favoriteFailed, setFavoriteFailed] = useState(false);
   const [favoriteSaving, setFavoriteSaving] = useState(false);
   const [favoriteOverride, setFavoriteOverride] = useState<{ recordId: string; value: boolean } | null>(null);
@@ -125,6 +126,8 @@ export function ArtistDetailPanel({
 
   useEffect(() => {
     setLinksEditing(false);
+    setImageEditing(false);
+    setPhotoRetryKey((key) => key + 1);
     setFavoriteFailed(false);
     setNoteOpen(false);
   }, [artistRecord?.id, artist?.name]);
@@ -177,34 +180,27 @@ export function ArtistDetailPanel({
     isClassicScope && role !== 'composer' ? getPrimaryClassicInstrument(artist) : null;
   const nameAlt = artistRecord?.name_alt ?? artist.nameAlt ?? null;
   const nameAltDisplay = nameAlt?.trim() || null;
-  const profileImageUrl = artistRecord?.profile_image_url?.trim() || null;
-  const hasProfileBackdrop = Boolean(profileImageUrl);
-  const backdropTagClassName =
-    'inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold text-white';
-  const backdropTagStyle = { background: 'rgba(255,255,255,0.2)' };
-
-  const profileImage = (
-    <ArtistProfileImage
-      profileImageUrl={artistRecord?.profile_image_url ?? null}
-      artistName={artist.name}
-      isAuthenticated={isAuthenticated}
-      saving={profileSaving}
-      onSave={onSaveProfileImage}
-    />
-  );
+  const metaItems = [
+    artist.country ? `${flag ? `${flag} ` : ''}${artist.country}` : null,
+    role === 'composer' ? artist.era : null,
+    role !== 'composer' ? artist.artistType : null,
+    primaryGenre1,
+    primaryInstrument,
+  ].filter((item): item is string => Boolean(item?.trim()));
 
   const nameBlock = (
-    <div className="flex min-w-0 items-start gap-2">
+    <div className="flex min-w-0 items-start gap-2 pr-10 @xl:pr-0">
       {role !== 'composer' && isAuthenticated === true && artistRecord ? (
-        <ArtistFavoriteToggle
-          favorite={favorite}
-          saving={favoriteSaving}
-          onBackdrop={hasProfileBackdrop}
-          onToggle={() => void handleToggleFavorite()}
-        />
+        <div className="flex h-9 shrink-0 items-center @xl:h-10">
+          <ArtistFavoriteToggle
+            favorite={favorite}
+            saving={favoriteSaving}
+            onToggle={() => void handleToggleFavorite()}
+          />
+        </div>
       ) : null}
       <div className="min-w-0">
-        <h2 className="min-w-0 text-2xl font-bold tracking-tight">
+        <h2 className="min-w-0 break-words text-3xl font-bold tracking-tight @xl:text-4xl">
           {nameHref ? (
             <Link
               href={nameHref}
@@ -216,15 +212,11 @@ export function ArtistDetailPanel({
           ) : (
             artist.name
           )}
-          {nameAltDisplay ? (
-            <span className="hidden text-base font-medium opacity-60 sm:inline">
-              {' '}
-              ({nameAltDisplay})
-            </span>
-          ) : null}
         </h2>
         {nameAltDisplay ? (
-          <p className="mt-0.5 text-base font-medium opacity-60 sm:hidden">{nameAltDisplay}</p>
+          <p className="mt-1 break-words text-base font-medium" style={{ color: 'var(--muted)' }}>
+            {nameAltDisplay}
+          </p>
         ) : null}
         {favoriteFailed ? (
           <p role="alert" className="mt-0.5 text-xs text-red-500">
@@ -232,142 +224,87 @@ export function ArtistDetailPanel({
           </p>
         ) : null}
       </div>
-      <ArtistInfoEditModal
-        role={role}
-        catalogScope={catalogScope}
-        albumCount={artist.albumCount}
-        artistName={artist.name}
-        nameAlt={nameAlt}
-        country={artist.country}
-        wikiUrl={wikiUrl}
-        artistType={artist.artistType}
-        era={artist.era ?? null}
-        instrument={primaryInstrument}
-        saving={nameSaving || profileFieldsSaving}
-        isAuthenticated={isAuthenticated}
-        onSaveNames={onSaveNames}
-        onSaveProfileFields={onSaveProfileFields}
-      />
+      <div className="flex h-9 shrink-0 items-center gap-0.5 @xl:h-10">
+        <ArtistInfoEditModal
+          role={role}
+          catalogScope={catalogScope}
+          albumCount={artist.albumCount}
+          artistName={artist.name}
+          nameAlt={nameAlt}
+          country={artist.country}
+          wikiUrl={wikiUrl}
+          artistType={artist.artistType}
+          era={artist.era ?? null}
+          instrument={primaryInstrument}
+          saving={nameSaving || profileFieldsSaving}
+          isAuthenticated={isAuthenticated}
+          onSaveNames={onSaveNames}
+          onSaveProfileFields={onSaveProfileFields}
+        />
+        {isAuthenticated === true ? (
+          <button
+            type="button"
+            onClick={() => setImageEditing(true)}
+            disabled={profileSaving}
+            className="rounded-lg p-1 opacity-60 transition-opacity hover:opacity-100 disabled:opacity-40"
+            title="프로필 이미지 편집"
+            aria-label="프로필 이미지 편집"
+            aria-expanded={imageEditing}
+          >
+            <ImagePlus className="size-4" strokeWidth={2} />
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 
-  const metaBlock = (
-    <>
-      <ArtistExternalLinksSection
-        artistRecord={artistRecord}
-        linksSaving={linksSaving}
-        editing={linksEditing}
-        isAuthenticated={isAuthenticated}
-        metaClassName={hasProfileBackdrop ? 'text-sm' : undefined}
-        onEditingChange={setLinksEditing}
-        onSaveLinks={onSaveLinks}
-      >
-        {artist.country ? (
-          <span
-            className={hasProfileBackdrop ? backdropTagClassName : undefined}
-            style={hasProfileBackdrop ? backdropTagStyle : undefined}
-          >
-            {flag ? `${flag} ` : ''}
-            {artist.country}
-          </span>
-        ) : null}
-        {role === 'composer' && artist.era ? (
-          <span
-            className={
-              hasProfileBackdrop
-                ? backdropTagClassName
-                : 'badge-apple inline-flex px-2 py-0.5 text-[11px] font-semibold'
-            }
-            style={hasProfileBackdrop ? backdropTagStyle : undefined}
-          >
-            {artist.era}
-          </span>
-        ) : null}
-        {role !== 'composer' && artist.artistType ? (
-          <span
-            className={
-              hasProfileBackdrop
-                ? backdropTagClassName
-                : 'badge-apple inline-flex px-2 py-0.5 text-[11px] font-semibold'
-            }
-            style={hasProfileBackdrop ? backdropTagStyle : undefined}
-          >
-            {artist.artistType}
-          </span>
-        ) : null}
-        {primaryGenre1 ? (
-          <span
-            className={
-              hasProfileBackdrop
-                ? backdropTagClassName
-                : 'badge-apple inline-flex px-2 py-0.5 text-[11px] font-semibold'
-            }
-            style={hasProfileBackdrop ? backdropTagStyle : undefined}
-          >
-            {primaryGenre1}
-          </span>
-        ) : null}
-        {primaryInstrument ? (
-          <span
-            className={
-              hasProfileBackdrop
-                ? backdropTagClassName
-                : 'badge-apple inline-flex px-2 py-0.5 text-[11px] font-semibold'
-            }
-            style={hasProfileBackdrop ? backdropTagStyle : undefined}
-          >
-            {primaryInstrument}
-          </span>
-        ) : null}
-      </ArtistExternalLinksSection>
-      {artistStats ? (
-        <div className="sm:pt-4">
-          <ArtistStatsSection stats={artistStats} />
-        </div>
-      ) : null}
-    </>
-  );
-
   return (
-    <section
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border lg:overflow-visible"
-      style={{ borderColor: 'var(--border)', background: 'var(--card-bg)' }}
-    >
-      <div
-        className={`relative overflow-hidden rounded-t-xl border-b px-4 py-5 sm:px-6${hasProfileBackdrop ? ' text-white' : ''}`}
-        style={{ borderColor: 'var(--border)' }}
+    <section className="@container flex min-h-0 flex-1 flex-col overflow-hidden lg:overflow-visible">
+      {showMobileBack ? (
+        <button
+          type="button"
+          onClick={onMobileBack}
+          className="mb-3 inline-flex items-center gap-1 self-start text-sm opacity-70 transition-opacity hover:opacity-100 lg:hidden"
+        >
+          <ChevronLeft className="size-4" strokeWidth={2} />
+          목록
+        </button>
+      ) : null}
+      <ArtistProfileHero
+        profileImageUrl={artistRecord?.profile_image_url ?? null}
+        retryKey={photoRetryKey}
       >
-        {hasProfileBackdrop ? (
-          <AlbumCoverBlurBackdrop
-            coverImageUrl={profileImageUrl}
-            overlayStyle="rgba(0,0,0,0.55)"
+        {nameBlock}
+        <div className="mt-2">
+          <ArtistExternalLinksSection
+            artistRecord={artistRecord}
+            linksSaving={linksSaving}
+            editing={linksEditing}
+            isAuthenticated={isAuthenticated}
+            onEditingChange={setLinksEditing}
+            onSaveLinks={onSaveLinks}
+          >
+            {metaItems.length > 0 ? <p>{metaItems.join(' · ')}</p> : null}
+          </ArtistExternalLinksSection>
+        </div>
+        {imageEditing ? (
+          <ArtistProfileImageForm
+            key={artist.name}
+            profileImageUrl={artistRecord?.profile_image_url ?? null}
+            saving={profileSaving}
+            onSave={onSaveProfileImage}
+            onClose={() => {
+              setImageEditing(false);
+              setPhotoRetryKey((key) => key + 1);
+            }}
           />
         ) : null}
-        <div className={hasProfileBackdrop ? 'relative z-10' : undefined}>
-        {showMobileBack ? (
-          <button
-            type="button"
-            onClick={onMobileBack}
-            className="mb-3 inline-flex items-center gap-1 text-sm opacity-70 transition-opacity hover:opacity-100 lg:hidden"
-          >
-            <ChevronLeft className="size-4" strokeWidth={2} />
-            목록
-          </button>
-        ) : null}
-        <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-4 sm:hidden">
-          <div className="row-start-1 col-start-1 self-start">{profileImage}</div>
-          <div className="row-start-1 col-start-2 min-w-0 self-center">{nameBlock}</div>
-          <div className="col-span-2 row-start-2 flex min-w-0 flex-col gap-4">{metaBlock}</div>
-        </div>
-        <div className="hidden items-start gap-5 sm:flex">
-          {profileImage}
-          <div className="flex min-h-[132px] min-w-0 flex-1 flex-col">
-            {nameBlock}
-            <div className="mt-2 flex flex-1 flex-col justify-between gap-4">{metaBlock}</div>
+        {artistStats ? (
+          <div className="mt-5">
+            <ArtistStatsSection stats={artistStats} />
           </div>
-        </div>
-        </div>
-      </div>
+        ) : null}
+      </ArtistProfileHero>
 
       <div className="min-h-0 flex-1 space-y-0 overflow-y-auto p-4 sm:p-6 lg:overflow-visible">
         <ArtistBioSection
@@ -404,6 +341,7 @@ export function ArtistDetailPanel({
               popularAlbumId={popularAlbumId}
               hideCoverBadges
               subtitle="releaseDate"
+              coverClassName="rounded-[4px]"
             />
           ) : (
             <p className="text-sm opacity-60">등록된 앨범이 없습니다.</p>

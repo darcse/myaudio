@@ -124,12 +124,14 @@ export function BoardExpandedAlbumGrid({
   popularAlbumId = null,
   hideCoverBadges = false,
   subtitle = 'artist',
+  coverClassName = 'rounded-xl',
 }: {
   albums: Album[];
   onAlbumClick: (album: Album) => void;
   popularAlbumId?: number | null;
   hideCoverBadges?: boolean;
   subtitle?: 'artist' | 'releaseDate';
+  coverClassName?: string;
 }) {
   return (
     <div className="grid grid-cols-2 items-start gap-5 sm:grid-cols-3 lg:grid-cols-4">
@@ -153,7 +155,7 @@ export function BoardExpandedAlbumGrid({
           onClick={() => onAlbumClick(item)}
         >
           <div
-            className="relative mb-2 aspect-square shrink-0 overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
+            className={`relative mb-2 aspect-square shrink-0 overflow-hidden ${coverClassName} transition-transform duration-300 group-hover:scale-[1.02]`}
             style={{ boxShadow: 'var(--shadow)' }}
           >
             {hideCoverBadges && allTimeTierLabel ? (

@@ -59,7 +59,6 @@ type ArtistExternalLinksSectionProps = {
   linksSaving: boolean;
   editing: boolean;
   isAuthenticated: boolean | null;
-  metaClassName?: string;
   onEditingChange: (editing: boolean) => void;
   onSaveLinks: (patch: ArtistLinksPatch) => Promise<boolean>;
 };
@@ -88,7 +87,6 @@ export function ArtistExternalLinksSection({
   linksSaving,
   editing,
   isAuthenticated,
-  metaClassName = 'text-sm opacity-80',
   onEditingChange,
   onSaveLinks,
 }: ArtistExternalLinksSectionProps) {
@@ -137,12 +135,12 @@ export function ArtistExternalLinksSection({
   return (
     <div>
       {showLinksToolbar ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {children ? (
-            <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${metaClassName}`}>{children}</div>
-          ) : (
-            <div />
-          )}
+            <div className="min-w-0 text-sm" style={{ color: 'var(--muted)' }}>
+              {children}
+            </div>
+          ) : null}
           {!editing && (showLinkIcons || isAuthenticated === true) ? (
             <div className="flex shrink-0 items-center gap-1.5">
               {showLinkIcons
