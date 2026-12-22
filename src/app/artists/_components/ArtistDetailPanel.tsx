@@ -189,9 +189,9 @@ export function ArtistDetailPanel({
   ].filter((item): item is string => Boolean(item?.trim()));
 
   const nameBlock = (
-    <div className="flex min-w-0 items-start gap-2 pr-10 @xl:pr-0">
+    <div className={`flex min-w-0 items-start gap-2 ${nameHref ? 'pr-10 @xl:pr-0' : ''}`}>
       {role !== 'composer' && isAuthenticated === true && artistRecord ? (
-        <div className="flex h-9 shrink-0 items-center @xl:h-10">
+        <div className="flex h-8 shrink-0 items-center @xl:h-9 @[44rem]:h-10">
           <ArtistFavoriteToggle
             favorite={favorite}
             saving={favoriteSaving}
@@ -200,7 +200,7 @@ export function ArtistDetailPanel({
         </div>
       ) : null}
       <div className="min-w-0">
-        <h2 className="min-w-0 break-words text-3xl font-bold tracking-tight @xl:text-4xl">
+        <h2 className="min-w-0 break-words text-2xl font-bold tracking-tight @xl:text-3xl @[44rem]:text-4xl">
           {nameHref ? (
             <Link
               href={nameHref}
@@ -224,7 +224,7 @@ export function ArtistDetailPanel({
           </p>
         ) : null}
       </div>
-      <div className="flex h-9 shrink-0 items-center gap-0.5 @xl:h-10">
+      <div className="flex h-8 shrink-0 items-center gap-0.5 @xl:h-9 @[44rem]:h-10">
         <ArtistInfoEditModal
           role={role}
           catalogScope={catalogScope}

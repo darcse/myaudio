@@ -48,11 +48,11 @@ export function ArtistProfileHero({ profileImageUrl, retryKey, children }: Artis
             });
           }}
           onError={() => setStatus({ url, retryKey, failed: true, small: false })}
-          className={`pointer-events-none absolute inset-x-0 top-0 h-60 w-full object-cover object-[50%_25%] transition-opacity duration-300 [-webkit-mask-image:linear-gradient(to_bottom,#000_40%,transparent)] [mask-image:linear-gradient(to_bottom,#000_40%,transparent)] @xl:left-auto @xl:h-full @xl:[-webkit-mask-image:linear-gradient(to_right,transparent,#000_60%)] @xl:[mask-image:linear-gradient(to_right,transparent,#000_60%)] ${current?.small ? '@xl:w-64' : '@xl:w-1/2'} ${loaded ? 'opacity-100' : 'opacity-0'}`}
+          className={`pointer-events-none absolute inset-x-0 top-0 h-60 w-full object-cover object-[50%_25%] transition-opacity duration-300 [-webkit-mask-image:linear-gradient(to_bottom,#000_35%,transparent_90%)] [mask-image:linear-gradient(to_bottom,#000_35%,transparent_90%)] @xl:left-auto @xl:h-full @xl:[-webkit-mask-image:linear-gradient(to_right,transparent,#000_60%)] @xl:[mask-image:linear-gradient(to_right,transparent,#000_60%)] ${current?.small ? '@xl:w-64' : '@xl:w-1/2'} ${loaded ? 'opacity-100' : 'opacity-0'}`}
         />
       ) : null}
       <div
-        className={`relative flex flex-col px-4 pb-5 sm:px-6 ${showPhoto ? 'pt-44 @xl:min-h-[270px] @xl:justify-end @xl:pt-5' : 'pt-5'}`}
+        className={`relative flex flex-col px-4 pb-5 sm:px-6 ${showPhoto ? 'pt-52 @xl:min-h-[270px] @xl:justify-end @xl:pt-5' : 'pt-5'}`}
       >
         <div className="min-w-0 @xl:max-w-[58%]">{children}</div>
       </div>
