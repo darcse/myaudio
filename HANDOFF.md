@@ -14,13 +14,15 @@
 - 4단계(T-230, UX-020) 완료·JW 확인: 아티스트 상세 히어로와 목록. Classic·Insights 아티스트 모달 포함
 - 5단계(T-231·T-232, UX-021) 완료·JW 확인: 나머지 화면 색 점검과 선택 버튼 통일
 - **Insights Artists·Albums 개편 완료**(T-233, UX-022): 선택형 시안 `docs/prototype/insights-rank/index.html`에서 JW가 조합을 고르고 에고 라이트로 확인(JW 승인)
-- Insights 랭킹의 Weekly Hot 개편(T-234, UX-023)과 홈 빈 표지 비침 수정(T-235, BUG-020)은 구현·커밋 완료, **화면 확인 전이라 passes: false**. 바로 아래 청취 랭킹 영역은 범위 밖이라 기존 상자 모양이다
+- **Insights 랭킹 탭 개편 완료**: Weekly Hot(T-234, UX-023)과 청취 랭킹(T-237, UX-025). 홈 빈 표지 비침 수정(T-235, BUG-020), 순위 항목 버튼 중첩 정리(T-236, UX-024)도 완료. 모두 에고 라이트로 확인(JW 승인). 진행 중인 TASK 없음
+- 배포 환경 로딩 측정 완료: `docs/reports/perf-measure-261223.md`
 - 미커밋 변경: 없음(.claude/는 커밋 대상 아님)
 
 ## 핵심 결정 (최근)
 
 - D-044 Insights Artists·Albums는 1위 무대 + 4~15위 가로형 3열 + 16~30위 접힌 2열. 표시 요소는 `src/app/insights/_components/HallOfFame.tsx`, 36칸 눈금은 `src/components/ScoreMeter.tsx`를 홈과 같이 쓴다
-- D-045·D-046 보류: 사진 없는 Artists 1위의 글 폭 제한, 앨범 항목 안 아티스트 버튼 중첩(접근성)
+- D-045 보류: 사진 없는 Artists 1위의 글 폭 제한. D-046(버튼 중첩)은 T-236에서 정리했고, 순위 항목은 바깥 div의 onClick + `RankName`의 `onActivate`(실제 버튼)로 만든다
+- D-047·D-048 보류: 빈 앨범명의 접근성 이름, 아티스트 버튼 초점선 잘림
 - D-041 심야 매칭맵은 최고 단계만 앰버, 그 아래는 청회색(`--score-mid`). 심야는 `--gold`와 `--accent`가 같은 색이라 둘로 단계를 나누면 구분되지 않는다
 - D-042 선택된 필터·탭은 모든 테마에서 `src/lib/toggleStyles.ts`의 `SELECTED_BUTTON_STYLE`·`filterToggleStyle`을 쓴다. 라이트에서 차이가 약한 편이지만 JW가 보고 그대로 확정했다
 - D-043 포지션맵 밀폐형 점은 `--dot-closed-hp`(라이트 남색, 다크 밝은 파랑)
@@ -56,13 +58,11 @@
 - 이 프로젝트 개발 서버는 2026-12-22 기준 `localhost:3001`이다(3000은 다른 프로젝트). 포트는 바뀔 수 있으니 확인한다
 - 에고 라이트로 비로그인 화면을 볼 때는 `127.0.0.1` 주소를 쓰면 로그아웃하지 않아도 된다. 앨범 모달은 열기만 해도 애플뮤직 주소를 찾아 저장하므로 점검 때는 `/api/apple-music-album` 응답을 막는다. 로그인 홈은 추천 리시버가 없는 오늘의 앨범이면 AI 추천을 자동 생성하므로 GET이 아닌 요청도 막는다
 - 에고 라이트 탭을 여러 개 동시에 띄우면 Supabase 조회가 10~20초대로 늦어져 시간 초과가 난다. 앨범 화면은 2개 이하로 돌린다. 뒤에 있는 탭은 색 전환 효과가 멈춰 이전 색이 측정되므로 transition을 끄고 잰다
+- 에고 라이트 탭 2개로 `/insights`를 동시에 열었을 때 한쪽이 DB 요청 없이 "로딩 중..."에 멈춘 적이 1회 있다(`useAuthState`가 null). 탭 하나로는 재현되지 않았고 원인은 미확인이다
 - 비로그인은 청취 기록이 0건으로 조회돼 홈 7일 차트가 나오지 않는다(정상). 차트는 로그인 상태에서 확인한다
 - 아티스트를 바꾸면 새 `artistRecord`가 올 때까지 이전 사진이 잠깐 남는다(기존 동작, JW 확인 후 그대로 둠)
 
 ## 다음 첫 액션
 
-JW가 정한 순서: Weekly Hot → 홈 빈 표지 → 배포 환경 로딩 측정 → 앨범 항목 버튼 중첩 정리
-
-1. UX-023·BUG-020 화면 확인(JW 또는 승인받아 에고 라이트). 통과하면 passes를 true로 바꾼다
-2. 배포 환경 로딩 측정(`docs/reports/perf-load-review.md` 4절). `/albums`·`/insights`는 비로그인이면 307로 넘어가 로그인 상태의 브라우저가 필요하다. 에고 라이트 사용은 JW 승인을 받는다
-3. 앨범 항목 버튼 중첩 정리(D-046). `HallOfFame.tsx`의 `rankActivateProps`·`AlbumArtistLine`부터 본다
+1. Insights 랭킹 재방문 개선(이전 값 먼저 표시 후 갱신)을 할지 JW 답을 기다린다. 근거와 주의점은 `docs/reports/perf-measure-261223.md`의 제안 절, 시작 위치는 `AlbumStatsContent.tsx`의 `fetchData`와 `src/lib/catalogLibraryCache.ts`
+2. 그 밖의 새 작업은 JW에게 묻는다

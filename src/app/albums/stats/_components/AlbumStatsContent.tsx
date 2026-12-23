@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
-import { BarChart3, Disc, Mic2, Trophy } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { BarChart3 } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { filterToggleStyle } from '@/lib/toggleStyles';
@@ -40,8 +40,6 @@ import {
   getPeriodRankingLimit,
   listStatsMonths,
   listStatsYears,
-  type AlbumListenRankItem,
-  type ArtistListenRankItem,
   type GearListenHistoryRow,
   type GearSummary,
   type ListenPeriodFilter,
@@ -52,6 +50,7 @@ import {
   buildWeeklyHotArtist,
   getRollingSevenDayRange,
 } from '@/lib/weeklyHot';
+import { RankImage, RankName } from '@/app/insights/_components/HallOfFame';
 import { WeeklyHotAlbumsSection } from './WeeklyHotAlbumsSection';
 import { ListenTrendSection } from './ListenTrendSection';
 import { HeadfiTrendSection, isHeadfiTrendDetailOpen } from './HeadfiTrendSection';
@@ -100,123 +99,42 @@ const initialAlbumFormData: AlbumFormData = {
   tracks: [],
 };
 
-function RankBadge({ rank }: { rank: number }) {
-  const highlight = rank <= 3;
-  return (
-    <span
-      className="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums"
-      style={{
-        background: highlight ? 'var(--foreground)' : 'var(--badge-bg)',
-        color: highlight ? 'var(--background)' : 'var(--foreground)',
-        opacity: highlight ? 1 : 0.75,
-      }}
-    >
-      {rank}
-    </span>
-  );
-}
-
-function RankingPanel({
-  title,
-  icon,
-  children,
-}: {
-  title: string;
-  icon: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      className="flex min-h-[20rem] min-w-0 flex-col rounded-xl border"
-      style={{ borderColor: 'var(--border)', background: 'var(--card-bg)' }}
-    >
-      <div
-        className="flex min-w-0 items-center gap-2 border-b px-4 py-3 text-sm font-semibold"
-        style={{ borderColor: 'var(--border)' }}
-      >
-        {icon}
-        <span className="min-w-0 truncate">{title}</span>
-      </div>
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2">{children}</div>
-    </section>
-  );
-}
-
-function AlbumRankRow({
-  item,
+function ListenRankRow({
   rank,
+  imageUrl,
+  imageClassName,
+  name,
+  subtitle,
+  listenCount,
   onClick,
 }: {
-  item: AlbumListenRankItem;
   rank: number;
+  imageUrl: string | null;
+  imageClassName?: string;
+  name: string;
+  subtitle: string;
+  listenCount: number;
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <div
       onClick={onClick}
-      className="flex min-w-0 w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-opacity hover:opacity-90"
+      className="grid min-w-0 cursor-pointer grid-cols-[24px_44px_minmax(0,1fr)_auto] items-center gap-3 border-t border-[var(--border)] px-0.5 py-[9px] hover:bg-[var(--badge-bg)]"
     >
-      <RankBadge rank={rank} />
-      <div
-        className="relative size-11 shrink-0 overflow-hidden rounded-md"
-        style={{ background: 'var(--badge-bg)' }}
+      <span
+        className={`text-right text-xs tabular-nums ${rank === 1 ? 'font-bold text-[var(--gold)]' : 'opacity-60'}`}
       >
-        {item.coverImageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.coverImageUrl} alt="" className="absolute inset-0 size-full object-cover" />
-        ) : (
-          <div className="flex size-full items-center justify-center opacity-40">
-            <Disc className="size-4" strokeWidth={1.5} />
-          </div>
-        )}
+        {rank}
+      </span>
+      <RankImage url={imageUrl} className="w-[44px]" imageClassName={imageClassName} />
+      <div className="min-w-0">
+        <RankName name={name} className="font-semibold" onActivate={onClick} />
+        <div className="truncate text-xs opacity-60">{subtitle}</div>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{item.albumName}</p>
-        <p className="truncate text-xs opacity-60">{item.artist || '—'}</p>
-      </div>
-      <span className="shrink-0 text-sm font-semibold tabular-nums">{item.listenCount}회</span>
-    </button>
-  );
-}
-
-function ArtistRankRow({
-  item,
-  rank,
-  profileImageUrl,
-  onClick,
-}: {
-  item: ArtistListenRankItem;
-  rank: number;
-  profileImageUrl: string | null;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-w-0 w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-opacity hover:opacity-90"
-    >
-      <RankBadge rank={rank} />
-      <div
-        className="relative size-11 shrink-0 overflow-hidden rounded-full"
-        style={{ background: 'var(--badge-bg)' }}
-      >
-        {profileImageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={profileImageUrl} alt="" className="absolute inset-0 size-full object-cover" />
-        ) : (
-          <div className="flex size-full items-center justify-center opacity-40">
-            <Mic2 className="size-4" strokeWidth={1.5} />
-          </div>
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{item.artistName}</p>
-        <p className="truncate text-xs opacity-60">{item.albumCount}장 청취</p>
-      </div>
-      <span className="shrink-0 text-sm font-semibold tabular-nums">{item.listenCount}회</span>
-    </button>
+      <span className="whitespace-nowrap text-right text-base font-bold tabular-nums">
+        {listenCount}회
+      </span>
+    </div>
   );
 }
 
@@ -795,21 +713,18 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
             aria-hidden
           />
 
-          <section
-            className="mb-6 mt-8 rounded-xl border"
-            style={{ borderColor: 'var(--border)', background: 'var(--card-bg)' }}
-          >
-            <div
-              className="rounded-t-xl border-b px-4 py-3 sm:px-5"
-              style={{ borderColor: 'var(--border)', background: 'var(--badge-bg)' }}
-            >
-              <h2 className="flex items-center gap-2 text-sm font-semibold sm:text-base">
-                <Trophy className="size-4 shrink-0 opacity-80" strokeWidth={1.75} />
-                청취 랭킹
-              </h2>
-            </div>
+          <section className="mt-8">
+            <header className="mb-[22px] flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              <h2 className="home-label text-[17px] font-semibold leading-none">청취 랭킹</h2>
+              {hasAnyListenData ? (
+                <p className="text-xs opacity-60">
+                  총 청취 아티스트 {periodListenSummary.uniqueArtistCount}명, 앨범{' '}
+                  {periodListenSummary.uniqueAlbumCount}장, {periodListenSummary.listenCount}회 청취
+                </p>
+              ) : null}
+            </header>
 
-            <div className="space-y-3 px-4 py-3 sm:px-5 sm:py-4">
+            <div className="mb-6">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="shrink-0 text-xs font-semibold opacity-60">연도</span>
@@ -842,85 +757,72 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
                   ))}
                 </div>
               </div>
+            </div>
 
-              {hasAnyListenData ? (
-                <p className="text-sm font-semibold opacity-90">
-                  총 청취 아티스트 {periodListenSummary.uniqueArtistCount}명, 앨범{' '}
-                  {periodListenSummary.uniqueAlbumCount}장, {periodListenSummary.listenCount}회 청취
+            {!hasAnyListenData ? (
+              <div className="px-6 py-16 text-center">
+                <p className="text-sm font-medium opacity-80">아직 청취 기록이 없습니다.</p>
+                <p className="mt-2 text-sm opacity-60">
+                  앨범을 재생하거나 감상 기록을 기록하면 랭킹이 표시됩니다.
                 </p>
-              ) : null}
-            </div>
+              </div>
+            ) : !hasPeriodListenData ? (
+              <div className="px-6 py-16 text-center">
+                <p className="text-sm font-medium opacity-80">
+                  {formatPeriodLabel(periodFilter)}에 청취 기록이 없습니다.
+                </p>
+                <p className="mt-2 text-sm opacity-60">다른 연도나 월을 선택해 보세요.</p>
+              </div>
+            ) : (
+              <div className="grid min-w-0 grid-cols-1 gap-7 lg:grid-cols-2 lg:gap-8">
+                <div className="min-w-0">
+                  <h3 className="mb-3 text-xs font-normal opacity-60">최다 청취 앨범 TOP {rankingLimit}</h3>
+                  {albumRanking.length > 0 ? (
+                    <ul>
+                      {albumRanking.map((item, index) => (
+                        <li key={item.albumId}>
+                          <ListenRankRow
+                            rank={index + 1}
+                            imageUrl={item.coverImageUrl}
+                            name={item.albumName}
+                            subtitle={item.artist || '—'}
+                            listenCount={item.listenCount}
+                            onClick={() => openAlbum(item.albumId)}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="py-8 text-center text-sm opacity-60">청취 기록이 있는 앨범이 없습니다.</p>
+                  )}
+                </div>
+                <div className="min-w-0 lg:border-l lg:border-[var(--border)] lg:pl-8">
+                  <h3 className="mb-3 text-xs font-normal opacity-60">
+                    최다 청취 아티스트 TOP {rankingLimit}
+                  </h3>
+                  {artistRanking.length > 0 ? (
+                    <ul>
+                      {artistRanking.map((item, index) => (
+                        <li key={item.artistName}>
+                          <ListenRankRow
+                            rank={index + 1}
+                            imageUrl={artistProfileUrls[item.artistName] ?? null}
+                            imageClassName="object-[50%_25%]"
+                            name={item.artistName}
+                            subtitle={`${item.albumCount}장 청취`}
+                            listenCount={item.listenCount}
+                            onClick={() => setViewingArtistName(item.artistName)}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="py-8 text-center text-sm opacity-60">청취 기록이 있는 아티스트가 없습니다.</p>
+                  )}
+                </div>
+              </div>
+            )}
           </section>
-
-          {!hasAnyListenData ? (
-            <div
-              className="rounded-xl border px-6 py-16 text-center"
-              style={{ borderColor: 'var(--border)', background: 'var(--card-bg)' }}
-            >
-              <p className="text-sm font-medium opacity-80">아직 청취 기록이 없습니다.</p>
-              <p className="mt-2 text-sm opacity-60">
-                앨범을 재생하거나 감상 기록을 기록하면 랭킹이 표시됩니다.
-              </p>
-            </div>
-          ) : (
-            <>
-              {!hasPeriodListenData ? (
-                <div
-                  className="rounded-xl border px-6 py-16 text-center"
-                  style={{ borderColor: 'var(--border)', background: 'var(--card-bg)' }}
-                >
-                  <p className="text-sm font-medium opacity-80">
-                    {formatPeriodLabel(periodFilter)}에 청취 기록이 없습니다.
-                  </p>
-                  <p className="mt-2 text-sm opacity-60">다른 연도나 월을 선택해 보세요.</p>
-                </div>
-              ) : (
-                <div className="grid min-w-0 gap-6 lg:grid-cols-2">
-                  <RankingPanel
-                    title={`최다 청취 앨범 TOP ${rankingLimit}`}
-                    icon={<Disc className="size-4 shrink-0 opacity-70" strokeWidth={1.5} />}
-                  >
-                    {albumRanking.length > 0 ? (
-                      <ul className="space-y-0.5">
-                        {albumRanking.map((item, index) => (
-                          <li key={item.albumId}>
-                            <AlbumRankRow
-                              item={item}
-                              rank={index + 1}
-                              onClick={() => openAlbum(item.albumId)}
-                            />
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="px-2 py-8 text-center text-sm opacity-60">청취 기록이 있는 앨범이 없습니다.</p>
-                    )}
-                  </RankingPanel>
-                  <RankingPanel
-                    title={`최다 청취 아티스트 TOP ${rankingLimit}`}
-                    icon={<Mic2 className="size-4 shrink-0 opacity-70" strokeWidth={1.5} />}
-                  >
-                    {artistRanking.length > 0 ? (
-                      <ul className="space-y-0.5">
-                        {artistRanking.map((item, index) => (
-                          <li key={item.artistName}>
-                            <ArtistRankRow
-                              item={item}
-                              rank={index + 1}
-                              profileImageUrl={artistProfileUrls[item.artistName] ?? null}
-                              onClick={() => setViewingArtistName(item.artistName)}
-                            />
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="px-2 py-8 text-center text-sm opacity-60">청취 기록이 있는 아티스트가 없습니다.</p>
-                    )}
-                  </RankingPanel>
-                </div>
-              )}
-            </>
-          )}
         </>
       )}
 
