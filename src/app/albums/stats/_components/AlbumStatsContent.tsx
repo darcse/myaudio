@@ -12,6 +12,7 @@ import {
   filterDeletedListenStatsAlbums,
   filterDeletedListenStatsHistory,
   getListenStatsGeneration,
+  hasListenStatsSnapshot,
   patchListenStatsSnapshot,
   readListenStatsSnapshot,
   writeListenStatsSnapshot,
@@ -157,6 +158,7 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
   const [historyRows, setHistoryRows] = useState<HistoryRow[]>([]);
   const [artistProfileUrls, setArtistProfileUrls] = useState<Record<string, string | null>>({});
   const [isLoading, setIsLoading] = useState(true);
+  const [isCheckingSnapshot, setIsCheckingSnapshot] = useState(hasListenStatsSnapshot);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statsTab, setStatsTab] = useState<AlbumStatsTab>(fixedTab ?? 'ranking');
   const [periodFilter, setPeriodFilter] = useState<ListenPeriodFilter>(getDefaultListenPeriodFilter);
@@ -211,6 +213,7 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
       setGearById(new Map());
       setLoadError(null);
       setIsLoading(true);
+      setIsCheckingSnapshot(false);
       void loadStats();
     };
     let hasPrevious = hasShownDataRef.current;
@@ -227,6 +230,7 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
         return;
       }
       snapshotUserIdRef.current = userId;
+      setIsCheckingSnapshot(false);
       if (!hasShownDataRef.current) {
         const snapshot = readListenStatsSnapshot(userId);
         if (snapshot) {
@@ -356,7 +360,10 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
       }
     } finally {
       if (inflightFetchSeqRef.current === seq) inflightFetchSeqRef.current = null;
-      if (isCurrent()) setIsLoading(false);
+      if (isCurrent()) {
+        setIsLoading(false);
+        setIsCheckingSnapshot(false);
+      }
     }
   }, []);
 
@@ -830,7 +837,7 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
 
       {activeStatsTab === 'trend' ? (
         <div className="flex flex-col gap-8">
-          {headfiDetailOpen ? null : isLoading ? (
+          {headfiDetailOpen || (isLoading && isCheckingSnapshot) ? null : isLoading ? (
             <div className="flex items-center justify-center py-20">
               <div
                 className="size-8 animate-spin rounded-full border-2"
@@ -842,7 +849,7 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
           )}
           {headfiDetailOpen || !isLoading ? <HeadfiTrendSection /> : null}
         </div>
-      ) : isLoading ? (
+      ) : isLoading && isCheckingSnapshot ? null : isLoading ? (
         <div className="flex items-center justify-center py-20">
           <div
             className="size-8 animate-spin rounded-full border-2"

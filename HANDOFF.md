@@ -15,11 +15,14 @@
 - 5단계(T-231·T-232, UX-021) 완료·JW 확인: 나머지 화면 색 점검과 선택 버튼 통일
 - **Insights Artists·Albums 개편 완료**(T-233, UX-022): 선택형 시안 `docs/prototype/insights-rank/index.html`에서 JW가 조합을 고르고 에고 라이트로 확인(JW 승인)
 - **Insights 랭킹 탭 개편 완료**: Weekly Hot(T-234, UX-023)과 청취 랭킹(T-237, UX-025). 홈 빈 표지 비침 수정(T-235, BUG-020), 순위 항목 버튼 중첩 정리(T-236, UX-024)도 완료. 모두 에고 라이트로 확인(JW 승인). 진행 중인 TASK 없음
-- 배포 환경 로딩 측정 완료: `docs/reports/perf-measure-261223.md`
-- 미커밋 변경: 없음(.claude/는 커밋 대상 아님)
+- **Insights 랭킹 재방문 개선 구현 완료**(T-238, STATS-008): 로컬 측정까지 끝났고 passes는 JW 확인 대기. 측정은 `docs/reports/perf-measure-261223.md`
+- **배포 안 됨**: 2026-12-23 Vercel 하루 배포 한도에 걸려 `1fc4536`이 배포되지 않았다. 그 뒤 커밋은 한도가 풀린 다음 푸시한다
+- 미커밋 변경: 없음(.claude/는 커밋 대상 아님). 미푸시 커밋이 있는지 `git status -sb`로 확인한다
 
 ## 핵심 결정 (최근)
 
+- 랭킹 스냅샷은 `src/lib/listenStatsCache.ts`에 따로 둔다. 공유 캐시에는 기기 정보와 청취별 헤드폰이 없고, 넓히면 앨범·아티스트 화면까지 영향을 준다. 비우기·삭제 표시는 `catalogLibraryCache.ts`의 두 함수가 함께 한다
+- D-049·D-050·D-052 보류(T-238 검수), D-053 재방문 로딩 표시 제거
 - D-044 Insights Artists·Albums는 1위 무대 + 4~15위 가로형 3열 + 16~30위 접힌 2열. 표시 요소는 `src/app/insights/_components/HallOfFame.tsx`, 36칸 눈금은 `src/components/ScoreMeter.tsx`를 홈과 같이 쓴다
 - D-045 보류: 사진 없는 Artists 1위의 글 폭 제한. D-046(버튼 중첩)은 T-236에서 정리했고, 순위 항목은 바깥 div의 onClick + `RankName`의 `onActivate`(실제 버튼)로 만든다
 - D-047·D-048 보류: 빈 앨범명의 접근성 이름, 아티스트 버튼 초점선 잘림
@@ -39,6 +42,8 @@
 
 ## 주의사항
 
+- 이전 값을 먼저 보여주는 화면에서 앨범을 수정할 때는 폼을 열기 전에 최신 행을 다시 받는다. `updateAlbumInDB`가 폼 전체를 덮어써 옛 값이 저장된다
+- 에고 라이트의 `page.evaluate`는 15초에서 끊긴다. 스피너를 셀 때는 떠나는 화면의 것과 구분한다
 - Tailwind `dark:`는 `globals.css`의 `@custom-variant dark`로 앱 테마를 따른다(시스템 설정이 아님). 정의를 지우면 테마와 시스템이 다를 때 어긋난다
 - 통계 헤드파이 추이의 2023년 10월 칸은 사진 주소가 있는데 하얗게 보인 적이 있다(로딩 지연인지 깨진 주소인지 미확인)
 - 삭제 표시는 새 조회 결과에 그 앨범 id가 없을 때만 지운다(`reconcileCatalogAlbumDeletedMarks`). fresh·stale·ensure·revalidate 결과를 화면에 적용하는 경로는 `filterDeletedAlbumsFromCatalog`를 거친다. 새 적용 경로를 만들면 같은 필터를 쓴다
@@ -64,9 +69,6 @@
 
 ## 다음 첫 액션
 
-**Insights 랭킹 재방문 개선**(JW 진행 결정 2026-12-23, 새 세션에서 착수). 이전 값을 먼저 보여주고 뒤에서 갱신해 재방문 0.66초 대기를 없앤다
-
-1. `docs/reports/perf-measure-261223.md`를 읽고 `src/app/albums/stats/_components/AlbumStatsContent.tsx`의 `fetchData`(앨범·이력·아티스트·기기 4개 조회, 매번 `isLoading`)와 `src/lib/catalogLibraryCache.ts`를 비교해 기존 캐시를 재사용할지 정한다
-2. `archive-recall` 후 `TASK.json`(T-238)을 쓴다. T-237은 `docs/tasks/`로 먼저 보관한다. 로직 변경이므로 구현은 Cursor 워커, `review: codex`
-3. 지시문에 넣을 것: 삭제한 앨범 재등장 방지(`filterDeletedAlbumsFromCatalog`), 로그아웃·계정 변경 때 캐시 폐기(`useAuthState`의 `clearCatalogLibraryCache`), 청취 기록·앨범을 저장한 뒤의 갱신, 갱신 실패 시 이전 값 유지. `AlbumStatsContent`는 `/albums/stats`와 추이 탭도 함께 쓴다
-4. 끝나면 같은 방법으로 재방문 시간을 다시 재서 비교한다(에고 라이트는 JW 승인 후)
+1. `git status -sb`로 미푸시 커밋을 확인하고, Vercel 한도가 풀렸으면(2026-12-24 16시 이후) 푸시한 뒤 `gh api repos/{owner}/{repo}/commits/{sha}/status`로 배포 성공을 확인한다
+2. 배포 화면에서 `docs/reports/perf-measure-261223.md`와 같은 조건으로 랭킹 재방문 시간을 다시 재고 보고서에 덧붙인다(에고 라이트 측정은 JW가 T-238에 대해 승인)
+3. JW가 STATS-008의 저장·삭제·로그아웃 steps를 확인하면 `passes`를 true로 바꾼다. 다음 작업은 JW에게 묻는다

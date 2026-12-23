@@ -27,6 +27,10 @@ export function filterDeletedListenStatsHistory<T extends { album_id: number | n
   return rows.filter((row) => row.album_id == null || !deletedAlbumIds.has(row.album_id));
 }
 
+export function hasListenStatsSnapshot(): boolean {
+  return snapshot != null;
+}
+
 export function readListenStatsSnapshot(userId: string | null): ListenStatsSnapshot | null {
   if (userId == null || !snapshot || snapshot.userId !== userId) return null;
   return {
