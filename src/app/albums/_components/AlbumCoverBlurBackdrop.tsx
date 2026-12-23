@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 
-export const ALBUM_COVER_BLUR_OVERLAY =
+const ALBUM_COVER_BLUR_OVERLAY =
   'linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.1) 55%, transparent 100%)';
 
 type AlbumCoverBlurBackdropProps = {
