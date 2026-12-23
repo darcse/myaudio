@@ -1,12 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { filterToggleStyle } from '@/lib/toggleStyles';
 import { fetchAllRows, fetchSmallTableRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
 import { useAuthState } from '@/hooks/useAuthState';
+import { resolveCatalogCacheUserId } from '@/lib/catalogLibraryCache';
+import {
+  filterDeletedListenStatsAlbums,
+  filterDeletedListenStatsHistory,
+  getListenStatsGeneration,
+  patchListenStatsSnapshot,
+  readListenStatsSnapshot,
+  writeListenStatsSnapshot,
+  type ListenStatsSnapshot,
+} from '@/lib/listenStatsCache';
 import { getClientErrorMessage } from '@/lib/supabase-error';
 import { AlbumDetailModal } from '@/app/albums/_components/AlbumDetailModal';
 import { AlbumForm } from '@/app/albums/_components/AlbumForm';
@@ -173,6 +183,14 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
   const [now, setNow] = useState(() => new Date());
   const { isSaving, isDeleting, albumIntroLoading, saveAlbum, deleteAlbum, refreshAlbumIntro } =
     useAlbumMutations({ isAuthenticated });
+  const mountedRef = useRef(false);
+  const fetchSeqRef = useRef(0);
+  const inflightFetchSeqRef = useRef<number | null>(null);
+  const hasShownDataRef = useRef(false);
+  const snapshotUserIdRef = useRef<string | null>(null);
+  const historyRefreshSeqRef = useRef(0);
+  const albumEditRequestRef = useRef(0);
+  const viewingAlbumIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (fixedTab) setStatsTab(fixedTab);
@@ -180,10 +198,51 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
 
   const activeStatsTab = fixedTab ?? statsTab;
 
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    setLoadError(null);
+  const fetchData = useCallback(async function loadStats(): Promise<void> {
+    const seq = ++fetchSeqRef.current;
+    inflightFetchSeqRef.current = seq;
+    const generation = getListenStatsGeneration();
+    const isCurrent = () => mountedRef.current && fetchSeqRef.current === seq;
+    const restartForNewGeneration = () => {
+      hasShownDataRef.current = false;
+      setAlbums([]);
+      setHistoryRows([]);
+      setArtistProfileUrls({});
+      setGearById(new Map());
+      setLoadError(null);
+      setIsLoading(true);
+      void loadStats();
+    };
+    let hasPrevious = hasShownDataRef.current;
     try {
+      let userId: string | null = null;
+      try {
+        userId = await resolveCatalogCacheUserId();
+      } catch {
+        userId = null;
+      }
+      if (!isCurrent()) return;
+      if (generation !== getListenStatsGeneration()) {
+        restartForNewGeneration();
+        return;
+      }
+      snapshotUserIdRef.current = userId;
+      if (!hasShownDataRef.current) {
+        const snapshot = readListenStatsSnapshot(userId);
+        if (snapshot) {
+          setAlbums(snapshot.albums);
+          setHistoryRows(snapshot.historyRows);
+          setArtistProfileUrls(snapshot.artistProfileUrls);
+          setGearById(snapshot.gearById);
+          setLoadError(null);
+          setIsLoading(false);
+          hasShownDataRef.current = true;
+          hasPrevious = true;
+        } else {
+          setIsLoading(true);
+          setLoadError(null);
+        }
+      }
       const client = createClient();
       const [albumRes, historyRes, artistsRes, headfiRes] = await Promise.all([
         fetchAllRows<Album>(({ countExact }) =>
@@ -208,21 +267,33 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
             .select('id, brand, model, category, image_url', selectCountOptions(countExact)),
         ),
       ]);
-      const errors: string[] = [];
-      if (albumRes.error) {
-        errors.push('앨범 목록을 불러오지 못했습니다.');
-        setAlbums([]);
-      } else {
-        setAlbums(albumRes.data);
+      if (!isCurrent()) return;
+      if (generation !== getListenStatsGeneration()) {
+        restartForNewGeneration();
+        return;
       }
-      if (historyRes.error) {
-        errors.push('청취 기록을 불러오지 못했습니다.');
-        setHistoryRows([]);
+      const errors: string[] = [];
+      const nextAlbums = albumRes.error ? null : filterDeletedListenStatsAlbums(albumRes.data);
+      const nextHistoryRows = historyRes.error ? null : filterDeletedListenStatsHistory(historyRes.data);
+      let nextArtistProfileUrls: Record<string, string | null> | null = null;
+      let nextGearById: Map<number, GearSummary> | null = null;
+      if (nextAlbums == null) {
+        errors.push('앨범 목록을 불러오지 못했습니다.');
+        if (!hasPrevious) setAlbums([]);
       } else {
-        setHistoryRows(historyRes.data);
+        setAlbums(nextAlbums);
+        setViewingAlbum((prev) =>
+          prev ? (nextAlbums.find((album) => album.id === prev.id) ?? prev) : prev,
+        );
+      }
+      if (nextHistoryRows == null) {
+        errors.push('청취 기록을 불러오지 못했습니다.');
+        if (!hasPrevious) setHistoryRows([]);
+      } else {
+        setHistoryRows(nextHistoryRows);
       }
       if (artistsRes.error) {
-        setArtistProfileUrls({});
+        if (!hasPrevious) setArtistProfileUrls({});
       } else {
         const profiles: Record<string, string | null> = {};
         for (const row of artistsRes.data) {
@@ -233,10 +304,11 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
               ? row.profile_image_url.trim()
               : null;
         }
+        nextArtistProfileUrls = profiles;
         setArtistProfileUrls(profiles);
       }
       if (headfiRes.error) {
-        setGearById(new Map());
+        if (!hasPrevious) setGearById(new Map());
       } else {
         const map = new Map<number, GearSummary>();
         for (const row of headfiRes.data) {
@@ -248,40 +320,93 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
             image_url: row.image_url ?? null,
           });
         }
+        nextGearById = map;
         setGearById(map);
       }
+      if (nextAlbums && nextHistoryRows) {
+        hasShownDataRef.current = true;
+      }
       if (errors.length > 0) {
-        setLoadError(errors.join(' '));
+        if (!hasPrevious) setLoadError(errors.join(' '));
         toast.error(errors[0]);
       }
+      if (userId != null && nextAlbums && nextHistoryRows && nextArtistProfileUrls && nextGearById) {
+        writeListenStatsSnapshot({
+          userId,
+          albums: nextAlbums,
+          historyRows: nextHistoryRows,
+          artistProfileUrls: nextArtistProfileUrls,
+          gearById: nextGearById,
+        });
+      }
     } catch {
+      if (!isCurrent()) return;
+      if (generation !== getListenStatsGeneration()) {
+        restartForNewGeneration();
+        return;
+      }
       const message = '통계 데이터를 불러오지 못했습니다.';
-      setLoadError(message);
       toast.error(message);
-      setAlbums([]);
-      setHistoryRows([]);
-      setArtistProfileUrls({});
-      setGearById(new Map());
+      if (!hasPrevious) {
+        setLoadError(message);
+        setAlbums([]);
+        setHistoryRows([]);
+        setArtistProfileUrls({});
+        setGearById(new Map());
+      }
     } finally {
-      setIsLoading(false);
+      if (inflightFetchSeqRef.current === seq) inflightFetchSeqRef.current = null;
+      if (isCurrent()) setIsLoading(false);
     }
   }, []);
 
+  const restartInflightFetch = useCallback(() => {
+    if (!mountedRef.current || inflightFetchSeqRef.current == null) return;
+    void fetchData();
+  }, [fetchData]);
+
+  const patchSnapshot = useCallback(
+    (updater: (current: ListenStatsSnapshot) => ListenStatsSnapshot) => {
+      patchListenStatsSnapshot(snapshotUserIdRef.current, updater);
+    },
+    [],
+  );
+
+  const applyLocalAlbumsChange = useCallback(
+    (transform: (prev: Album[]) => Album[]) => {
+      setAlbums(transform);
+      patchSnapshot((current) => ({ ...current, albums: transform(current.albums) }));
+      restartInflightFetch();
+    },
+    [patchSnapshot, restartInflightFetch],
+  );
+
   const refreshHistory = useCallback(async () => {
+    const seq = ++historyRefreshSeqRef.current;
+    const generation = getListenStatsGeneration();
     const { data, error } = await fetchAllRows<GearListenHistoryRow>(({ countExact }) =>
       createClient()
         .from('album_listen_history')
         .select('album_id, listened_at, headphone_id', selectCountOptions(countExact)),
     );
+    if (!mountedRef.current || historyRefreshSeqRef.current !== seq) return;
+    if (generation !== getListenStatsGeneration()) return;
     if (error) {
       toast.error('청취 기록을 불러오지 못했습니다.');
       return;
     }
-    setHistoryRows(data);
-  }, []);
+    const rows = filterDeletedListenStatsHistory(data);
+    setHistoryRows(rows);
+    patchSnapshot((current) => ({ ...current, historyRows: rows }));
+    restartInflightFetch();
+  }, [patchSnapshot, restartInflightFetch]);
 
   useEffect(() => {
+    mountedRef.current = true;
     void fetchData();
+    return () => {
+      mountedRef.current = false;
+    };
   }, [fetchData]);
 
   useEffect(() => {
@@ -324,6 +449,10 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
         );
       });
   }, [isAuthenticated]);
+
+  useEffect(() => {
+    viewingAlbumIdRef.current = viewingAlbum?.id ?? null;
+  }, [viewingAlbum?.id]);
 
   useEffect(() => {
     if (!viewingAlbum?.id) {
@@ -477,13 +606,31 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
     void refreshHistory();
   };
 
-  const handleAlbumEditClick = () => {
+  const handleAlbumEditClick = async () => {
     if (!viewingAlbum) return;
     if (isAuthenticated === false) {
       toast.error('로그인이 필요합니다.');
       return;
     }
-    const item = viewingAlbum;
+    const albumId = viewingAlbum.id;
+    const request = ++albumEditRequestRef.current;
+    const { data, error } = await createClient()
+      .from('album')
+      .select('*')
+      .eq('id', albumId)
+      .maybeSingle();
+    if (
+      !mountedRef.current ||
+      albumEditRequestRef.current !== request ||
+      viewingAlbumIdRef.current !== albumId
+    ) {
+      return;
+    }
+    if (error || !data) {
+      toast.error('앨범 정보를 불러오지 못했습니다.');
+      return;
+    }
+    const item = data as Album;
     setViewingAlbum(null);
     setAlbumFormItem(item);
     setAlbumFormData(
@@ -500,7 +647,8 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
     const result = await saveAlbum({ formItem: albumFormItem, formData: albumFormData });
     if (result.status === 'updated') {
       if (result.album) {
-        setAlbums((prev) => prev.map((album) => (album.id === result.album!.id ? result.album! : album)));
+        const saved = result.album;
+        applyLocalAlbumsChange((prev) => prev.map((album) => (album.id === saved.id ? saved : album)));
         setViewingAlbum(result.album);
         setAudioTags(result.album.audio_tags ?? []);
       }
@@ -526,6 +674,7 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
     setViewingAlbum(null);
     setAlbumFormItem(null);
     setAlbums((prev) => prev.filter((album) => album.id !== deletedId));
+    setHistoryRows((prev) => filterDeletedListenStatsHistory(prev));
     await refreshHistory();
   };
 
@@ -535,7 +684,7 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
       album: viewingAlbum,
       onUpdated: (updated, tags) => {
         setViewingAlbum(updated);
-        setAlbums((prev) => prev.map((album) => (album.id === updated.id ? updated : album)));
+        applyLocalAlbumsChange((prev) => prev.map((album) => (album.id === updated.id ? updated : album)));
         setAudioTags(tags);
       },
     });
@@ -550,22 +699,28 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
   };
 
   const refreshGearEntry = useCallback(async (id: number) => {
+    const generation = getListenStatsGeneration();
     const { data, error } = await createClient().from('headfi').select('*').eq('id', id).maybeSingle();
     if (error || !data) return null;
     const row = data as Headfi;
-    setGearById((prev) => {
+    if (generation !== getListenStatsGeneration()) return row;
+    const summary: GearSummary = {
+      id: row.id,
+      brand: row.brand || '',
+      model: row.model || '',
+      category: row.category || '',
+      image_url: row.image_url ?? null,
+    };
+    const withSummary = (prev: Map<number, GearSummary>) => {
       const next = new Map(prev);
-      next.set(row.id, {
-        id: row.id,
-        brand: row.brand || '',
-        model: row.model || '',
-        category: row.category || '',
-        image_url: row.image_url ?? null,
-      });
+      next.set(row.id, summary);
       return next;
-    });
+    };
+    setGearById(withSummary);
+    patchSnapshot((current) => ({ ...current, gearById: withSummary(current.gearById) }));
+    restartInflightFetch();
     return row;
-  }, []);
+  }, [patchSnapshot, restartInflightFetch]);
 
   const handleHeadfiEditClick = () => {
     if (!viewingHeadfi) return;
@@ -834,13 +989,13 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
           albumIntroLoading={albumIntroLoading}
           onRefreshAlbumIntro={() => void handleRefreshAlbumIntro()}
           onClose={closeAlbumModal}
-          onEdit={handleAlbumEditClick}
+          onEdit={() => void handleAlbumEditClick()}
           onDelete={() => void handleDeleteFromModal()}
           isDeleting={isDeleting}
           isAuthenticated={isAuthenticated}
           onAlbumPatch={(updated) => {
             setViewingAlbum(updated);
-            setAlbums((prev) => prev.map((album) => (album.id === updated.id ? updated : album)));
+            applyLocalAlbumsChange((prev) => prev.map((album) => (album.id === updated.id ? updated : album)));
           }}
           onHeadfiClick={(id) => void openHeadfiById(id)}
         />
@@ -863,14 +1018,14 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
           onSelectArtist={setViewingArtistName}
           onArtistNamesUpdated={({ albumArtistName, recordArtistName, newName }) => {
             setViewingArtistName(newName);
-            setAlbums((prev) =>
+            applyLocalAlbumsChange((prev) =>
               prev.map((album) =>
                 applyAlbumNameRetarget(album, albumArtistName, recordArtistName, newName),
               ),
             );
           }}
           onArtistProfileFieldsUpdated={({ name, patch, catalogScope }) => {
-            setAlbums((prev) =>
+            applyLocalAlbumsChange((prev) =>
               prev.map((album) =>
                 applyAlbumProfileFieldsRetarget(album, 'artist', name, patch, catalogScope),
               ),

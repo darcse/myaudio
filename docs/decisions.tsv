@@ -47,3 +47,7 @@ D-045	2026-12-23	Insights Artists 1위에 사진이 없을 때 글 폭 58% 제�
 D-046	2026-12-23	Insights 앨범 항목(role=button) 안에 아티스트 버튼이 중첩된 구조는 개편 전부터 있던 것이라 이번에 바꾸지 않는다. 접근성 개선은 별도 작업으로 다룬다	codex 검수 T-233	보류	HallOfFame.tsx, AlbumsTopContent.tsx, RankListSection.tsx
 D-047	2026-12-23	앨범명이 빈 앨범은 Insights 이름 버튼에 접근 가능한 이름이 없지만 표시 쪽에서 막지 않는다. 앨범 폼이 빈 이름을 막지 않는 것이 원인이고 실제 그런 앨범이 있는지는 확인하지 않았다	codex 검수 T-236	보류	HallOfFame.tsx, albums/actions.ts
 D-048	2026-12-23	아티스트 버튼의 초점선이 보조 줄 truncate에 잘리는 것은 개편 전부터 있던 동작이고 초점 때 밑줄이 보여 이번에 바꾸지 않는다. D-046의 버튼 중첩은 T-236에서 정리했다	codex 검수 T-236	보류	HallOfFame.tsx, RankListSection.tsx
+D-049	2026-12-23	Insights 랭킹을 켜 둔 채 다른 탭에서 로그아웃하거나 계정을 바꾸면 화면 값과 모달이 남는다. 개편 전부터 있던 동작이라 이번에 바꾸지 않는다. 스냅샷은 비워지고, 조회 중이던 경우만 새 계정으로 다시 받는다	codex 검수 T-238	보류	AlbumStatsContent.tsx, useAuthState.ts
+D-050	2026-12-23	앨범 저장 중에 랭킹을 나갔다가 저장이 끝나기 전에 돌아오면 저장 전 값이 다음 방문까지 보일 수 있다. DB는 정상 저장되고 구간이 매우 짧아 인스턴스 간 변경 전달은 만들지 않는다	codex 검수 T-238	보류	AlbumStatsContent.tsx, listenStatsCache.ts
+D-051	2026-12-23	재방문 첫 렌더부터 로그인 확인이 끝날 때까지 로딩 표시가 잠깐 보일 수 있다. 배포 뒤 측정으로 실제 노출을 보고 정한다	codex 검수 T-238	보류	AlbumStatsContent.tsx
+D-052	2026-12-23	같은 기기의 재조회가 겹칠 때의 순번 처리는 넣지 않는다. 저장 후 한 번씩만 불리고 다음 갱신에서 바로잡힌다	codex 검수 T-238	보류	AlbumStatsContent.tsx

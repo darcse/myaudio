@@ -1,0 +1,31 @@
+{
+  "id": "T-237",
+  "feature_id": "UX-025",
+  "reason": "new",
+  "origin": "JW 요청(2026-12-23) — 청취 랭킹도 Weekly Hot과 같은 모양으로",
+  "review": "none",
+  "goal": "Insights 랭킹 탭의 청취 랭킹 영역(필터, 앨범·아티스트 TOP 목록)을 Weekly Hot(T-234)과 Artists·Albums의 16~30위 목록과 같은 모양으로 바꾼다. 집계·필터·모달 동작은 바꾸지 않는다.",
+  "context": "읽을 스펙: docs/specs/ui.md, docs/specs/dashboard-insights.md. 결정: D-044(상자·원형 배지 없는 모양), D-042(선택 버튼은 filterToggleStyle), D-031(모든 테마).\n\n확인한 사실\n- 대상은 src/app/albums/stats/_components/AlbumStatsContent.tsx의 RankBadge·RankingPanel·AlbumRankRow·ArtistRankRow와 '청취 랭킹' section부터 그 아래 목록까지의 JSX다. 이 파일의 다른 부분(조회, 상태, 모달, 추이 탭)은 건드리지 않는다.\n- 참고할 모양: src/app/insights/_components/RankListSection.tsx의 RankListRow(순위·44px 이미지·이름·보조 줄·값, 위쪽 1px 구분선, hover var(--badge-bg)), 같은 폴더 WeeklyHotAlbumsSection.tsx의 머리와 열 제목. RankImage·RankName은 HallOfFame.tsx에서 가져다 쓴다(RankName의 onActivate가 이름을 실제 버튼으로 그린다).\n- RankListRow는 export가 아니고 값 칸이 34px 고정이라 'N회'에 좁다. RankListSection.tsx는 고치지 말고 이 파일 안에 목록 행을 하나 만들어 앨범·아티스트가 같이 쓴다.\n\n구현 내용\n① 머리: 상자와 Trophy 아이콘 없이 h2.home-label '청취 랭킹'(17px semibold, Weekly Hot 머리와 같은 클래스·간격). 청취 기록이 있을 때 오른쪽(좁으면 아래)에 '총 청취 아티스트 N명, 앨범 N장, N회 청취'를 text-xs opacity-60으로 둔다. 위의 1px 구분선은 유지한다.\n② 연도·월 필터는 상자 없이 머리 아래에 둔다. 버튼 모양·동작·aria-pressed는 그대로다.\n③ 목록: lg 이상 두 열이고 오른쪽 열 왼쪽에 1px var(--border) 세로 구분선(Weekly Hot의 앨범 열과 같은 방식), 그 미만은 세로로 쌓는다. 열 제목은 '최다 청취 앨범 TOP N' / '최다 청취 아티스트 TOP N'을 h3 text-xs opacity-60으로 두고 아이콘은 뺀다. 패널 상자·내부 스크롤·최소 높이는 없앤다.\n④ 행: 순위 숫자(1위만 var(--gold) bold, 나머지 opacity-60, 원형 배지 없음), 44px 정사각 4px 이미지(아티스트도 정사각, object-[50%_25%]), 이름 한 줄, 보조 줄(앨범은 아티스트 또는 '—', 아티스트는 'N장 청취'), 오른쪽 'N회'. 위쪽 1px 구분선, hover var(--badge-bg). 행 전체는 onClick, 이름은 RankName의 onActivate. 목록은 ul·li를 유지한다. 순위 칸 폭은 두 자리 숫자까지, 횟수 칸은 세 자리까지 잘리지 않게 한다. 이미지가 없거나 실패하면 빈 칸이다.\n⑤ 빈 상태(기록 없음, 해당 기간 없음, 목록 0개)는 상자 없이 기존 문구만 둔다.\n⑥ 쓰지 않게 된 컴포넌트·아이콘·타입 import를 지운다.\n⑦ docs/specs/dashboard-insights.md의 Weekly Hot 항목 바로 아래에 청취 랭킹 모양을 한 항목으로 짧게 추가한다.",
+  "scope": {
+    "in": [
+      "src/app/albums/stats/_components/AlbumStatsContent.tsx (위 표시 부분만)",
+      "docs/specs/dashboard-insights.md (청취 랭킹 항목 추가)"
+    ],
+    "out": [
+      "조회·집계·필터 로직, 모달, 추이 탭",
+      "HallOfFame.tsx·RankListSection.tsx·WeeklyHotAlbumsSection.tsx·toggleStyles.ts·globals.css",
+      "다른 Insights 탭, 홈",
+      "feature_list, HANDOFF.md, DB·API"
+    ]
+  },
+  "done": [
+    "청취 랭킹 영역에 카드 상자·원형 순위 배지·머리 배경색이 남아 있지 않다",
+    "구현 내용 ①~⑤의 배치로 나온다",
+    "필터 선택과 TOP 개수 변화가 기존과 같다",
+    "행 클릭과 이름의 Enter·Space로 모달이 한 번만 열린다",
+    "390·800·1024·1440px에서 코드상 넘침 요인이 없다",
+    "npx tsc --noEmit·npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약\n- AlbumStatsContent.tsx: RankBadge·RankingPanel·AlbumRankRow·ArtistRankRow를 지우고 파일 내부 ListenRankRow 하나로 앨범·아티스트가 같이 쓴다. 행은 grid [24px_44px_minmax(0,1fr)_auto], border-t var(--border), hover var(--badge-bg), 순위 1위만 font-bold text-[var(--gold)]·나머지 opacity-60, RankImage w-[44px](아티스트는 imageClassName object-[50%_25%]), RankName onActivate(이름 버튼, stopPropagation이라 행 onClick과 중복 없음), 보조 줄(앨범: artist || '—', 아티스트: 'N장 청취'), 오른쪽 'N회'(auto 열 + whitespace-nowrap이라 세 자리 이상도 잘리지 않음). ul·li 유지.\n- 청취 랭킹 section: 상자·Trophy·머리 배경 제거. header는 Weekly Hot과 같은 클래스(mb-[22px] flex-col → sm:flex-row justify-between, h2.home-label text-[17px] font-semibold leading-none), 요약 문구는 hasAnyListenData일 때 오른쪽 text-xs opacity-60. 필터는 header 아래 mb-6에 기존 버튼·aria-pressed·핸들러 그대로. 위 1px 구분선 div 유지.\n- 목록: grid-cols-1 gap-7, lg:grid-cols-2 lg:gap-8, 오른쪽 열 lg:border-l lg:border-[var(--border)] lg:pl-8. 열 제목 h3 mb-3 text-xs font-normal opacity-60 '최다 청취 앨범 TOP N' / '최다 청취 아티스트 TOP N'. 패널 상자·내부 스크롤·min-h 제거.\n- 빈 상태 3종은 상자 없이 기존 문구만(기록 없음·기간 없음은 px-6 py-16 text-center, 목록 0개는 py-8 text-center). 이제 section 안에 들어간다.\n- import 정리: ReactNode, Disc, Mic2, Trophy, AlbumListenRankItem, ArtistListenRankItem 제거. RankImage·RankName을 HallOfFame에서 import.\n- docs/specs/dashboard-insights.md: Weekly Hot 항목 바로 아래 청취 랭킹 모양 한 항목 추가.\n\n건너뛴 항목: 없음. 조회·집계·필터 로직·모달·추이 탭은 건드리지 않았다.\n\n검증: npx tsc --noEmit 통과. npm run lint 0 errors, 3 warnings(headfi/match-map의 기존 no-img-element, 이번 변경과 무관).\n\ngit diff --stat(이번 작업분): AlbumStatsContent.tsx +101 −199, docs/specs/dashboard-insights.md +1. (TASK.json·feature_list/UX.json은 플래너 기존 변경 포함)\n\n약한 부분·확인하지 못한 것\n- 브라우저 확인 안 함(390·800·1024·1440px 넘침, 모든 테마의 --gold 대비는 코드상으로만 확인). 행 grid는 이름 열이 minmax(0,1fr)이고 횟수 열이 auto라 좁은 폭에서도 넘침 요인은 없다고 판단.\n- 순위 칸 24px는 text-xs 두 자리까지 기준(RankListRow와 동일). 현재 TOP 한도가 두 자리 이내라는 전제.\n- 횟수 글씨를 RankListRow 값과 같은 text-base font-bold로 맞췄다(기존 text-sm font-semibold). 지시에 크기 명시가 없어 16~30위 목록과 통일했다.\n플래너 확인: diff로 scope 이탈 없음 확인. 에고 라이트(JW 승인, localhost:3001)로 390·800·1024·1440px, 라이트·심야, 필터 변경, 행 클릭·Enter·Space 모달, 깨진 이미지, 기록 없는 기간을 확인했고 문제 없음. T-236의 클릭·키보드·초점·긴 이름도 함께 확인."
+}

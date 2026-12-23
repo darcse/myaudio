@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/client';
 import { fetchAllRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
 import type { Album } from '@/app/albums/types';
+import { clearListenStatsSnapshot, markListenStatsAlbumDeleted } from '@/lib/listenStatsCache';
 
 export type CatalogArtistMetaRow = {
   artist_name: string;
@@ -96,6 +97,7 @@ export function getStaleCatalogLibrarySnapshot(userId: string | null): CatalogLi
 
 export function markCatalogAlbumDeleted(albumId: number) {
   deletedAlbumIds.add(albumId);
+  markListenStatsAlbumDeleted(albumId);
   if (!cache.data) return;
   cache = {
     ...cache,
@@ -124,6 +126,7 @@ export function patchCatalogAlbumInCache(album: Album) {
 
 export function clearCatalogLibraryCache() {
   deletedAlbumIds.clear();
+  clearListenStatsSnapshot();
   cache = {
     data: null,
     stale: false,
