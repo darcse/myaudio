@@ -64,5 +64,9 @@
 
 ## 다음 첫 액션
 
-1. Insights 랭킹 재방문 개선(이전 값 먼저 표시 후 갱신)을 할지 JW 답을 기다린다. 근거와 주의점은 `docs/reports/perf-measure-261223.md`의 제안 절, 시작 위치는 `AlbumStatsContent.tsx`의 `fetchData`와 `src/lib/catalogLibraryCache.ts`
-2. 그 밖의 새 작업은 JW에게 묻는다
+**Insights 랭킹 재방문 개선**(JW 진행 결정 2026-12-23, 새 세션에서 착수). 이전 값을 먼저 보여주고 뒤에서 갱신해 재방문 0.66초 대기를 없앤다
+
+1. `docs/reports/perf-measure-261223.md`를 읽고 `src/app/albums/stats/_components/AlbumStatsContent.tsx`의 `fetchData`(앨범·이력·아티스트·기기 4개 조회, 매번 `isLoading`)와 `src/lib/catalogLibraryCache.ts`를 비교해 기존 캐시를 재사용할지 정한다
+2. `archive-recall` 후 `TASK.json`(T-238)을 쓴다. T-237은 `docs/tasks/`로 먼저 보관한다. 로직 변경이므로 구현은 Cursor 워커, `review: codex`
+3. 지시문에 넣을 것: 삭제한 앨범 재등장 방지(`filterDeletedAlbumsFromCatalog`), 로그아웃·계정 변경 때 캐시 폐기(`useAuthState`의 `clearCatalogLibraryCache`), 청취 기록·앨범을 저장한 뒤의 갱신, 갱신 실패 시 이전 값 유지. `AlbumStatsContent`는 `/albums/stats`와 추이 탭도 함께 쓴다
+4. 끝나면 같은 방법으로 재방문 시간을 다시 재서 비교한다(에고 라이트는 JW 승인 후)
