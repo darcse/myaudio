@@ -45,3 +45,5 @@ D-043	2026-12-23	포지션맵 밀폐형 헤드폰 점은 다크 전체에서 밝
 D-044	2026-12-23	Insights Artists·Albums는 1위 무대(2·3위는 오른쪽), 4~15위 가로형 3열, 16~30위 접힌 2열 목록(막대 없음), 점수는 36칸 눈금, 레코드판은 앨범 1위만으로 한다. 표지 격자 6열·1열 막대 목록 안은 쓰지 않는다	JW 결정 (선택형 시안 비교 후)	확정	src/app/insights/_components, UX-022
 D-045	2026-12-23	Insights Artists 1위에 사진이 없을 때 글 폭 58% 제한은 풀지 않는다. 아티스트 상세와 같은 동작이고 사진이 없으면 대표 앨범 표지로 폴백해 드물다	codex 검수 T-233	보류	ArtistsTopContent.tsx, ArtistProfileImage.tsx
 D-046	2026-12-23	Insights 앨범 항목(role=button) 안에 아티스트 버튼이 중첩된 구조는 개편 전부터 있던 것이라 이번에 바꾸지 않는다. 접근성 개선은 별도 작업으로 다룬다	codex 검수 T-233	보류	HallOfFame.tsx, AlbumsTopContent.tsx, RankListSection.tsx
+D-047	2026-12-23	앨범명이 빈 앨범은 Insights 이름 버튼에 접근 가능한 이름이 없지만 표시 쪽에서 막지 않는다. 앨범 폼이 빈 이름을 막지 않는 것이 원인이고 실제 그런 앨범이 있는지는 확인하지 않았다	codex 검수 T-236	보류	HallOfFame.tsx, albums/actions.ts
+D-048	2026-12-23	아티스트 버튼의 초점선이 보조 줄 truncate에 잘리는 것은 개편 전부터 있던 동작이고 초점 때 밑줄이 보여 이번에 바꾸지 않는다. D-046의 버튼 중첩은 T-236에서 정리했다	codex 검수 T-236	보류	HallOfFame.tsx, RankListSection.tsx

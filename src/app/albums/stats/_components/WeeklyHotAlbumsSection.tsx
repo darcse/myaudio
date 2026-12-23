@@ -1,7 +1,7 @@
 'use client';
 
 import { ArtistProfileHero } from '@/app/artists/_components/ArtistProfileImage';
-import { RankImage, RankName, rankActivateProps } from '@/app/insights/_components/HallOfFame';
+import { RankImage, RankName } from '@/app/insights/_components/HallOfFame';
 import type { AlbumListenRankItem } from '../albumListenStats';
 import {
   WEEKLY_HOT_ALBUM_LIMIT,
@@ -32,7 +32,7 @@ function WeeklyHotAlbumItem({
 }) {
   return (
     <div
-      {...rankActivateProps(onClick)}
+      onClick={onClick}
       className={`grid min-w-0 cursor-pointer grid-cols-[96px_minmax(0,1fr)] items-center gap-4 transition-opacity hover:opacity-90 sm:block ${
         withDivider ? 'border-t border-[var(--border)] pt-4 sm:border-t-0 sm:pt-0' : ''
       }`}
@@ -49,7 +49,12 @@ function WeeklyHotAlbumItem({
             {item.listenCount}회
           </span>
         </div>
-        <RankName name={item.albumName} lines={2} className="mt-1 font-semibold leading-[1.25]" />
+        <RankName
+          name={item.albumName}
+          lines={2}
+          className="mt-1 font-semibold leading-[1.25]"
+          onActivate={onClick}
+        />
         <p className="mt-0.5 truncate text-xs opacity-60">{item.artist || '—'}</p>
       </div>
     </div>
@@ -71,7 +76,7 @@ function WeeklyHotArtist({
 
   return (
     <div
-      {...rankActivateProps(() => onClick(artist.artistName))}
+      onClick={() => onClick(artist.artistName)}
       className="@container min-w-0 cursor-pointer transition-opacity hover:opacity-90"
     >
       <ArtistProfileHero profileImageUrl={profileImageUrl} retryKey={0}>
@@ -79,6 +84,7 @@ function WeeklyHotArtist({
           name={artist.artistName}
           lines={2}
           className="text-[22px] font-bold leading-[1.15] tracking-tight sm:text-[26px]"
+          onActivate={() => onClick(artist.artistName)}
         />
         <p className="mt-2 text-sm tabular-nums opacity-70">청취 {artist.listenCount}회</p>
       </ArtistProfileHero>

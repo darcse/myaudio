@@ -35,7 +35,6 @@ import {
   RankSection,
   RunnerUpItem,
   joinDot,
-  rankActivateProps,
   riseDelay,
 } from './HallOfFame';
 import { RankListSection } from './RankListSection';
@@ -108,7 +107,7 @@ function ArtistFirstPlace({
 
   return (
     <div
-      {...rankActivateProps(() => onArtistClick(item.name))}
+      onClick={() => onArtistClick(item.name)}
       className="hof-rise @container min-w-0 cursor-pointer transition-opacity hover:opacity-90 lg:self-center"
       style={riseDelay(0)}
     >
@@ -120,6 +119,7 @@ function ArtistFirstPlace({
           info={`${artistCounts(item)} · ${averageLabel} ${item.averageScore}`}
           scoreLabel="아티스트 점수"
           score={item.displayScore}
+          onActivate={() => onArtistClick(item.name)}
         />
       </ArtistProfileHero>
     </div>

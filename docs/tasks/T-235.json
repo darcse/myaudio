@@ -1,0 +1,23 @@
+{
+  "id": "T-235",
+  "feature_id": "BUG-020",
+  "reason": "bug",
+  "origin": "T-233 후속(HANDOFF 주의사항), JW 진행 지시 2026-12-23",
+  "review": "none",
+  "goal": "홈 오늘의 앨범에서 표지가 없거나 불러오지 못할 때 뒤의 레코드판이 비치지 않게 한다.",
+  "context": "원인: DashboardTodayAlbum.tsx의 표지 칸에 불투명 바탕이 없다. T-233의 RankImage와 같은 바탕(--badge-bg를 --background 위에 겹침)을 표지 칸에 준다.",
+  "scope": {
+    "in": [
+      "src/app/_components/DashboardTodayAlbum.tsx"
+    ],
+    "out": [
+      "배치·크기, 레코드판, 다른 화면"
+    ]
+  },
+  "done": [
+    "표지 칸 바탕이 불투명하다",
+    "npx tsc --noEmit·npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "표지 칸에 불투명 바탕(--background 위에 --badge-bg)을 주고 No Cover 안쪽의 반투명 바탕을 없앴다. 한 파일의 스타일만 바꾸는 작업이라 플래너가 직접 구현. 검증: npx tsc --noEmit 통과, npm run lint 오류 0(기존 img 경고 3건). git diff --stat: DashboardTodayAlbum.tsx 1개 파일. 약한 부분: 표지 주소가 깨졌을 때 No Cover로 바꾸지는 않고 브라우저 기본 표시(대체 글)가 남는다. 화면은 확인하지 못함."
+}

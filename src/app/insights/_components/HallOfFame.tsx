@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Heart } from 'lucide-react';
 import { ScoreMeter } from '@/components/ScoreMeter';
 
@@ -19,21 +19,6 @@ const RISE_STAGGER_MS = 60;
 
 export function riseDelay(index: number) {
   return { animationDelay: `${index * RISE_STAGGER_MS}ms` };
-}
-
-export function rankActivateProps(onActivate: () => void) {
-  return {
-    role: 'button' as const,
-    tabIndex: 0,
-    onClick: onActivate,
-    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-      if (event.target !== event.currentTarget) return;
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        onActivate();
-      }
-    },
-  };
 }
 
 interface HallOfFameHeaderProps {
@@ -119,12 +104,33 @@ interface RankNameProps {
   isFavorite?: boolean;
   lines?: keyof typeof NAME_CLAMP;
   className?: string;
+  onActivate?: () => void;
 }
 
-export function RankName({ name, isFavorite = false, lines = 1, className = '' }: RankNameProps) {
+export function RankName({
+  name,
+  isFavorite = false,
+  lines = 1,
+  className = '',
+  onActivate,
+}: RankNameProps) {
+  const text = <span className={`min-w-0 [overflow-wrap:anywhere] ${NAME_CLAMP[lines]}`}>{name}</span>;
   return (
     <p className={`flex min-w-0 items-baseline gap-1.5 ${className}`}>
-      <span className={`min-w-0 [overflow-wrap:anywhere] ${NAME_CLAMP[lines]}`}>{name}</span>
+      {onActivate ? (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onActivate();
+          }}
+          className="flex min-w-0 cursor-pointer rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          {text}
+        </button>
+      ) : (
+        text
+      )}
       {isFavorite ? <FavoriteHeart /> : null}
     </p>
   );
@@ -141,9 +147,18 @@ interface PodiumTextProps {
   info: string;
   scoreLabel: string;
   score: number;
+  onActivate?: () => void;
 }
 
-export function PodiumText({ name, isFavorite, subtitle, info, scoreLabel, score }: PodiumTextProps) {
+export function PodiumText({
+  name,
+  isFavorite,
+  subtitle,
+  info,
+  scoreLabel,
+  score,
+  onActivate,
+}: PodiumTextProps) {
   return (
     <>
       <span className="mb-2 block text-[19px] font-bold leading-none text-[var(--gold)]">1위</span>
@@ -151,6 +166,7 @@ export function PodiumText({ name, isFavorite, subtitle, info, scoreLabel, score
         name={name}
         isFavorite={isFavorite}
         lines={3}
+        onActivate={onActivate}
         className="text-[26px] font-bold leading-[1.08] tracking-tight sm:text-[30px] lg:text-[36px]"
       />
       <div className="mt-2 truncate text-base opacity-70">{subtitle}</div>
@@ -219,7 +235,7 @@ export function RunnerUpItem({
 }: RunnerUpItemProps) {
   return (
     <div
-      {...rankActivateProps(onActivate)}
+      onClick={onActivate}
       className={`hof-rise grid min-w-0 cursor-pointer grid-cols-[112px_minmax(0,1fr)] items-center gap-4 transition-opacity hover:opacity-90 ${
         withDivider
           ? 'border-t border-[var(--border)] pt-[22px] sm:border-t-0 sm:pt-0 lg:border-t lg:pt-[22px]'
@@ -240,6 +256,7 @@ export function RunnerUpItem({
           isFavorite={isFavorite}
           lines={2}
           className="mt-0.5 text-[17px] font-semibold leading-[1.25]"
+          onActivate={onActivate}
         />
         <div className="mt-0.5 truncate text-xs opacity-60">{subtitle}</div>
         <p className="mb-[7px] mt-2.5 text-2xl font-bold leading-none tabular-nums">{score}</p>
@@ -268,7 +285,7 @@ export function MidRankItem({
 }: MidRankItemProps) {
   return (
     <div
-      {...rankActivateProps(onActivate)}
+      onClick={onActivate}
       className="hof-rise grid min-w-0 cursor-pointer grid-cols-[96px_minmax(0,1fr)] items-center gap-4 border-t border-[var(--border)] py-4 transition-opacity hover:opacity-90"
       style={riseDelay(index)}
     >
@@ -283,7 +300,7 @@ export function MidRankItem({
           <span className="text-xs tabular-nums opacity-60">{rank}위</span>
           <span className="text-xl font-bold leading-none tabular-nums">{score}</span>
         </div>
-        <RankName name={name} isFavorite={isFavorite} className="font-semibold" />
+        <RankName name={name} isFavorite={isFavorite} className="font-semibold" onActivate={onActivate} />
         <div className="truncate text-xs opacity-60">{subtitle}</div>
         {info ? <p className="truncate text-xs opacity-60">{info}</p> : null}
         <ScoreMeter score={score} size="small" className="mt-[9px]" />

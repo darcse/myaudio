@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { RankImage, RankName, RankSection, rankActivateProps } from './HallOfFame';
+import { RankImage, RankName, RankSection } from './HallOfFame';
 
 export interface RankListRowView {
   key: string;
@@ -23,13 +23,18 @@ interface RankListSectionProps<T> {
 function RankListRow({ row }: { row: RankListRowView }) {
   return (
     <div
-      {...rankActivateProps(row.onActivate)}
+      onClick={row.onActivate}
       className="grid min-w-0 cursor-pointer grid-cols-[24px_44px_minmax(0,1fr)_34px] items-center gap-3 border-t border-[var(--border)] px-0.5 py-[9px] hover:bg-[var(--badge-bg)]"
     >
       <span className="text-right text-xs tabular-nums opacity-60">{row.rank}</span>
       <RankImage url={row.imageUrl} className="w-[44px]" imageClassName={row.imageClassName} />
       <div className="min-w-0">
-        <RankName name={row.name} isFavorite={row.isFavorite} className="font-semibold" />
+        <RankName
+          name={row.name}
+          isFavorite={row.isFavorite}
+          className="font-semibold"
+          onActivate={row.onActivate}
+        />
         <div className="truncate text-xs opacity-60">{row.subtitle}</div>
       </div>
       <span className="text-right text-base font-bold tabular-nums">{row.score}</span>

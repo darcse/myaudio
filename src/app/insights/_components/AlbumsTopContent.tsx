@@ -32,7 +32,6 @@ import {
   RankSection,
   RunnerUpItem,
   joinDot,
-  rankActivateProps,
   riseDelay,
 } from './HallOfFame';
 import { RankListSection } from './RankListSection';
@@ -101,7 +100,7 @@ function AlbumFirstPlace({
 
   return (
     <div
-      {...rankActivateProps(() => onAlbumClick(album))}
+      onClick={() => onAlbumClick(album)}
       className="hof-rise flex min-w-0 cursor-pointer flex-col gap-5 transition-opacity hover:opacity-90 sm:flex-row sm:items-center sm:gap-7"
       style={riseDelay(0)}
     >
@@ -138,6 +137,7 @@ function AlbumFirstPlace({
           ])}
           scoreLabel="취향 점수"
           score={item.score}
+          onActivate={() => onAlbumClick(album)}
         />
       </div>
     </div>
