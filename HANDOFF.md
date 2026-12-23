@@ -15,7 +15,7 @@
 - 5단계(T-231·T-232, UX-021) 완료·JW 확인: 나머지 화면 색 점검과 선택 버튼 통일
 - **Insights Artists·Albums 개편 완료**(T-233, UX-022): 선택형 시안 `docs/prototype/insights-rank/index.html`에서 JW가 조합을 고르고 에고 라이트로 확인(JW 승인)
 - **Insights 랭킹 탭 개편 완료**: Weekly Hot(T-234, UX-023)과 청취 랭킹(T-237, UX-025). 홈 빈 표지 비침 수정(T-235, BUG-020), 순위 항목 버튼 중첩 정리(T-236, UX-024)도 완료. 모두 에고 라이트로 확인(JW 승인). 진행 중인 TASK 없음
-- **Insights 랭킹 재방문 개선 구현 완료**(T-238, STATS-008): 로컬 측정까지 끝났고 passes는 JW 확인 대기. 측정은 `docs/reports/perf-measure-261223.md`
+- **Insights 랭킹 재방문 개선 구현 완료**(T-238, STATS-008): 로컬 측정과 JW 확인까지 끝났다. 측정은 `docs/reports/perf-measure-261223.md`
 - **배포 안 됨**: 2026-12-23 Vercel 하루 배포 한도에 걸려 `1fc4536`이 배포되지 않았다. 그 뒤 커밋은 한도가 풀린 다음 푸시한다
 - 미커밋 변경: 없음(.claude/는 커밋 대상 아님). 미푸시 커밋이 있는지 `git status -sb`로 확인한다
 
@@ -71,4 +71,4 @@
 
 1. `git status -sb`로 미푸시 커밋을 확인하고, Vercel 한도가 풀렸으면(2026-12-24 16시 이후) 푸시한 뒤 `gh api repos/{owner}/{repo}/commits/{sha}/status`로 배포 성공을 확인한다
 2. 배포 화면에서 `docs/reports/perf-measure-261223.md`와 같은 조건으로 랭킹 재방문 시간을 다시 재고 보고서에 덧붙인다(에고 라이트 측정은 JW가 T-238에 대해 승인)
-3. JW가 STATS-008의 저장·삭제·로그아웃 steps를 확인하면 `passes`를 true로 바꾼다. 다음 작업은 JW에게 묻는다
+3. 다음 작업은 정해지지 않았다. JW에게 묻는다
