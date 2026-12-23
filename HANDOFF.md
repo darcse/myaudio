@@ -12,11 +12,14 @@
 - 2단계(T-226·T-227·T-228, UX-018) 완료·JW 확인: 상단 메뉴와 홈
 - 3단계(T-229, UX-019) 완료·에고 라이트 확인(JW 승인): 앨범 목록 카드·탭·선택 버튼. Classic·RecordShelf 포함
 - 4단계(T-230, UX-020) 완료·JW 확인: 아티스트 상세 히어로와 목록. Classic·Insights 아티스트 모달 포함
-- 5단계(T-231·T-232, UX-021) 완료·JW 확인: 나머지 화면 색 점검과 선택 버튼 통일. 진행 중인 TASK 없음
+- 5단계(T-231·T-232, UX-021) 완료·JW 확인: 나머지 화면 색 점검과 선택 버튼 통일
+- **Insights Artists·Albums 개편 완료**(T-233, UX-022): 선택형 시안 `docs/prototype/insights-rank/index.html`에서 JW가 조합을 고르고 에고 라이트로 확인(JW 승인). 진행 중인 TASK 없음
 - 미커밋 변경: 없음(.claude/는 커밋 대상 아님)
 
 ## 핵심 결정 (최근)
 
+- D-044 Insights Artists·Albums는 1위 무대 + 4~15위 가로형 3열 + 16~30위 접힌 2열. 표시 요소는 `src/app/insights/_components/HallOfFame.tsx`, 36칸 눈금은 `src/components/ScoreMeter.tsx`를 홈과 같이 쓴다
+- D-045·D-046 보류: 사진 없는 Artists 1위의 글 폭 제한, 앨범 항목 안 아티스트 버튼 중첩(접근성)
 - D-041 심야 매칭맵은 최고 단계만 앰버, 그 아래는 청회색(`--score-mid`). 심야는 `--gold`와 `--accent`가 같은 색이라 둘로 단계를 나누면 구분되지 않는다
 - D-042 선택된 필터·탭은 모든 테마에서 `src/lib/toggleStyles.ts`의 `SELECTED_BUTTON_STYLE`·`filterToggleStyle`을 쓴다. 라이트에서 차이가 약한 편이지만 JW가 보고 그대로 확정했다
 - D-043 포지션맵 밀폐형 점은 `--dot-closed-hp`(라이트 남색, 다크 밝은 파랑)
@@ -34,6 +37,7 @@
 ## 주의사항
 
 - Tailwind `dark:`는 `globals.css`의 `@custom-variant dark`로 앱 테마를 따른다(시스템 설정이 아님). 정의를 지우면 테마와 시스템이 다를 때 어긋난다
+- 홈 오늘의 앨범은 표지를 못 불러오면 빈 칸이 반투명이라 레코드판이 비쳐 보일 수 있다(Insights는 T-233에서 고침, 홈은 미수정)
 - 통계 헤드파이 추이의 2023년 10월 칸은 사진 주소가 있는데 하얗게 보인 적이 있다(로딩 지연인지 깨진 주소인지 미확인)
 - 삭제 표시는 새 조회 결과에 그 앨범 id가 없을 때만 지운다(`reconcileCatalogAlbumDeletedMarks`). fresh·stale·ensure·revalidate 결과를 화면에 적용하는 경로는 `filterDeletedAlbumsFromCatalog`를 거친다. 새 적용 경로를 만들면 같은 필터를 쓴다
 - 요청 번호 가드(`fetchRequestIdRef`)는 마지막 요청만 `isLoading`·`isRefreshing`을 끈다. silent 재조회가 최초 로딩을 덮어도 플래그가 굳지 않게 `clearFetchFlags`에서 둘 다 끈다
@@ -57,5 +61,5 @@
 
 ## 다음 첫 액션
 
-1. 새 작업은 JW에게 묻는다. 심야 개편은 끝났다
-2. 남은 후보: 배포 환경 로딩 측정(`docs/reports/perf-load-review.md` 4절)
+1. 새 작업은 JW에게 묻는다. 심야 개편과 Insights Artists·Albums 개편은 끝났다
+2. 남은 후보: 홈 빈 표지 칸 비침 수정, 앨범 항목 버튼 중첩 정리(D-046), 배포 환경 로딩 측정(`docs/reports/perf-load-review.md` 4절)

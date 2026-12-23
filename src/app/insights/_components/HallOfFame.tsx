@@ -80,7 +80,7 @@ export function RankImage({ url, emptyLabel, className = '', imageClassName = ''
 
   return (
     <span
-      className={`relative block aspect-square shrink-0 overflow-hidden rounded-[4px] bg-[var(--badge-bg)] ${className}`}
+      className={`relative block aspect-square shrink-0 overflow-hidden rounded-[4px] [background:linear-gradient(var(--badge-bg),var(--badge-bg)),var(--background)] ${className}`}
     >
       {showImage ? (
         <img
