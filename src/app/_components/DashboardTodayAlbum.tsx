@@ -162,7 +162,7 @@ export function DashboardTodayAlbum({
             aria-hidden
           />
           <div
-            className="relative aspect-square w-[82%] overflow-hidden rounded-[4px]"
+            className="relative aspect-square w-[82%] overflow-hidden rounded-[4px] [background:linear-gradient(var(--badge-bg),var(--badge-bg)),var(--background)]"
             style={{
               boxShadow: '0 18px 30px rgba(0, 0, 0, 0.35)',
               border: '1px solid var(--border)',
@@ -178,10 +178,7 @@ export function DashboardTodayAlbum({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div
-                className="flex h-full w-full items-center justify-center text-xs opacity-50"
-                style={{ background: 'var(--badge-bg)' }}
-              >
+              <div className="flex h-full w-full items-center justify-center text-xs opacity-50">
                 No Cover
               </div>
             )}

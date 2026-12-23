@@ -13,7 +13,8 @@
 - 3단계(T-229, UX-019) 완료·에고 라이트 확인(JW 승인): 앨범 목록 카드·탭·선택 버튼. Classic·RecordShelf 포함
 - 4단계(T-230, UX-020) 완료·JW 확인: 아티스트 상세 히어로와 목록. Classic·Insights 아티스트 모달 포함
 - 5단계(T-231·T-232, UX-021) 완료·JW 확인: 나머지 화면 색 점검과 선택 버튼 통일
-- **Insights Artists·Albums 개편 완료**(T-233, UX-022): 선택형 시안 `docs/prototype/insights-rank/index.html`에서 JW가 조합을 고르고 에고 라이트로 확인(JW 승인). 진행 중인 TASK 없음
+- **Insights Artists·Albums 개편 완료**(T-233, UX-022): 선택형 시안 `docs/prototype/insights-rank/index.html`에서 JW가 조합을 고르고 에고 라이트로 확인(JW 승인)
+- Insights 랭킹의 Weekly Hot 개편(T-234, UX-023)과 홈 빈 표지 비침 수정(T-235, BUG-020)은 구현·커밋 완료, **화면 확인 전이라 passes: false**. 바로 아래 청취 랭킹 영역은 범위 밖이라 기존 상자 모양이다
 - 미커밋 변경: 없음(.claude/는 커밋 대상 아님)
 
 ## 핵심 결정 (최근)
@@ -37,7 +38,6 @@
 ## 주의사항
 
 - Tailwind `dark:`는 `globals.css`의 `@custom-variant dark`로 앱 테마를 따른다(시스템 설정이 아님). 정의를 지우면 테마와 시스템이 다를 때 어긋난다
-- 홈 오늘의 앨범은 표지를 못 불러오면 빈 칸이 반투명이라 레코드판이 비쳐 보일 수 있다(Insights는 T-233에서 고침, 홈은 미수정)
 - 통계 헤드파이 추이의 2023년 10월 칸은 사진 주소가 있는데 하얗게 보인 적이 있다(로딩 지연인지 깨진 주소인지 미확인)
 - 삭제 표시는 새 조회 결과에 그 앨범 id가 없을 때만 지운다(`reconcileCatalogAlbumDeletedMarks`). fresh·stale·ensure·revalidate 결과를 화면에 적용하는 경로는 `filterDeletedAlbumsFromCatalog`를 거친다. 새 적용 경로를 만들면 같은 필터를 쓴다
 - 요청 번호 가드(`fetchRequestIdRef`)는 마지막 요청만 `isLoading`·`isRefreshing`을 끈다. silent 재조회가 최초 로딩을 덮어도 플래그가 굳지 않게 `clearFetchFlags`에서 둘 다 끈다
@@ -61,5 +61,8 @@
 
 ## 다음 첫 액션
 
-1. 새 작업은 JW에게 묻는다. 심야 개편과 Insights Artists·Albums 개편은 끝났다
-2. 남은 후보: 홈 빈 표지 칸 비침 수정, 앨범 항목 버튼 중첩 정리(D-046), 배포 환경 로딩 측정(`docs/reports/perf-load-review.md` 4절)
+JW가 정한 순서: Weekly Hot → 홈 빈 표지 → 배포 환경 로딩 측정 → 앨범 항목 버튼 중첩 정리
+
+1. UX-023·BUG-020 화면 확인(JW 또는 승인받아 에고 라이트). 통과하면 passes를 true로 바꾼다
+2. 배포 환경 로딩 측정(`docs/reports/perf-load-review.md` 4절). `/albums`·`/insights`는 비로그인이면 307로 넘어가 로그인 상태의 브라우저가 필요하다. 에고 라이트 사용은 JW 승인을 받는다
+3. 앨범 항목 버튼 중첩 정리(D-046). `HallOfFame.tsx`의 `rankActivateProps`·`AlbumArtistLine`부터 본다

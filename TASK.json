@@ -1,31 +1,23 @@
 {
-  "id": "T-234",
-  "feature_id": "UX-023",
-  "reason": "new",
-  "origin": "JW 요청(2026-12-23) — 인사이트 랭킹의 Weekly Hot 영역도 Artists·Albums 개편(T-233)과 같은 느낌으로",
+  "id": "T-235",
+  "feature_id": "BUG-020",
+  "reason": "bug",
+  "origin": "T-233 후속(HANDOFF 주의사항), JW 진행 지시 2026-12-23",
   "review": "none",
-  "goal": "Insights 청취 랭킹 탭의 Weekly Hot 영역을 T-233에서 바꾼 Artists·Albums 화면과 같은 모양으로 바꾼다. 집계와 모달 동작은 바꾸지 않는다.",
-  "context": "읽을 스펙: docs/specs/ui.md, docs/specs/dashboard-insights.md. 결정: D-044(Artists·Albums 모양), D-031(모든 테마 적용), D-038(칩 대신 글, 표지 4px).\n\n확인한 사실\n- 대상은 src/app/albums/stats/_components/WeeklyHotAlbumsSection.tsx 하나이고 AlbumStatsContent.tsx만 쓴다. /insights와 /albums/stats 두 곳에 같은 모양으로 나온다. props와 AlbumStatsContent.tsx는 바꿀 필요가 없다.\n- 재사용할 요소: src/app/insights/_components/HallOfFame.tsx의 RankImage(빈 표지·로드 실패 처리 포함)·RankName, src/app/artists/_components/ArtistProfileImage.tsx의 ArtistProfileHero(사진이 배경으로 이어짐, 사진이 없거나 실패하면 글만 표시). ArtistProfileHero는 부모에 @container가 있어야 하고 폭 36rem 미만이면 사진이 위, 그 이상이면 오른쪽에 온다. 사용 예는 ArtistsTopContent.tsx의 1위.\n- .home-label은 globals.css에 있다. --radius-lg가 24px라 모서리는 rounded-[4px]·rounded-[8px]로 쓴다.\n- ScoreMeter는 100점 만점 점수용이라 청취 횟수에는 쓰지 않는다. 레코드판은 넣지 않는다.\n- 아카이브 관련 기록 없음.\n\n구현 내용\n① 머리: 상자 없이 h2.home-label 'Weekly Hot'(17px semibold, HallOfFameHeader와 같은 글자·간격), 오른쪽(좁으면 아래)에 기간을 text-xs opacity-60으로 둔다. Flame·Crown 아이콘, HotPanel 상자와 제목 줄은 없앤다.\n② lg 이상은 지금처럼 3 : 7 두 열이고 앨범 열 왼쪽에 1px var(--border) 세로 구분선. lg 미만은 아티스트, 앨범 순으로 쌓는다. 열 안 작은 제목은 '핫 아티스트' / '핫 앨범'을 text-xs opacity-60으로 둔다.\n③ 핫 아티스트: ArtistProfileHero 안에 이름(최대 2줄, 약 22~26px bold)과 '청취 N회'. 사진 위에 어두운 오버레이나 흰 글자를 쓰지 않는다. 전체가 버튼이고 누르면 지금처럼 onArtistClick. 아티스트가 없으면(hotArtist null) 버튼이 아닌 '집계할 아티스트가 없습니다' 글만 보인다.\n④ 핫 앨범 3장: sm 이상은 3열이며 정사각 표지(4px)가 위, 아래에 'N위'(1위만 var(--gold) bold, 나머지는 opacity-60)와 오른쪽 'N회', 앨범명(최대 2줄 semibold), 아티스트(한 줄 opacity-60, 없으면 '—'). sm 미만은 1열 가로형으로 96px 표지 왼쪽, 글 오른쪽, 항목 사이 1px 구분선. 표지 위에 글·배지·오버레이를 올리지 않는다. 3장 미만이면 남는 칸은 비워 두되 칸 폭은 유지한다. 항목은 지금처럼 button이고 onAlbumClick을 부른다. button 안에는 span 계열만 두거나 기존 공용 요소가 p를 쓰면 rankActivateProps(role=button) 방식을 쓴다.\n⑤ 기록이 없을 때(items 0개): 상자 없이 머리 아래에 기존 두 문구를 그대로 둔다.\n⑥ 쓰지 않게 된 상수·import·컴포넌트를 지운다. 아래쪽 '청취 랭킹' 영역은 바꾸지 않는다.\n⑦ docs/specs/dashboard-insights.md의 'Weekly Hot' 항목 문구를 새 모양에 맞게 고친다(집계 규칙 문구는 유지).",
+  "goal": "홈 오늘의 앨범에서 표지가 없거나 불러오지 못할 때 뒤의 레코드판이 비치지 않게 한다.",
+  "context": "원인: DashboardTodayAlbum.tsx의 표지 칸에 불투명 바탕이 없다. T-233의 RankImage와 같은 바탕(--badge-bg를 --background 위에 겹침)을 표지 칸에 준다.",
   "scope": {
     "in": [
-      "src/app/albums/stats/_components/WeeklyHotAlbumsSection.tsx",
-      "docs/specs/dashboard-insights.md (Weekly Hot 항목만)"
+      "src/app/_components/DashboardTodayAlbum.tsx"
     ],
     "out": [
-      "집계(src/lib/weeklyHot.ts, albumListenStats.ts)와 AlbumStatsContent.tsx",
-      "HallOfFame.tsx·ArtistProfileImage.tsx·ScoreMeter.tsx·globals.css 수정(필요해 보이면 result에 보고)",
-      "청취 랭킹 영역, 다른 Insights 탭, 홈",
-      "feature_list, HANDOFF.md, DB·API"
+      "배치·크기, 레코드판, 다른 화면"
     ]
   },
   "done": [
-    "Weekly Hot에 카드 상자·원형 순위 배지·이미지 위 오버레이가 남아 있지 않다",
-    "구현 내용 ①~⑤의 배치로 나오고 lg에서 아티스트와 앨범이 3 : 7이다",
-    "사진·표지가 없거나 로드에 실패해도 이름과 횟수가 읽힌다",
-    "클릭·키보드로 아티스트 모달과 앨범 모달이 기존과 같이 열린다",
-    "390·800·1024·1440px에서 코드상 넘침 요인(min-w-0·truncate 누락 등)이 없다",
+    "표지 칸 바탕이 불투명하다",
     "npx tsc --noEmit·npm run lint 통과"
   ],
   "status": "done",
-  "result": "변경 요약: WeeklyHotAlbumsSection.tsx에서 HotPanel·WeeklyHotAlbumCard·WeeklyHotArtistCard와 오버레이·배경 상수, lucide·ALBUM_COVER_BLUR_OVERLAY import를 지우고 HallOfFame의 RankImage·RankName·rankActivateProps와 ArtistProfileHero로 다시 구성했다. ① 상자 없는 header(h2.home-label 17px semibold 'Weekly Hot' + 기간 text-xs opacity-60, HallOfFameHeader와 같은 클래스·mb-[22px]). ② lg 이상 grid 3fr:7fr, 앨범 열 lg:border-l var(--border) lg:pl-8, lg 미만 세로 쌓임, 열 제목 h3 text-xs opacity-60. ③ 핫 아티스트: @container div + rankActivateProps(role=button, Enter/Space) 안에 ArtistProfileHero, RankName 2줄 22px/sm 26px bold + '청취 N회'. 오버레이·흰 글자 없음. hotArtist null이면 '집계할 아티스트가 없습니다' p만. ④ 핫 앨범: sm 이상 grid 3열(RankImage w-full 정사각 4px, 아래 'N위'(1위 gold bold, 나머지 opacity-60)·오른쪽 'N회' text-base bold·앨범명 2줄 semibold·아티스트 truncate, 없으면 '—'), sm 미만 96px 표지 왼쪽 가로형, 2·3번째 항목에 border-t 구분선. 표지 없음·로드 실패는 RankImage의 'No Cover'. 빈 칸은 hidden sm:block 빈 div로 열 폭 유지. ⑤ items 0개면 상자 없이 기존 두 문구. ⑦ dashboard-insights.md Weekly Hot 항목의 '독립 패널 두 개로 3 : 7 배치' 문구를 새 모양 설명으로 교체(집계 규칙·추가 쿼리 없음 문구 유지).\n설계 판단: 항목을 button 대신 rankActivateProps div로 했다. RankName이 p를 쓰고 ArtistProfileHero가 div를 쓰기 때문(button 안 div/p는 잘못된 마크업). ArtistsTopContent.tsx:110-125의 1위와 같은 방식이다.\n건너뛴 항목: 없음. hof-rise 애니메이션은 지시에 없어 넣지 않았다.\n검증: npx tsc --noEmit 통과(출력 없음), npm run lint 0 errors(기존 headfi/match-map img 경고 3건만, 이번 변경 무관).\ngit diff --stat: WeeklyHotAlbumsSection.tsx 244줄 변경, dashboard-insights.md 1줄 변경(2 files, +72 -174).\n약한 부분·확인하지 못한 것: 브라우저로 390·800·1024·1440px 화면은 확인하지 못했다(코드상 각 열 min-w-0, 이름 line-clamp/truncate, 3fr/7fr minmax(0,…)로 넘침 요인은 없음). lg 3fr 열은 폭이 36rem 미만이라 ArtistProfileHero가 사진 위(pt-52) 배치가 되어 아티스트 열이 앨범 열보다 키가 클 수 있다. 800px(lg 미만, 전체 폭)에서는 사진이 오른쪽에 온다. 'N회' 글자 크기(text-base bold)는 지시에 없어 MidRankItem 점수보다 작게 임의로 정했다.\n플래너 확인: 새로 쓴 화면 코드와 스펙 diff를 읽어 scope 이탈 없음 확인. 이번 변경으로 다른 파일에서 쓰지 않게 된 ALBUM_COVER_BLUR_OVERLAY의 export를 뗐다(AlbumCoverBlurBackdrop.tsx, tsc 통과). 화면 확인은 아직 하지 않음."
+  "result": "표지 칸에 불투명 바탕(--background 위에 --badge-bg)을 주고 No Cover 안쪽의 반투명 바탕을 없앴다. 한 파일의 스타일만 바꾸는 작업이라 플래너가 직접 구현. 검증: npx tsc --noEmit 통과, npm run lint 오류 0(기존 img 경고 3건). git diff --stat: DashboardTodayAlbum.tsx 1개 파일. 약한 부분: 표지 주소가 깨졌을 때 No Cover로 바꾸지는 않고 브라우저 기본 표시(대체 글)가 남는다. 화면은 확인하지 못함."
 }
