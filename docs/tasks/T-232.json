@@ -1,0 +1,50 @@
+{
+  "id": "T-232",
+  "feature_id": "UX-021",
+  "reason": "new",
+  "origin": "JW 승인(2026-12-23) — 심야 청음실 5단계, 선택된 버튼 모양 통일(D-042)",
+  "review": "codex",
+  "goal": "필터·탭·선택 버튼의 '선택됨' 모양을 앨범 목록과 같은 옅은 강조색(SELECTED_BUTTON_STYLE)으로 모든 테마에서 통일한다. 선택 동작은 바꾸지 않는다.",
+  "context": "읽을 스펙: docs/specs/ui.md 스타일 규칙(SELECTED_BUTTON_STYLE). 결정: D-042. T-231은 커밋 52c030f로 끝났다.\n\n구현 내용\n① 새 파일 src/lib/toggleStyles.ts에 SELECTED_BUTTON_STYLE(albumBoardShared.tsx의 값 그대로 이동)과 filterToggleStyle(active: boolean): CSSProperties를 둔다. filterToggleStyle은 fontSize '12px'에, 선택이면 SELECTED_BUTTON_STYLE, 아니면 지금처럼 background var(--badge-bg)·color var(--foreground)·border 1px solid var(--border). albumBoardShared.tsx와 AlbumList.tsx는 여기서 import하고 재수출은 남기지 않는다.\n② 똑같은 filterToggleStyle 사본을 지우고 공용 함수를 쓴다: GenreStatsContent, AlbumDiaryContent, AlbumStatsContent, ListenTrendSection, HeadfiUsageStatsContent, TopGearListenSection, MatchMapToolbar, positionMapUtils(사용처 PositionMapBarView·PositionMapFilterBar 등의 import도 바꾼다). 지운 뒤 쓰지 않는 타입 import는 정리한다.\n③ 인라인으로 같은 모양을 쓰는 곳은 선택일 때만 SELECTED_BUTTON_STYLE로 바꾸고 비선택 모양·글자 크기는 그대로 둔다: InsightsTabNav, ArtistTopControlBar(formActive, 비선택은 --surface-elevated 유지), AlbumLotteryModal 2곳(All Time은 비선택 점선 테두리 유지), MatchPickerModal, HeadfiFormTraitInputs(traitButtonStyle), HeadfiSpendingStatsModal 2곳(statsTab 219행 부근, monthlyYear), TagCloud 2곳(항목별 fontSize 유지).\n④ 같은 파일들의 className에 선택 상태의 opacity·font-weight 등이 있으면 그대로 둔다. 선택된 버튼의 color를 덮는 자식 요소의 고정 색이 있는지만 확인한다.\n⑤ docs/specs/ui.md의 SELECTED_BUTTON_STYLE 위치와 적용 범위(앨범 목록뿐 아니라 Insights·통계·다이어리·Head-fi·태그 구름의 필터·탭)를 고친다.\n\n선택 버튼이 아니므로 그대로 두는 것: RankBadge(순위 배지), AlbumListenHistorySection의 리시버 알약, AlbumInfoSection의 장르2 알약, 점수 막대·구분선·메뉴 선, login 버튼, btn-apple-primary를 쓰는 페이지 이동 버튼(AlbumPageHeader·HeadfiPageHeader), AlbumForm 탭.",
+  "scope": {
+    "in": [
+      "src/lib/toggleStyles.ts (신규)",
+      "src/app/albums/_components/albumBoardShared.tsx",
+      "src/app/albums/_components/AlbumList.tsx (import만)",
+      "src/app/albums/_components/AlbumLotteryModal.tsx",
+      "src/app/insights/_components/GenreStatsContent.tsx",
+      "src/app/insights/_components/InsightsTabNav.tsx",
+      "src/app/artists/_components/ArtistTopControlBar.tsx",
+      "src/app/albums/diary/_components/AlbumDiaryContent.tsx",
+      "src/app/albums/stats/_components/AlbumStatsContent.tsx",
+      "src/app/albums/stats/_components/ListenTrendSection.tsx",
+      "src/app/headfi/stats/_components/HeadfiUsageStatsContent.tsx",
+      "src/app/headfi/stats/_components/TopGearListenSection.tsx",
+      "src/app/headfi/match-map/_components/MatchMapToolbar.tsx",
+      "src/app/headfi/map/_components/positionMapUtils.ts와 filterToggleStyle을 import하는 같은 폴더 파일",
+      "src/app/headfi/match/_components/MatchPickerModal.tsx",
+      "src/app/headfi/_components/HeadfiFormTraitInputs.tsx",
+      "src/app/headfi/_components/HeadfiSpendingStatsModal.tsx",
+      "src/components/TagCloud.tsx",
+      "docs/specs/ui.md"
+    ],
+    "out": [
+      "context의 '그대로 두는 것' 목록",
+      "SELECTED_BUTTON_STYLE의 값",
+      "비선택 버튼 모양",
+      "선택 로직·URL·aria 속성",
+      "globals.css",
+      "배치·문구",
+      "DB·API"
+    ]
+  },
+  "done": [
+    "선택된 필터·탭이 위 화면 모두에서 SELECTED_BUTTON_STYLE로 보인다",
+    "filterToggleStyle 정의가 src에 하나만 있다",
+    "비선택 버튼의 색·테두리·글자 크기가 이전과 같다",
+    "순위 배지 등 '그대로 두는 것'의 모양이 바뀌지 않는다",
+    "npx tsc --noEmit·npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약\n① src/lib/toggleStyles.ts 신규: SELECTED_BUTTON_STYLE(albumBoardShared.tsx 값 그대로 이동)과 filterToggleStyle(active)(fontSize 12px + 선택이면 SELECTED_BUTTON_STYLE, 비선택은 --badge-bg·--foreground·1px solid --border). albumBoardShared.tsx는 정의를 지우고 import해 내부에서만 사용(재수출 없음), AlbumList.tsx는 @/lib/toggleStyles에서 import.\n② filterToggleStyle 사본 8개(GenreStatsContent, AlbumDiaryContent, AlbumStatsContent, ListenTrendSection, HeadfiUsageStatsContent, TopGearListenSection, MatchMapToolbar, positionMapUtils) 삭제 후 공용 함수 import. positionMapUtils 사용처 PositionMapFilterBar·PositionMapBarView의 import 변경. 쓰지 않게 된 type CSSProperties import는 AlbumDiaryContent·GenreStatsContent에서 정리(MatchMapToolbar는 dividerStyle이 계속 써서 유지).\n③ 인라인: InsightsTabNav, ArtistTopControlBar(비선택 --surface-elevated 유지), AlbumLotteryModal 2곳(All Time 비선택 점선 유지), MatchPickerModal 필터 칩, HeadfiFormTraitInputs traitButtonStyle, HeadfiSpendingStatsModal 2곳(statsTab, monthlyYear), TagCloud 2곳(fontSize 유지)에서 선택일 때만 SELECTED_BUTTON_STYLE, 비선택 값은 그대로.\n④ className의 opacity·font-weight는 그대로. 선택 버튼 안 자식 중 color를 덮는 고정 색은 없음(아이콘은 currentColor·opacity만).\n⑤ docs/specs/ui.md 스타일 규칙의 SELECTED_BUTTON_STYLE 위치를 src/lib/toggleStyles.ts로, 적용 범위를 Insights·통계·다이어리·Head-fi·태그 구름 등으로 고치고 filterToggleStyle 공용 사용을 적음.\n\n건너뛴 항목·참고\n- HeadfiSpendingStatsModal statsTab: 비선택은 원래 border가 없어 그대로 두었고, 선택은 SELECTED_BUTTON_STYLE의 1px 테두리가 생겨 선택 버튼(과 세그먼트 바)이 2px 높아질 수 있음. 비선택에 '1px solid transparent'를 넣으면 맞출 수 있지만 비선택 모양 변경이라 하지 않음.\n- 목록 밖 같은 계열 후보(고치지 않음): MatchPickerModal 목록 항목 선택 테두리(1px solid var(--foreground), 151행 부근, 칩이 아니라 리스트 선택), HeadfiForm 탭 밑줄(279·294·309행, AlbumForm 탭과 같은 밑줄형). HeadfiRadarSection 493행은 표시용 점이라 대상 아님. RankBadge(highlight) 3곳은 그대로.\n\n검증\n- rg 'function filterToggleStyle' src: src/lib/toggleStyles.ts 1건\n- npx tsc --noEmit: 오류 없음\n- npm run lint: 0 errors, 경고 3건(범위 밖 match-map 3파일의 기존 no-img-element)\n- 브라우저 확인은 하지 않음(JW 확인 필요: Insights 탭·통계·다이어리·포지션맵·매칭맵·지출 통계·태그 구름·랜덤 추천의 선택 모양)\n\ngit diff --stat: 21 files changed, 134 insertions(+), 156 deletions(-) (TASK.json 포함) + 신규 src/lib/toggleStyles.ts 17줄(untracked)\n\n검수: 지적 0 / 반영 0 / 반박 0 (codex)"
+}

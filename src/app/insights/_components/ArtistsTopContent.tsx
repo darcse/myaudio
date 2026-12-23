@@ -1,7 +1,6 @@
-/* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { fetchAllRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
@@ -22,10 +21,23 @@ import { useAlbumMutations } from '@/app/albums/_hooks/useAlbumMutations';
 import type { Album, AlbumFormData, SelectedAlbum } from '@/app/albums/types';
 import { albumToFormData } from '@/app/albums/utils';
 import { ArtistDetailModal } from '@/app/artists/_components/ArtistDetailModal';
+import { ArtistProfileHero } from '@/app/artists/_components/ArtistProfileImage';
 import { applyAlbumNameRetarget } from '@/app/artists/lib/updateArtistNames';
 import { applyAlbumProfileFieldsRetarget } from '@/app/artists/lib/updateArtistProfileFields';
 import { buildListenHistoryIndex, countryFlag } from '@/app/artists/utils';
 import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
+import {
+  HallOfFameHeader,
+  MidRankGrid,
+  MidRankItem,
+  PodiumLayout,
+  PodiumText,
+  RankSection,
+  RunnerUpItem,
+  joinDot,
+  rankActivateProps,
+  riseDelay,
+} from './HallOfFame';
 import { RankListSection } from './RankListSection';
 
 const TOP_LIMIT = 30;
@@ -68,178 +80,65 @@ const initialAlbumFormData: AlbumFormData = {
   tracks: [],
 };
 
-const RISE_CSS = `
-@media (prefers-reduced-motion: no-preference) {
-  .hof-rise { animation: hof-rise 400ms ease-out backwards; }
-}
-@keyframes hof-rise {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-`;
+const ARTIST_IMAGE_CLASS = 'object-[50%_25%]';
 
-const RISE_STAGGER_MS = 60;
-
-const FIRST_PLACE_STYLE = {
-  borderColor: 'var(--accent)',
-  boxShadow:
-    '0 0 0 1px var(--accent), 0 0 28px color-mix(in srgb, var(--accent) 38%, transparent)',
-} as const;
-
-function RankBadge({ rank }: { rank: number }) {
-  const background =
-    rank === 1
-      ? 'var(--accent)'
-      : rank <= 3
-        ? 'var(--foreground)'
-        : 'color-mix(in srgb, var(--foreground) 72%, transparent)';
-  return (
-    <span
-      className="flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums"
-      style={{
-        background,
-        color: rank === 1 ? 'var(--accent-fg)' : 'var(--background)',
-      }}
-    >
-      {rank}
-    </span>
-  );
+function artistSubtitle(item: RankedArtist): string {
+  const flag = item.country ? countryFlag(item.country) : '';
+  return joinDot([
+    item.country ? `${flag ? `${flag} ` : ''}${item.country}` : null,
+    item.artistType,
+  ]);
 }
 
-function ScoreRing({ score }: { score: number }) {
-  const percent = Math.min(100, Math.max(0, score));
-  return (
-    <div
-      className="flex size-[52px] shrink-0 items-center justify-center rounded-full"
-      style={{
-        background: `conic-gradient(var(--accent) ${percent}%, var(--badge-bg) 0)`,
-      }}
-    >
-      <div
-        className="flex size-[42px] items-center justify-center rounded-full text-sm font-bold tabular-nums"
-        style={{ background: 'var(--card-bg)' }}
-      >
-        {score}
-      </div>
-    </div>
-  );
+function artistCounts(item: RankedArtist): string {
+  return `앨범 ${item.albumCount}장 · 청취 ${item.listenCount}회`;
 }
 
-function ArtistRankCard({
+function ArtistFirstPlace({
   item,
-  index,
   onArtistClick,
 }: {
   item: RankedArtist;
-  index: number;
   onArtistClick: (name: string) => void;
 }) {
-  const isPodium = item.rank <= 3;
   const averageLabel =
     item.albumCount < ARTIST_TASTE_SCORE_TOP_ALBUMS
       ? '평균'
       : `상위 ${ARTIST_TASTE_SCORE_TOP_ALBUMS}장 평균`;
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget) return;
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      onArtistClick(item.name);
-    }
-  };
-
   return (
     <div
-      role="button"
-      tabIndex={0}
-      onClick={() => onArtistClick(item.name)}
-      onKeyDown={handleKeyDown}
-      className={`hof-rise flex w-full min-w-0 cursor-pointer flex-col rounded-xl border transition-opacity hover:opacity-90 ${
-        isPodium ? 'mx-auto max-w-sm gap-4 p-4 sm:max-w-none' : 'gap-3 p-3'
-      }`}
-      style={{
-        borderColor: 'var(--border)',
-        background: 'var(--card-bg)',
-        animationDelay: `${index * RISE_STAGGER_MS}ms`,
-        ...(item.rank === 1 ? FIRST_PLACE_STYLE : null),
-      }}
+      {...rankActivateProps(() => onArtistClick(item.name))}
+      className="hof-rise @container min-w-0 cursor-pointer transition-opacity hover:opacity-90 lg:self-center"
+      style={riseDelay(0)}
     >
-      <div
-        className="relative aspect-square w-full overflow-hidden rounded-xl"
-        style={{ background: 'var(--badge-bg)', boxShadow: 'var(--shadow)' }}
-      >
-        {item.imageUrl ? (
-          <img
-            src={item.imageUrl}
-            alt=""
-            loading="lazy"
-            className="size-full object-cover"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center text-xs opacity-50">
-            No Image
-          </div>
-        )}
-        {isPodium ? (
-          <div className="absolute left-2 top-2 z-10">
-            <RankBadge rank={item.rank} />
-          </div>
-        ) : null}
-      </div>
-      <div className={`min-w-0 ${isPodium ? 'space-y-2.5' : 'space-y-2'}`}>
-        <p
-          className={`font-bold leading-tight ${isPodium ? 'line-clamp-2 text-base' : 'truncate text-sm'}`}
-        >
-          {item.name}
-        </p>
-        <div className="flex h-6 min-h-6 min-w-0 items-center gap-1 overflow-hidden">
-          {item.country ? (
-            <span className="badge-apple inline-flex max-w-full shrink-0 truncate px-2 py-0.5 text-[11px] font-semibold">
-              {countryFlag(item.country) ? `${countryFlag(item.country)} ` : ''}
-              {item.country}
-            </span>
-          ) : null}
-          {item.artistType ? (
-            <span className="badge-apple inline-flex max-w-full min-w-0 truncate px-2 py-0.5 text-[11px] font-semibold">
-              {item.artistType}
-            </span>
-          ) : null}
-        </div>
-        <div className="py-1" aria-hidden>
-          <div className="h-px w-full" style={{ background: 'var(--border)' }} />
-        </div>
-        <div className="relative min-w-0 pr-16">
-          {item.isFavorite ? (
-            <span className="badge-apple absolute right-0 top-0 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide">
-              Favorite
-            </span>
-          ) : null}
-          {isPodium ? (
-            <>
-              <div className="flex min-w-0 flex-wrap items-center gap-3 pt-1">
-                <span className="text-4xl font-bold leading-none tabular-nums">
-                  {item.displayScore}
-                  <span className="ml-0.5 text-base font-semibold opacity-60">점</span>
-                </span>
-              </div>
-              <p className="text-xs opacity-60">
-                앨범 {item.albumCount}장 · 청취 {item.listenCount}회 · {averageLabel} {item.averageScore}
-              </p>
-            </>
-          ) : (
-            <div className="flex min-w-0 items-center gap-3 pt-1">
-              <ScoreRing score={item.displayScore} />
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs opacity-70 [&_span]:leading-none">
-                <span>앨범 {item.albumCount}장</span>
-                <span>청취 {item.listenCount}회</span>
-                <span>{averageLabel} {item.averageScore}</span>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+      <ArtistProfileHero profileImageUrl={item.imageUrl} retryKey={0}>
+        <PodiumText
+          name={item.name}
+          isFavorite={item.isFavorite}
+          subtitle={artistSubtitle(item) || '-'}
+          info={`${artistCounts(item)} · ${averageLabel} ${item.averageScore}`}
+          scoreLabel="아티스트 점수"
+          score={item.displayScore}
+        />
+      </ArtistProfileHero>
     </div>
   );
+}
+
+function artistItemProps(item: RankedArtist, index: number, onArtistClick: (name: string) => void) {
+  return {
+    rank: item.rank,
+    index,
+    imageUrl: item.imageUrl,
+    emptyLabel: 'No Image',
+    imageClassName: ARTIST_IMAGE_CLASS,
+    name: item.name,
+    isFavorite: item.isFavorite,
+    subtitle: artistSubtitle(item) || '-',
+    score: item.displayScore,
+    onActivate: () => onArtistClick(item.name),
+  };
 }
 
 export function ArtistsTopContent() {
@@ -466,42 +365,36 @@ export function ArtistsTopContent() {
     <div className="relative min-w-0">
       {loadError ? <p className="mb-4 text-sm opacity-70">{loadError}</p> : null}
 
-      <style>{RISE_CSS}</style>
-      <header className="mb-8">
-        <h2 className="text-2xl font-bold">Hall of Fame</h2>
-        <p className="mt-1 text-sm opacity-60">아티스트 점수 Top 30</p>
-      </header>
+      <HallOfFameHeader subtitle="아티스트 점수 Top 30" />
 
       {ranking.length > 0 ? (
         <>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {ranking.slice(0, 3).map((item, index) => (
-              <ArtistRankCard
-                key={item.name}
-                item={item}
-                index={index}
-                onArtistClick={setViewingArtistName}
-              />
-            ))}
-          </div>
+          <PodiumLayout
+            first={<ArtistFirstPlace item={ranking[0]} onArtistClick={setViewingArtistName} />}
+            rest={
+              ranking.length > 1
+                ? ranking.slice(1, 3).map((item, index) => (
+                    <RunnerUpItem
+                      key={item.name}
+                      {...artistItemProps(item, index + 1, setViewingArtistName)}
+                      withDivider={index > 0}
+                    />
+                  ))
+                : null
+            }
+          />
           {ranking.length > 3 ? (
-            <>
-              <div className="my-8 flex items-center gap-4" role="separator">
-                <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
-                <span className="text-xs tracking-[0.3em] opacity-60">4 – 15</span>
-                <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
-              </div>
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <RankSection title="4 – 15위">
+              <MidRankGrid>
                 {ranking.slice(3, 15).map((item, index) => (
-                  <ArtistRankCard
+                  <MidRankItem
                     key={item.name}
-                    item={item}
-                    index={index + 3}
-                    onArtistClick={setViewingArtistName}
+                    {...artistItemProps(item, index + 3, setViewingArtistName)}
+                    info={artistCounts(item)}
                   />
                 ))}
-              </div>
-            </>
+              </MidRankGrid>
+            </RankSection>
           ) : null}
           {ranking.length > 15 ? (
             <RankListSection
@@ -510,14 +403,10 @@ export function ArtistsTopContent() {
                 key: item.name,
                 rank: item.rank,
                 imageUrl: item.imageUrl,
+                imageClassName: ARTIST_IMAGE_CLASS,
                 name: item.name,
-                badges: [
-                  item.country
-                    ? `${countryFlag(item.country) ? `${countryFlag(item.country)} ` : ''}${item.country}`
-                    : '',
-                  item.artistType ?? '',
-                ].filter(Boolean),
-                meta: `앨범 ${item.albumCount}장 · 청취 ${item.listenCount}회`,
+                isFavorite: item.isFavorite,
+                subtitle: artistSubtitle(item) || '-',
                 score: item.displayScore,
                 onActivate: () => setViewingArtistName(item.name),
               })}

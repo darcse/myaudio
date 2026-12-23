@@ -7,8 +7,7 @@ import type { Album } from '@/app/albums/types';
 import { normalizeDominantColors } from '@/lib/albumCoverColors';
 import { useAlbumTasteScore } from '@/hooks/useAlbumTasteScore';
 import { createClient } from '@/lib/supabase/client';
-
-const METER_TICK_COUNT = 36;
+import { ScoreMeter } from '@/components/ScoreMeter';
 
 export type TodayAlbum = Pick<
   Album,
@@ -137,7 +136,6 @@ export function DashboardTodayAlbum({
   const showReceivers =
     receiverIds.length > 0 ? receiversLoading || receivers.length > 0 : generating;
   const tintColor = normalizeDominantColors(album.dominant_colors)[0];
-  const litTicks = tasteScore ? Math.round((tasteScore.total / 100) * METER_TICK_COUNT) : 0;
 
   return (
     <div className="relative h-full">
@@ -215,28 +213,7 @@ export function DashboardTodayAlbum({
                   <span className="text-xs font-normal opacity-60"> / 100</span>
                 </span>
               </div>
-              <div className="mt-2 flex h-5 items-center justify-between gap-1" aria-hidden>
-                {Array.from({ length: METER_TICK_COUNT }, (_, index) => {
-                  const lit = index < litTicks;
-                  const peak = index === litTicks - 1;
-                  return (
-                    <i
-                      key={index}
-                      className={`block max-w-[3px] flex-1 rounded-[1px] ${
-                        peak ? 'h-[19px]' : index % 5 === 0 ? 'h-3.5' : 'h-2'
-                      }`}
-                      style={{
-                        background: lit
-                          ? 'var(--gold)'
-                          : 'color-mix(in srgb, var(--foreground) 22%, transparent)',
-                        boxShadow: peak
-                          ? '0 0 10px 2px color-mix(in srgb, var(--gold) 60%, transparent)'
-                          : undefined,
-                      }}
-                    />
-                  );
-                })}
-              </div>
+              <ScoreMeter score={tasteScore.total} className="mt-2" />
             </div>
           ) : null}
           {showReceivers ? (

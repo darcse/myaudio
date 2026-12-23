@@ -1,7 +1,6 @@
-/* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { fetchAllRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
@@ -13,7 +12,6 @@ import {
 } from '@/lib/albumTasteScoreInputs';
 import { AlbumDetailModal } from '@/app/albums/_components/AlbumDetailModal';
 import { AlbumForm } from '@/app/albums/_components/AlbumForm';
-import { PhysicalOwnedBadges } from '@/app/albums/_components/albumBoardShared';
 import { useAlbumMutations } from '@/app/albums/_hooks/useAlbumMutations';
 import type { Album, AlbumFormData, SelectedAlbum } from '@/app/albums/types';
 import { albumToFormData, releaseYearFromAlbum } from '@/app/albums/utils';
@@ -22,13 +20,24 @@ import { applyAlbumNameRetarget } from '@/app/artists/lib/updateArtistNames';
 import { applyAlbumProfileFieldsRetarget } from '@/app/artists/lib/updateArtistProfileFields';
 import { buildListenHistoryIndex } from '@/app/artists/utils';
 import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
+import { normalizeDominantColors } from '@/lib/albumCoverColors';
+import {
+  AlbumArtistLine,
+  HallOfFameHeader,
+  MidRankGrid,
+  MidRankItem,
+  PodiumLayout,
+  PodiumText,
+  RankImage,
+  RankSection,
+  RunnerUpItem,
+  joinDot,
+  rankActivateProps,
+  riseDelay,
+} from './HallOfFame';
 import { RankListSection } from './RankListSection';
 
 const TOP_LIMIT = 30;
-const GENRE1_CHIP_STYLE = {
-  background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
-  color: 'var(--accent)',
-} as const;
 
 interface RankedAlbum {
   album: Album;
@@ -70,218 +79,94 @@ const initialAlbumFormData: AlbumFormData = {
   tracks: [],
 };
 
-const RISE_CSS = `
-@media (prefers-reduced-motion: no-preference) {
-  .hof-rise { animation: hof-rise 400ms ease-out backwards; }
-}
-@keyframes hof-rise {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-`;
-
-const RISE_STAGGER_MS = 60;
-
-const FIRST_PLACE_STYLE = {
-  borderColor: 'var(--accent)',
-  boxShadow:
-    '0 0 0 1px var(--accent), 0 0 28px color-mix(in srgb, var(--accent) 38%, transparent)',
-} as const;
-
-function RankBadge({ rank }: { rank: number }) {
-  const background =
-    rank === 1
-      ? 'var(--accent)'
-      : rank <= 3
-        ? 'var(--foreground)'
-        : 'color-mix(in srgb, var(--foreground) 72%, transparent)';
-  return (
-    <span
-      className="flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums"
-      style={{
-        background,
-        color: rank === 1 ? 'var(--accent-fg)' : 'var(--background)',
-      }}
-    >
-      {rank}
-    </span>
-  );
+function ownedMedia(album: Album): string {
+  return joinDot([
+    album.owns_lp ? 'LP' : null,
+    album.owns_cd ? 'CD' : null,
+    album.owns_cassette ? 'Cassette' : null,
+  ]);
 }
 
-function ScoreRing({ score }: { score: number }) {
-  const percent = Math.min(100, Math.max(0, score));
-  return (
-    <div
-      className="flex size-[52px] shrink-0 items-center justify-center rounded-full"
-      style={{
-        background: `conic-gradient(var(--accent) ${percent}%, var(--badge-bg) 0)`,
-      }}
-    >
-      <div
-        className="flex size-[42px] items-center justify-center rounded-full text-sm font-bold tabular-nums"
-        style={{ background: 'var(--card-bg)' }}
-      >
-        {score}
-      </div>
-    </div>
-  );
-}
-
-function AlbumRankCard({
+function AlbumFirstPlace({
   item,
-  index,
   onAlbumClick,
   onArtistClick,
 }: {
   item: RankedAlbum;
-  index: number;
   onAlbumClick: (album: Album) => void;
   onArtistClick: (name: string) => void;
 }) {
   const { album } = item;
-  const artistName = album.artist?.trim() ?? '';
-  const releaseYear = releaseYearFromAlbum(album);
-  const genre1 = album.genre1?.trim() ?? '';
-  const genre2 = album.genre2?.trim() ?? '';
-  const hasPhysical = Boolean(album.owns_cd || album.owns_lp || album.owns_cassette);
-  const isPodium = item.rank <= 3;
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget) return;
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      onAlbumClick(album);
-    }
-  };
+  const tintColor = normalizeDominantColors(album.dominant_colors)[0];
 
   return (
     <div
-      role="button"
-      tabIndex={0}
-      onClick={() => onAlbumClick(album)}
-      onKeyDown={handleKeyDown}
-      className={`hof-rise flex w-full min-w-0 cursor-pointer flex-col rounded-xl border transition-opacity hover:opacity-90 ${
-        isPodium ? 'mx-auto max-w-sm gap-4 p-4 sm:max-w-none' : 'gap-3 p-3'
-      }`}
-      style={{
-        borderColor: 'var(--border)',
-        background: 'var(--card-bg)',
-        animationDelay: `${index * RISE_STAGGER_MS}ms`,
-        ...(item.rank === 1 ? FIRST_PLACE_STYLE : null),
-      }}
+      {...rankActivateProps(() => onAlbumClick(album))}
+      className="hof-rise flex min-w-0 cursor-pointer flex-col gap-5 transition-opacity hover:opacity-90 sm:flex-row sm:items-center sm:gap-7"
+      style={riseDelay(0)}
     >
-      <div
-        className="relative aspect-square w-full overflow-hidden rounded-xl"
-        style={{ background: 'var(--badge-bg)', boxShadow: 'var(--shadow)' }}
-      >
-        {album.cover_image_url ? (
-          <img
-            src={album.cover_image_url}
-            alt=""
-            loading="lazy"
-            className="size-full object-cover"
+      <div className="relative isolate w-full max-w-[414px] shrink-0 sm:w-[46%]">
+        {tintColor ? (
+          <div
+            className="pointer-events-none absolute inset-0 -z-10 rounded-full blur-3xl"
+            style={{ background: `color-mix(in srgb, ${tintColor} 30%, transparent)` }}
+            aria-hidden
           />
-        ) : (
-          <div className="flex size-full items-center justify-center text-xs opacity-50">
-            No Cover
-          </div>
-        )}
-        {isPodium ? (
-          <div className="absolute left-2 top-2 z-10">
-            <RankBadge rank={item.rank} />
-          </div>
         ) : null}
+        <div className="home-vinyl absolute bottom-[4%] right-0 top-[4%] aspect-square" aria-hidden />
+        <RankImage
+          url={album.cover_image_url}
+          emptyLabel="No Cover"
+          className="w-[82%] border border-[var(--border)] shadow-[0_18px_30px_rgba(0,0,0,0.35)]"
+        />
       </div>
-      <div className={`min-w-0 ${isPodium ? 'space-y-2.5' : 'space-y-2'}`}>
-        <p
-          className={`font-bold leading-tight ${isPodium ? 'line-clamp-2 text-base' : 'truncate text-sm'}`}
-        >
-          {album.album_name}
-        </p>
-        {artistName ? (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onArtistClick(artistName);
-            }}
-            className="block max-w-full cursor-pointer truncate text-left text-xs opacity-60 hover:underline hover:opacity-90"
-          >
-            {artistName}
-          </button>
-        ) : (
-          <p className="truncate text-xs opacity-60">-</p>
-        )}
-        <div className="py-1" aria-hidden>
-          <div className="h-px w-full" style={{ background: 'var(--border)' }} />
-        </div>
-        {isPodium ? (
-          <>
-          <div className="flex min-w-0 flex-wrap items-center gap-1">
-            {releaseYear != null ? (
-              <span className="rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide badge-apple">
-                {releaseYear}
-              </span>
-            ) : null}
-            {genre1 ? (
-              <span
-                className="max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide"
-                style={GENRE1_CHIP_STYLE}
-              >
-                {genre1.toUpperCase()}
-              </span>
-            ) : null}
-            {genre2 ? (
-              <span className="max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide badge-apple">
-                {genre2}
-              </span>
-            ) : null}
-            {hasPhysical ? <PhysicalOwnedBadges album={album} /> : null}
-          </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-3 pt-1">
-            <span className="text-4xl font-bold leading-none tabular-nums">
-              {item.score}
-              <span className="ml-0.5 text-base font-semibold opacity-60">점</span>
-            </span>
-          </div>
-          </>
-        ) : (
-          <>
-          <div className="flex min-w-0 items-center gap-3 pt-1">
-            <ScoreRing score={item.score} />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5 [&_span]:leading-none">
-              <div className="flex h-4 min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap">
-                {releaseYear != null ? (
-                  <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tracking-wide badge-apple">
-                    {releaseYear}
-                  </span>
-                ) : null}
-                {genre1 ? (
-                  <span
-                    className="min-w-0 truncate rounded-full px-1.5 py-0.5 text-[10px] font-bold tracking-wide"
-                    style={GENRE1_CHIP_STYLE}
-                  >
-                    {genre1.toUpperCase()}
-                  </span>
-                ) : null}
-              </div>
-              <div className="flex h-4 min-w-0 items-center overflow-hidden whitespace-nowrap">
-                {genre2 ? (
-                  <span className="min-w-0 truncate rounded-full px-1.5 py-0.5 text-[10px] font-bold tracking-wide badge-apple">
-                    {genre2}
-                  </span>
-                ) : null}
-              </div>
-              <div className="flex h-4 min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap">
-                {hasPhysical ? <PhysicalOwnedBadges album={album} /> : null}
-              </div>
-            </div>
-          </div>
-          </>
-        )}
+      <div className="min-w-0 flex-1">
+        <PodiumText
+          name={album.album_name}
+          subtitle={
+            <AlbumArtistLine
+              artist={album.artist?.trim() ?? ''}
+              year={releaseYearFromAlbum(album)}
+              onArtistClick={onArtistClick}
+            />
+          }
+          info={joinDot([
+            album.genre1,
+            album.genre2,
+            ownedMedia(album),
+            `청취 ${item.listenCount}회`,
+          ])}
+          scoreLabel="취향 점수"
+          score={item.score}
+        />
       </div>
     </div>
   );
+}
+
+function albumItemProps(
+  item: RankedAlbum,
+  index: number,
+  onAlbumClick: (album: Album) => void,
+  onArtistClick: (name: string) => void,
+) {
+  const { album } = item;
+  return {
+    rank: item.rank,
+    index,
+    imageUrl: album.cover_image_url,
+    emptyLabel: 'No Cover',
+    name: album.album_name,
+    subtitle: (
+      <AlbumArtistLine
+        artist={album.artist?.trim() ?? ''}
+        year={releaseYearFromAlbum(album)}
+        onArtistClick={onArtistClick}
+      />
+    ),
+    score: item.score,
+    onActivate: () => onAlbumClick(album),
+  };
 }
 
 function compareReleaseDateAsc(a: string | null | undefined, b: string | null | undefined): number {
@@ -511,68 +396,64 @@ export function AlbumsTopContent() {
     <div className="relative min-w-0">
       {loadError ? <p className="mb-4 text-sm opacity-70">{loadError}</p> : null}
 
-      <style>{RISE_CSS}</style>
-      <header className="mb-8">
-        <h2 className="text-2xl font-bold">Hall of Fame</h2>
-        <p className="mt-1 text-sm opacity-60">취향 점수 Top 30</p>
-      </header>
+      <HallOfFameHeader subtitle="취향 점수 Top 30" />
 
       {ranking.length > 0 ? (
         <>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {ranking.slice(0, 3).map((item, index) => (
-              <AlbumRankCard
-                key={item.album.id}
-                item={item}
-                index={index}
+          <PodiumLayout
+            first={
+              <AlbumFirstPlace
+                item={ranking[0]}
                 onAlbumClick={setViewingAlbum}
                 onArtistClick={setViewingArtistName}
               />
-            ))}
-          </div>
+            }
+            rest={
+              ranking.length > 1
+                ? ranking.slice(1, 3).map((item, index) => (
+                    <RunnerUpItem
+                      key={item.album.id}
+                      {...albumItemProps(item, index + 1, setViewingAlbum, setViewingArtistName)}
+                      withDivider={index > 0}
+                    />
+                  ))
+                : null
+            }
+          />
           {ranking.length > 3 ? (
-            <>
-              <div className="my-8 flex items-center gap-4" role="separator">
-                <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
-                <span className="text-xs tracking-[0.3em] opacity-60">4 – 15</span>
-                <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
-              </div>
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <RankSection title="4 – 15위">
+              <MidRankGrid>
                 {ranking.slice(3, 15).map((item, index) => (
-                  <AlbumRankCard
+                  <MidRankItem
                     key={item.album.id}
-                    item={item}
-                    index={index + 3}
-                    onAlbumClick={setViewingAlbum}
-                    onArtistClick={setViewingArtistName}
+                    {...albumItemProps(item, index + 3, setViewingAlbum, setViewingArtistName)}
+                    info={joinDot([
+                      item.album.genre2?.trim() || item.album.genre1,
+                      ownedMedia(item.album),
+                    ])}
                   />
                 ))}
-              </div>
-            </>
+              </MidRankGrid>
+            </RankSection>
           ) : null}
           {ranking.length > 15 ? (
             <RankListSection
               items={ranking.slice(15)}
               renderRow={(item) => {
-                const releaseYear = releaseYearFromAlbum(item.album);
-                const genre1 = item.album.genre1?.trim() ?? '';
+                const { subtitle, name, imageUrl, score, onActivate } = albumItemProps(
+                  item,
+                  0,
+                  setViewingAlbum,
+                  setViewingArtistName,
+                );
                 return {
                   key: String(item.album.id),
                   rank: item.rank,
-                  imageUrl: item.album.cover_image_url,
-                  name: item.album.album_name,
-                  subtitle: item.album.artist?.trim() || null,
-                  onSubtitleClick: () => {
-                    const artistName = item.album.artist?.trim() ?? '';
-                    if (artistName) setViewingArtistName(artistName);
-                  },
-                  badges: [
-                    releaseYear != null ? String(releaseYear) : '',
-                    genre1 ? genre1.toUpperCase() : '',
-                  ].filter(Boolean),
-                  meta: `청취 ${item.listenCount}회`,
-                  score: item.score,
-                  onActivate: () => setViewingAlbum(item.album),
+                  imageUrl,
+                  name,
+                  subtitle,
+                  score,
+                  onActivate,
                 };
               }}
             />

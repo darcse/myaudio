@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ko" data-pal="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>인사이트 Artists·Albums 선택형 시안</title>
+<style>
+:root{--background:#080e13;--foreground:#fff2dd;--muted:#acb9bf;--border:rgba(198,225,237,.16);--card-bg:#111c24;--badge-bg:rgba(179,211,230,.1);--accent:#ffbe65;--gold:#ffbe65;--heart:#f08a98;--panel:#0d161d;--glow:radial-gradient(ellipse 70% 55% at 22% 30%,rgba(40,69,84,.3),transparent 70%),linear-gradient(180deg,rgba(23,40,50,.25),transparent 45%)}
+:root[data-pal=wine]{--background:#0f0d0c;--foreground:#f5f0ea;--muted:#a39a92;--border:rgba(255,240,230,.1);--card-bg:#1c1917;--badge-bg:rgba(217,139,150,.16);--accent:#d98b96;--gold:#e0b46a;--panel:#171413;--glow:none}
+:root[data-pal=indigo]{--background:#08090d;--foreground:#e2e8f0;--muted:#94a3b8;--border:rgba(255,255,255,.08);--card-bg:#131720;--badge-bg:rgba(129,140,248,.16);--accent:#818cf8;--gold:#ff9838;--panel:#0e1118;--glow:none}
+:root[data-pal=light]{--background:#faf7f2;--foreground:#1c1917;--muted:#6f6760;--border:rgba(70,45,35,.12);--card-bg:#fffdf9;--badge-bg:rgba(122,46,58,.09);--accent:#7a2e3a;--gold:#a9741f;--heart:#a8283a;--panel:#f3eee6;--glow:none}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--foreground);font:14px/1.45 Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;letter-spacing:inherit}
+p,h1,h2,h3{margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--border);padding:18px 16px 28px;position:sticky;top:0;height:100vh;overflow:auto}
+aside h1{font-size:16px}
+aside .sub{font-size:12px;color:var(--muted);margin:4px 0 14px}
+fieldset{border:0;border-top:1px solid var(--border);padding:12px 0 14px;margin:0;min-width:0}
+legend{float:left;width:100%;font-size:12px;font-weight:600;padding:0;margin-bottom:8px}
+legend+*{clear:both}
+.opts{display:flex;flex-direction:column;gap:5px}
+.opts.line{flex-direction:row;flex-wrap:wrap}
+.opt{text-align:left;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:none;cursor:pointer;font-size:13px}
+.opt small{display:block;color:var(--muted);font-size:11px;line-height:1.4}
+.opt[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent)}
+.result{margin:0 0 8px;padding:10px;border:1px dashed var(--border);border-radius:8px;font:12px/1.55 inherit;font-family:inherit;white-space:pre-wrap}
+.chk{display:flex;gap:8px;font-size:12px;align-items:flex-start;cursor:pointer;margin-bottom:14px}
+.chk input{accent-color:var(--accent);margin-top:2px}
+main{padding:20px;min-width:0}
+.frame{margin:0 auto;container:pv/inline-size;border:1px solid var(--border);border-radius:10px;background:var(--glow),var(--background);overflow:hidden}
+.page{padding:32px 24px 48px}
+#note{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--foreground);color:var(--background);padding:9px 16px;border-radius:8px;font-size:13px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+#note.on{opacity:1}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border)}main{padding:12px}}
+
+/* 공통 머리 */
+.nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:22px;margin-bottom:26px}
+.nav h2{font-size:28px;font-weight:600;letter-spacing:-.02em}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{border:1px solid var(--border);background:var(--badge-bg);border-radius:99px;padding:5px 12px;cursor:pointer}
+.tabs button[aria-current]{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent)}
+.lab{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;line-height:1}
+.lab:before{content:"";width:3px;height:1em;border-radius:1px;background:var(--gold)}
+.lab small{font-size:12px;font-weight:400;color:var(--muted);margin-left:auto}
+.sec{border-top:1px solid var(--border);margin-top:36px;padding-top:26px}
+.sec>.lab,.head{margin-bottom:22px}
+
+/* 공통 부품 */
+.hit{cursor:pointer}
+.hit:hover .t{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.im{position:relative;display:block;aspect-ratio:1;border-radius:4px;overflow:hidden;background:var(--badge-bg);flex:none}
+.im img{width:100%;height:100%;object-fit:cover;display:block}
+.artist .im img{object-position:50% 25%}
+.im:after{content:attr(data-e);position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.im.none:after{display:flex}.im.none img{display:none}
+.t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s,.m{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s button{border:0;background:none;padding:0;cursor:pointer;font-size:inherit}.s button:hover{color:var(--foreground);text-decoration:underline}
+.n{font-variant-numeric:tabular-nums}
+.rk{font-variant-numeric:tabular-nums;color:var(--muted)}
+.rk.g{color:var(--gold)}
+.fav{color:var(--heart);font-size:.75em;margin-left:.35em}
+.mt{display:flex;align-items:center;justify-content:space-between;gap:2px;height:20px}
+.mt i{flex:1;max-width:3px;height:8px;border-radius:1px;background:color-mix(in srgb,var(--foreground) 22%,transparent)}
+.mt i.f{height:14px}.mt i.o{background:var(--gold)}.mt i.p{height:19px;box-shadow:0 0 10px 2px color-mix(in srgb,var(--gold) 60%,transparent)}
+.mt.sm{height:12px}.mt.sm i{max-width:2px;height:5px}.mt.sm i.f{height:8px}.mt.sm i.p{height:12px;box-shadow:none}
+.br{height:3px;background:color-mix(in srgb,var(--foreground) 16%,transparent);border-radius:2px;overflow:hidden}
+.br i{display:block;height:100%;background:var(--gold)}
+.sc{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.sc span{font-size:12px;color:var(--muted)}
+.sc b{font-size:32px;line-height:1}
+.sc b small{font-size:12px;font-weight:400;color:var(--muted)}
+.vinyl{position:absolute;right:0;top:4%;bottom:4%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#0a0a0b 0 2%,#8b8c8e 2.4% 15%,transparent 15.5%),repeating-radial-gradient(circle,transparent 0 1px,rgba(255,255,255,.05) 1.6px,rgba(8,8,8,.4) 2.4px),conic-gradient(from 15deg,#070708,#3a3c3e 12%,#111113 19%,#050506 32%,#070708 50%,#3a3c3e 62%,#111113 69%,#050506 82%,#070708)}
+.disc{position:relative;isolation:isolate}
+.disc .glow{position:absolute;inset:0;z-index:-1;border-radius:50%;filter:blur(60px);opacity:.3}
+.disc .im{width:82%;box-shadow:0 18px 30px rgba(0,0,0,.35);border:1px solid var(--border)}
+.disc.solo .im{width:100%}
+
+/* 상위 A: 1위 무대 */
+.A1{display:grid;gap:28px}
+.A1 .one{display:flex;flex-direction:column;gap:20px;min-width:0}
+.A1 .one .txt{flex:1;min-width:0}
+.big{font-size:28px;font-weight:700;line-height:1.08;letter-spacing:-.025em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+.one .rk{font-size:15px;font-weight:600;display:block;margin-bottom:8px}
+.one .s{font-size:16px;margin-top:8px}.one .m{margin-top:6px;white-space:normal}
+.one .score{margin-top:22px}
+.hero{position:relative;overflow:hidden;border-radius:8px;background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 9%,var(--card-bg)),var(--card-bg));min-height:360px;display:flex;align-items:flex-end}
+.hero .ph{position:absolute;inset:0 0 auto 0;width:100%;height:260px;object-fit:cover;object-position:50% 25%;-webkit-mask-image:linear-gradient(to bottom,#000 35%,transparent 92%);mask-image:linear-gradient(to bottom,#000 35%,transparent 92%)}
+.hero .txt{position:relative;padding:220px 20px 22px;width:100%}
+.A1 .rest{display:grid;gap:22px;align-content:center}
+.A1 .rest .it{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center}
+.A1 .rest .it+.it{border-top:1px solid var(--border);padding-top:22px}
+.A1 .rest .t{font-size:17px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;margin-top:2px}
+.A1 .rest .num,.B1 .num{font-size:24px;font-weight:700;line-height:1;margin:10px 0 7px}
+@container pv (min-width:640px){.A1 .one.album{flex-direction:row;align-items:center;gap:28px}.A1 .one.album .disc{width:46%;flex:none}.A1 .rest{grid-template-columns:1fr 1fr}.A1 .rest .it+.it{border-top:0;padding-top:0}
+ .hero .ph{inset:0 0 0 auto;width:56%;height:100%;-webkit-mask-image:linear-gradient(to right,transparent,#000 60%);mask-image:linear-gradient(to right,transparent,#000 60%)}.hero .ph.small{width:16rem}.hero .txt{padding:28px;max-width:60%}}
+@container pv (min-width:900px){.A1{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:32px}.big{font-size:36px}.A1 .rest{grid-template-columns:minmax(0,1fr);border-left:1px solid var(--border);padding-left:32px}.A1 .rest .it+.it{border-top:1px solid var(--border);padding-top:22px}.hero{min-height:400px}}
+
+/* 상위 B: 셋 나란히 */
+.B1{display:grid;gap:32px 24px}
+.B1 .t{font-size:18px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
+.B1 .ln{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;margin-top:16px;align-items:start}
+.B1 .ln>.rk{font-size:44px;font-weight:700;line-height:.9;letter-spacing:-.04em}
+.B1.artist .im{aspect-ratio:4/5;border-radius:4px;-webkit-mask-image:linear-gradient(to bottom,#000 62%,transparent);mask-image:linear-gradient(to bottom,#000 62%,transparent)}
+.B1.artist .ln{margin-top:-44px;position:relative}
+@container pv (min-width:640px){.B1{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* 상위 C: 가로 띠 */
+.C1{display:grid;gap:10px}
+.band{position:relative;isolation:isolate;overflow:hidden;border-radius:8px;background:var(--card-bg);display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 16px;align-items:center;padding:16px}
+.band .bg{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover}
+.album .band .bg{filter:blur(38px) saturate(1.1);transform:scale(1.25);opacity:.38}
+.artist .band .bg{left:auto;right:0;width:62%;object-position:50% 25%;opacity:.75;-webkit-mask-image:linear-gradient(to right,transparent,#000 75%);mask-image:linear-gradient(to right,transparent,#000 75%)}
+.artist .band:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to right,var(--card-bg) 40%,color-mix(in srgb,var(--card-bg) 45%,transparent))}
+.band .rk{font-size:36px;font-weight:700;letter-spacing:-.04em;line-height:1;min-width:30px}
+.band .mid{display:flex;gap:16px;align-items:center;min-width:0}.band .mid>div{min-width:0}
+.band .im{width:84px}.artist .band .im{display:none}
+.band .t{font-size:18px}.band:first-child .t{font-size:24px;letter-spacing:-.02em}
+.band .score{grid-column:1/-1}
+@container pv (min-width:640px){.band{grid-template-columns:44px minmax(0,1fr) 250px;padding:18px 24px;min-height:120px}.band:first-child{min-height:190px}.band:first-child .im{width:150px}.band:first-child .t{font-size:30px}.band .score{grid-column:auto}}
+
+/* 중위 */
+.gA{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 16px}
+.gA .top{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 6px;font-size:13px}.gA .top b{font-size:17px}
+.gA .t{margin-top:8px}
+@container pv (min-width:640px){.gA{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container pv (min-width:900px){.gA{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.gB{display:grid;gap:0 32px}
+.gB .it{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;border-top:1px solid var(--border);padding:16px 0}
+.gB .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;font-size:12px}.gB .top b{font-size:20px;line-height:1}
+.gB .mm{margin-top:9px}
+@container pv (min-width:640px){.gB{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container pv (min-width:900px){.gB{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.rows .it{display:grid;grid-template-columns:24px 44px minmax(0,1fr) 34px;gap:12px;align-items:center;border-top:1px solid var(--border);padding:9px 2px}
+.rows .it .st,.rows .it .mm{display:none}
+.rows .it b{text-align:right;font-size:16px}
+.rows .it:hover{background:var(--badge-bg)}
+.rows .st{font-size:12px;color:var(--muted);white-space:nowrap}
+.rows.lg .it{grid-template-columns:32px 60px minmax(0,1fr) 40px;padding:12px 2px}.rows.lg .t{font-size:16px}.rows.lg b{font-size:20px}.rows.lg .rk{font-size:16px}
+@container pv (min-width:640px){.rows:not(.two) .it{grid-template-columns:24px 44px minmax(0,1fr) auto 150px 34px;gap:16px}.rows.lg .it{grid-template-columns:32px 60px minmax(0,1fr) auto 210px 40px}.rows:not(.two) .st,.rows:not(.two) .mm{display:block}}
+@container pv (min-width:900px){.rows.two{display:grid;grid-template-columns:1fr 1fr;gap:0 36px}}
+.more{display:block;width:100%;margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:8px;background:none;cursor:pointer}.more:hover{background:var(--badge-bg)}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+ <h1>Artists·Albums 화면 고르기</h1>
+ <p class="sub">표지·사진·이름은 실제 데이터, 순위·점수·청취 횟수는 예시입니다.</p>
+ <div id="ctl"></div>
+ <fieldset><legend>선택 결과</legend><pre class="result" id="out"></pre><button class="opt" id="copy">선택 결과 복사</button></fieldset>
+</aside>
+<main><div class="frame" id="frame"></div></main>
+</div>
+<div id="note" role="status"></div>
+<script>
+(()=>{
+const DATA={"album":[{"rank":1,"name":"Dystopia : The Tree of Language","artist":"DREAMCATCHER","year":"2020","g1":"K-Pop","g2":"Pop Rock","own":"CD","img":"https://i.scdn.co/image/ab67616d0000b27313d7ee8fcb89a7a6eb561631","color":"#765837","score":98,"listen":46},{"rank":2,"name":"산울림 제2집 - 내 마음에 주단을 깔고","artist":"산울림","year":"1978","g1":"Rock","g2":"Psychedelic","own":"LP · Cassette","img":"https://image.yes24.com/goods/150779970/XL","color":"#f6bebb","score":97,"listen":43},{"rank":3,"name":"공중무용","artist":"송소희","year":"2024","g1":"World","g2":"Folk","own":"CD","img":"https://image.bugsm.co.kr/album/images/500/40997/4099798.jpg","color":"#13120d","score":97,"listen":40},{"rank":4,"name":"AQ","artist":"印象派","year":"2015","g1":"J-Rock","g2":"Alternative","own":"","img":"https://i.scdn.co/image/ab67616d00001e02b0817c21bd40cbeb4276d04d","color":"#040b25","score":96,"listen":42},{"rank":5,"name":"戀人","artist":"자우림","year":"1998","g1":"Rock","g2":"Alternative","own":"LP · Cassette","img":"https://i.scdn.co/image/ab67616d00001e02926942e7b359da99a49750d8","color":"#230818","score":95,"listen":39},{"rank":6,"name":"Passion","artist":"코요태","year":"2000","g1":"K-Pop","g2":"Dance Pop","own":"CD","img":"https://image.bugsm.co.kr/album/images/500/7/709.jpg","color":"#cdd5d4","score":94,"listen":41},{"rank":7,"name":"One Cell in the Sea","artist":"A Fine Frenzy","year":"2007","g1":"Pop","g2":"Indie Pop","own":"","img":"https://i.scdn.co/image/ab67616d0000b273f4ff76aaa9d3255255b19268","color":"#d8d8c9","score":94,"listen":38},{"rank":8,"name":"Discovery","artist":"Daft Punk","year":"2001","g1":"Electronic","g2":"House","own":"CD","img":"https://i.scdn.co/image/ab67616d0000b2731e81bff9807a9e629fce5ade","color":"#141815","score":93,"listen":35},{"rank":9,"name":"Seventh Tree","artist":"Goldfrapp","year":"2008","g1":"Electronic","g2":"Electro","own":"","img":"https://i.scdn.co/image/ab67616d0000b273d38abdf6276c0f6d0c1bcb1e","color":"#aa8547","score":92,"listen":37},{"rank":10,"name":"Tails","artist":"Lisa Loeb","year":"1995","g1":"Rock","g2":"Alternative","own":"","img":"https://i.scdn.co/image/ab67616d0000b27312ef5e0700a05a289d056b4c","color":"#a9ab36","score":91,"listen":34},{"rank":11,"name":"MACROSS F VOCAL COLLECTION","artist":"菅野よう子","year":"2008","g1":"OST","g2":"Anime OST","own":"CD","img":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/5a/17/fb/5a17fbb3-de87-4e19-8785-51941714479e/mzi.qlogcjlk.jpg/1200x630bb.jpg","color":"#c78889","score":91,"listen":36},{"rank":12,"name":"Rust in Peace","artist":"Megadeth","year":"1990","g1":"Metal","g2":"Thrash Metal","own":"CD","img":"https://upload.wikimedia.org/wikipedia/en/d/dc/Megadeth-RustInPeace.jpg","color":"#192b85","score":90,"listen":33},{"rank":13,"name":"Peace Sells… but Who’s Buying?","artist":"Megadeth","year":"1986","g1":"Metal","g2":"Thrash Metal","own":"CD","img":"https://i.namu.wiki/i/27IBNtny-O6xPYOkVaS6oGAjfjvlC7sPxiJ_wojxBYfYxU27uSRFMWzxqd_flD7CCuqmzRX46MDQEnRWtAZtJw.webp","color":null,"score":89,"listen":30},{"rank":14,"name":"United Abominations","artist":"Megadeth","year":"2007","g1":"Metal","g2":"Thrash Metal","own":"","img":"https://i.scdn.co/image/ab67616d0000b2731683dbf3abd01b000544702b","color":"#0b1519","score":88,"listen":32},{"rank":15,"name":"Ride the Lightning","artist":"Metallica","year":"1984","g1":"Metal","g2":"Thrash Metal","own":"CD","img":"https://upload.wikimedia.org/wikipedia/en/f/f4/Ridetl.png","color":"#483a88","score":88,"listen":29},{"rank":16,"name":"Dangerous","artist":"Michael Jackson","year":"1991","g1":"Pop","g2":"New Jack Swing","own":"CD","img":"https://i.scdn.co/image/ab67616d0000b273322662985ff5dccd87ec955e","color":"#091616","score":87,"listen":31},{"rank":17,"name":"Bad","artist":"Michael Jackson","year":"1987","g1":"Pop","g2":"Dance Pop","own":"","img":"https://i.scdn.co/image/ab67616d0000b273eb2087dcd1eb61f833bdedff","color":"#151716","score":86,"listen":28},{"rank":18,"name":"Tragic Kingdom","artist":"No Doubt","year":"1995","g1":"Rock","g2":"Punk / Emo","own":"CD","img":"https://upload.wikimedia.org/wikipedia/en/9/9d/No_Doubt_-_Tragic_Kingdom.png","color":"#284884","score":85,"listen":25},{"rank":19,"name":"Je te dis vous","artist":"Patricia Kaas","year":"1993","g1":"Pop","g2":"Adult Pop","own":"","img":"https://image.bugsm.co.kr/album/images/500/167/16799.jpg","color":"#170a1a","score":85,"listen":27},{"rank":20,"name":"SAD COMMUNICATION","artist":"POLTA","year":"2015","g1":"J-Rock","g2":"Pop Rock","own":"","img":"https://i.scdn.co/image/ab67616d0000b27314bf553d1e358d4804680eb7","color":"#979797","score":84,"listen":24},{"rank":21,"name":"Dummy","artist":"Portishead","year":"1994","g1":"Electronic","g2":"Trip Hop","own":"LP · CD","img":"https://i.scdn.co/image/ab67616d0000b273dc20397b139223620af148f6","color":"#002564","score":83,"listen":26},{"rank":22,"name":"A Night at the Opera","artist":"Queen","year":"1975","g1":"Rock","g2":"Prog / Art Rock","own":"CD","img":"https://upload.wikimedia.org/wikipedia/en/4/4d/Queen_A_Night_At_The_Opera.png","color":"#dce5e8","score":82,"listen":23},{"rank":23,"name":"Made in Heaven","artist":"Queen","year":"1995","g1":"Rock","g2":"Prog / Art Rock","own":"CD","img":"https://i.scdn.co/image/ab67616d0000b2735f8c271d01157fdb59478f14","color":"#13161a","score":82,"listen":20},{"rank":24,"name":"Queen","artist":"Queen","year":"1973","g1":"Rock","g2":"Prog / Art Rock","own":"CD","img":"https://image.yes24.com/goods/140103935/XL","color":"#1c0613","score":81,"listen":22},{"rank":25,"name":"Queen II","artist":"Queen","year":"1974","g1":"Rock","g2":"Prog / Art Rock","own":"CD","img":"https://i.scdn.co/image/ab67616d0000b273f146c45fb3b6256d4261152b","color":"#181319","score":80,"listen":19},{"rank":26,"name":"A Day at the Races","artist":"Queen","year":"1976","g1":"Rock","g2":"Prog / Art Rock","own":"CD","img":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQSnBZ3duztGWw_XhsqITQn38Y44exHIgYVKw&s","color":"#0e1215","score":79,"listen":21},{"rank":27,"name":"The Game","artist":"Queen","year":"1980","g1":"Rock","g2":"Hard Rock","own":"CD","img":"https://upload.wikimedia.org/wikipedia/en/1/16/Queen_The_Game.png","color":"#b3b8bc","score":79,"listen":18},{"rank":28,"name":"Pink","artist":"RAY","year":"2020","g1":"J-Idol","g2":"Shoegaze / Dream Pop","own":"","img":"https://i.scdn.co/image/ab67616d0000b273f9bac1594016c7398a9a365a","color":"#f2a9c6","score":78,"listen":15},{"rank":29,"name":"deep blue","artist":"sora tob sakana","year":"2020","g1":"J-Idol","g2":"Idol Rock","own":"","img":"https://m.media-amazon.com/images/I/713wXlSnhqL._UF1000,1000_QL80_.jpg","color":"#0277d7","score":77,"listen":17},{"rank":30,"name":"FanMail","artist":"TLC","year":"1999","g1":"Pop","g2":"R&B","own":"","img":"https://i.scdn.co/image/ab67616d0000b273536aed77ae62fabd287a04b3","color":"#181917","score":76,"listen":14}],"artist":[{"rank":1,"name":"Queen","country":"영국","type":"밴드","count":18,"listen":190,"avg":"91.0","fav":true,"img":"https://www.umusicstore.co.id/cdn/shop/files/Mobile_-_Queen.jpg?v=1700458291&width=800","score":97},{"rank":2,"name":"Megadeth","country":"미국","type":"밴드","count":16,"listen":182,"avg":"90.4","fav":true,"img":"https://i.namu.wiki/i/DnxLNFrQo-3BDPDKBcZcyEqTaV_jYmZmy5ZQEw-3tObhQqWLXPEjijTDAHVEJHpYWE9LPakHQdcn8q0l1F3Z0A.webp","score":96},{"rank":3,"name":"DREAMCATCHER","country":"한국","type":"아이돌","count":15,"listen":178,"avg":"89.8","fav":true,"img":"https://i.scdn.co/image/ab6761610000e5eb2e75abbdf622da095f8b21cd","score":95},{"rank":4,"name":"코요태","country":"한국","type":"그룹","count":14,"listen":174,"avg":"89.0","fav":true,"img":"https://image.xportsnews.com/contents/images/upload/article/2019/0212/1549929645292824.jpg","score":95},{"rank":5,"name":"Michael Jackson","country":"미국","type":"솔로","count":6,"listen":170,"avg":"88.4","fav":true,"img":"https://cdn.i-scmp.com/sites/default/files/styles/768x768/public/d8/images/canvas/2021/08/27/6aab1fe1-a152-4216-a41e-c3ca9e41fe54_15d28a3f.jpg?itok=0CLKzyFR&v=1630056283","score":94},{"rank":6,"name":"柴田淳","country":"일본","type":"솔로","count":12,"listen":162,"avg":"87.8","fav":true,"img":"https://www.jvcmusic.co.jp/img/jackets/VICL-65567.jpg?_c=706dabde7ec3fa50fb0b8a48d85fcfd3","score":93},{"rank":7,"name":"大森靖子","country":"일본","type":"솔로","count":11,"listen":158,"avg":"86.0","fav":true,"img":"https://i.scdn.co/image/ab6761610000e5eb72813f52c532960ca8a9eb2d","score":92},{"rank":8,"name":"송소희","country":"한국","type":"솔로","count":4,"listen":154,"avg":"85.4","fav":true,"img":"https://i.ytimg.com/vi/qWakHDd-Tgk/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLB26aFyPmhZOnn5LCpiCGT0KjilZQ","score":91},{"rank":9,"name":"印象派","country":"일본","type":"그룹","count":6,"listen":150,"avg":"85.8","fav":true,"img":"https://i.scdn.co/image/ab67616d0000b27315325410049a9b9412d29084","score":91},{"rank":10,"name":"Buono!","country":"일본","type":"아이돌","count":6,"listen":142,"avg":"84.0","fav":true,"img":"https://i.scdn.co/image/ab6761610000e5ebd46f1dc47cd9d41533964710","score":90},{"rank":11,"name":"RAY","country":"일본","type":"아이돌","count":4,"listen":138,"avg":"83.4","fav":true,"img":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT11thbheXF9nShaYxXH1gqnrmEES4IQbWCYr1DqUkBa9e8O7xSr2SQz4pp&s=10","score":89},{"rank":12,"name":"산울림","country":"한국","type":"밴드","count":6,"listen":134,"avg":"82.8","fav":true,"img":"https://i.namu.wiki/i/MHt-r9T3JWnhULxQbJEUkLlJbrkB87_CIwpwax7yi7mmeFnE4EQ1b9Jbj2bCvzeQ56L_aFThfJRyx0jnQlJ8Yw.webp","score":88},{"rank":13,"name":"Metallica","country":"미국","type":"밴드","count":9,"listen":130,"avg":"81.0","fav":false,"img":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTp_tqEmESz6y5SvGDrTmNF3nDxx8EXGMfBnQ&s","score":87},{"rank":14,"name":"Mariah Carey","country":"미국","type":"솔로","count":7,"listen":122,"avg":"81.4","fav":false,"img":"https://i.scdn.co/image/ab6761610000e5ebd0a27777aaeb1725add6ace8","score":87},{"rank":15,"name":"鈴木愛理","country":"일본","type":"솔로","count":6,"listen":118,"avg":"80.8","fav":true,"img":"https://up-front-works.jp/upload/images/21c577544eba7884dd3e6076e4bf844bbabfa978ed406fe33ebe47142ce1d5e4.webp","score":86},{"rank":16,"name":"椎名林檎","country":"일본","type":"솔로","count":4,"listen":114,"avg":"79.0","fav":false,"img":"https://i.kfs.io/v2/image/L-MGqi8trtKuu76-vvceQiDAHZM2Gs56qQMBp4orvN1KzM3NEOQLSdSlBkwFJobYEUrw%3D%3D","score":85},{"rank":17,"name":"AURORA","country":"노르웨이","type":"솔로","count":4,"listen":110,"avg":"78.4","fav":true,"img":"https://i.namu.wiki/i/QlmQIGH9gPAk_EsduM1pNYiu1kIYTwy96fZBuxDg23vyhh9rDe5CEwaIxdkUZeqgJyf5DQ4-4uBTW3AMOBFmCA.webp","score":84},{"rank":18,"name":"plant cell","country":"일본","type":"밴드","count":3,"listen":102,"avg":"77.8","fav":true,"img":"https://images.squarespace-cdn.com/content/v1/58bdc5f8893fc04255b7b042/1494872842333-AF12LLXN8XLZPPFJ9UYD/image1.PNG?format=2500w","score":83},{"rank":19,"name":"sora tob sakana","country":"일본","type":"아이돌","count":3,"listen":98,"avg":"77.0","fav":true,"img":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSQc-VVlC7GyN2yVbrTZ0L69RgOffW8GqbOBPZPQPPEV_i-rJbvZt8W_txV&s=10","score":83},{"rank":20,"name":"ZARD","country":"일본","type":"그룹","count":12,"listen":94,"avg":"76.4","fav":true,"img":"https://www.hmap.co.kr/upload/editor/1634741959_DT2_zard.jpg","score":82},{"rank":21,"name":"자우림","country":"한국","type":"밴드","count":5,"listen":90,"avg":"75.8","fav":false,"img":"https://i.namu.wiki/i/TOcsjV8RQkdT3al_kM7XzU2t9JkPhUcH-xRK9XXmfjOz3GxHwCOpLZ1XMUAU7DdDrJ0DTeaRYYnRieicxwd82w.webp","score":81},{"rank":22,"name":"LADYBABY","country":"일본","type":"아이돌","count":4,"listen":82,"avg":"74.0","fav":false,"img":"https://static.wikia.nocookie.net/jpop/images/1/1e/LADYBABY-May2026.jpg/revision/latest?cb=20260604213126","score":80},{"rank":23,"name":"cephalo","country":"일본","type":"밴드","count":3,"listen":78,"avg":"73.4","fav":true,"img":"https://i.scdn.co/image/ab6761610000e5eb1500f21051f289af88858bcf","score":79},{"rank":24,"name":"VIVIZ","country":"한국","type":"아이돌","count":5,"listen":74,"avg":"73.8","fav":true,"img":"https://i.namu.wiki/i/u6-q6uUA6LBSS85aqYAnloT47NiPWFncb3bxtZt_Sy4c-Y1l_GWm1krUgS6Vi5mSm9MDT8atHQJsW2cEnJKZfw.webp","score":79},{"rank":25,"name":"The Cranberries","country":"아일랜드","type":"밴드","count":4,"listen":70,"avg":"72.0","fav":false,"img":"https://lh3.googleusercontent.com/pZ_UQsFXAT20pP0z3kByflRTEXDW2scHw4PH_egN6wHq-z_dc_Ob50kdyFzYqYYMM3-b0zXpf4mNlhsY=w544-h544-p-l90-rj","score":78},{"rank":26,"name":"Lana Del Rey","country":"미국","type":"솔로","count":3,"listen":62,"avg":"71.4","fav":false,"img":"https://i.scdn.co/image/ab6761610000e5ebb99cacf8acd5378206767261","score":77},{"rank":27,"name":"iVy","country":"일본","type":"그룹","count":3,"listen":58,"avg":"70.8","fav":true,"img":"https://i.scdn.co/image/ab676161000051740b53a4f54aca500c7de187e5","score":76},{"rank":28,"name":"aespa","country":"한국","type":"아이돌","count":6,"listen":54,"avg":"69.0","fav":false,"img":"https://img1.daumcdn.net/thumb/R1280x0.fjpg/?fname=http://t1.daumcdn.net/brunch/service/user/aYHB/image/nbv6OOmwoqr9KyK9hyvt7giXMTo.jpg","score":75},{"rank":29,"name":"東京事変","country":"일본","type":"밴드","count":4,"listen":50,"avg":"69.4","fav":false,"img":"https://tokyojihen.com/lib/img/img1536.jpg","score":75},{"rank":30,"name":"re:lapse","country":"일본","type":"밴드","count":3,"listen":42,"avg":"68.8","fav":false,"img":"https://www.sleep-like-a-pillow.com/wp-content/uploads/2022/05/main_ph2-1-e1652372547721.jpeg","score":74}]};
+const G={
+ top:['1~3위',[['A','1위 무대','1위만 크게, 2·3위는 오른쪽에. 홈 "오늘의 앨범" 구조'],['B','셋 나란히','같은 크기 3열, 큰 순위 숫자. 현재 구성과 가장 가까움'],['C','가로 띠','한 줄에 하나씩, 표지·사진이 배경으로 번짐']]],
+ mid:['4~15위',[['A','표지 격자 6열','홈 "최근 청취"처럼 표지 아래 글'],['B','가로형 3열','표지 왼쪽, 글·점수 오른쪽'],['C','순위표','한 줄에 하나씩, 눈금을 세로로 비교']]],
+ low:['16~30위 목록',[['1','1열 + 점수 막대'],['2','2열, 막대 없음']]],
+ fold:['16~30위 노출',[['fold','더 보기로 펼침 (현재)'],['all','바로 보임']]],
+ met:['점수 표시',[['tick','눈금','홈과 같은 36칸'],['bar','얇은 막대'],['num','숫자만']]],
+ vin:['레코드판 (앨범 1~3위)',[['1','1위만'],['3','1~3위'],['0','없음']]]
+};
+const V={tab:['화면',[['artist','Artists'],['album','Albums']]],w:['화면 폭',[['pc','PC'],['tb','태블릿'],['mo','모바일']]],pal:['색 테마',[['night','심야'],['wine','와인'],['indigo','인디고'],['light','라이트']]]};
+const PRE={'무대형 (추천)':{top:'A',mid:'A',low:'1',fold:'fold',met:'tick',vin:'1'},'전시형':{top:'B',mid:'B',low:'2',fold:'fold',met:'bar',vin:'0'},'순위표형':{top:'C',mid:'C',low:'1',fold:'all',met:'tick',vin:'0'}};
+const base=PRE['무대형 (추천)'],KEYS=Object.keys(G);
+let S={tab:'album',w:'pc',pal:'night',link:'1',open:false,artist:{...base},album:{...base}};
+const ok=(g,v)=>g[1].some(o=>o[0]===v);
+function readHash(){const p=new URLSearchParams(location.hash.slice(1));
+ for(const k in V)if(ok(V[k],p.get(k)))S[k]=p.get(k);
+ if(['0','1'].includes(p.get('link')))S.link=p.get('link');
+ for(const t of ['artist','album']){const a=(p.get(t)||'').split('.');KEYS.forEach((k,i)=>{if(ok(G[k],a[i]))S[t][k]=a[i]})}}
+function writeHash(){const p=new URLSearchParams({tab:S.tab,w:S.w,pal:S.pal,link:S.link});for(const t of ['artist','album'])p.set(t,KEYS.map(k=>S[t][k]).join('.'));try{history.replaceState(null,'','#'+p)}catch(e){}}
+const E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dot=a=>a.filter(Boolean).join(' · ');
+const cur=()=>S[S.tab];
+const isA=()=>S.tab==='artist';
+
+function img(d){const e=isA()?'No Image':'No Cover';return `<span class="im ${d.img?'':'none'}" data-e="${e}">${d.img?`<img src="${E(d.img)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none')">`:''}</span>`}
+function meter(v,sm){const m=cur().met;if(m==='num')return'';if(m==='bar')return `<div class="br"><i style="width:${v}%"></i></div>`;
+ const n=36,lit=Math.round(v/100*n);let h='';for(let i=0;i<n;i++)h+=`<i class="${i%5?'':'f'} ${i<lit?'o':''} ${i===lit-1?'p':''}"></i>`;return `<div class="mt ${sm?'sm':''}" aria-hidden="true">${h}</div>`}
+const name=d=>E(d.name)+(d.fav?'<span class="fav" title="Favorite">♥</span>':'');
+const sub=d=>isA()?`<p class="s">${E(dot([d.country,d.type]))}</p>`:`<p class="s"><button data-n="아티스트 상세 모달: ${E(d.artist)}">${E(d.artist)}</button>${d.year?' · '+d.year:''}</p>`;
+const meta=d=>E(isA()?dot([`앨범 ${d.count}장`,`청취 ${d.listen}회`]):dot([d.g2||d.g1,d.own]));
+const full=d=>E(isA()?dot([`앨범 ${d.count}장`,`청취 ${d.listen}회`,`${d.count<5?'평균':'상위 5장 평균'} ${d.avg}`]):dot([d.g1,d.g2,d.own,`청취 ${d.listen}회`]));
+const hit=d=>`tabindex="0" role="button" data-n="${isA()?'아티스트':'앨범'} 상세 모달: ${E(d.name)}"`;
+const score=d=>`<div class="score"><div class="sc"><span>${isA()?'아티스트 점수':'취향 점수'}</span><b class="n">${d.score}<small> / 100</small></b></div>${meter(d.score)}</div>`;
+function disc(d){const c=cur().vin,on=!isA()&&(c==='3'||c==='1'&&d.rank===1);return `<div class="disc ${on?'':'solo'}">${d.color?`<div class="glow" style="background:${E(d.color)}"></div>`:''}${on?'<div class="vinyl"></div>':''}${img(d)}</div>`}
+function top(L){const t=cur().top,k=S.tab;
+ if(t==='A'){const d=L[0],txt=`<div class="txt"><span class="rk g">1위</span><p class="t big">${name(d)}</p>${sub(d)}<p class="m">${full(d)}</p>${score(d)}</div>`;
+  const one=isA()?`<div class="one hit" ${hit(d)}><div class="hero">${d.img?`<img class="ph" src="${E(d.img)}" alt="" onload="if(Math.min(this.naturalWidth,this.naturalHeight)<400)this.classList.add('small')" onerror="this.remove()">`:''}${txt}</div></div>`:`<div class="one album hit" ${hit(d)}>${disc(d)}${txt}</div>`;
+  return `<div class="A1 ${k}">${one}<div class="rest">${L.slice(1,3).map(d=>`<div class="it hit" ${hit(d)}>${disc(d)}<div style="min-width:0"><span class="rk">${d.rank}위</span><p class="t">${name(d)}</p>${sub(d)}<p class="num n">${d.score}</p>${meter(d.score,1)}</div></div>`).join('')}</div></div>`}
+ if(t==='B')return `<div class="B1 ${k}">${L.slice(0,3).map(d=>`<div class="hit" ${hit(d)}>${disc(d)}<div class="ln"><span class="rk ${d.rank===1?'g':''}">${d.rank}</span><div style="min-width:0"><p class="t">${name(d)}</p>${sub(d)}<p class="m">${full(d)}</p></div></div><p class="num n">${d.score}</p>${meter(d.score)}</div>`).join('')}</div>`;
+ return `<div class="C1 ${k}">${L.slice(0,3).map(d=>`<div class="band hit" ${hit(d)}>${d.img?`<img class="bg" src="${E(d.img)}" alt="" onerror="this.remove()">`:''}<span class="rk ${d.rank===1?'g':''}">${d.rank}</span><div class="mid">${img(d)}<div><p class="t">${name(d)}</p>${sub(d)}<p class="m">${full(d)}</p></div></div>${score(d)}</div>`).join('')}</div>`}
+function rows(L,c){return `<div class="rows ${c} ${S.tab}">${L.map(d=>`<div class="it hit" ${hit(d)}><span class="rk">${d.rank}</span>${img(d)}<div style="min-width:0"><p class="t">${name(d)}</p>${sub(d)}</div>${c==='two'?'':`<span class="st">${isA()?meta(d):E(dot([d.g1,`청취 ${d.listen}회`]))}</span><div class="mm">${meter(d.score,1)}</div>`}<b class="n">${d.score}</b></div>`).join('')}</div>`}
+function mid(L){const t=cur().mid,k=S.tab;
+ if(t==='C')return rows(L,'lg');
+ if(t==='B')return `<div class="gB ${k}">${L.map(d=>`<div class="it hit" ${hit(d)}>${img(d)}<div style="min-width:0"><div class="top"><span class="rk">${d.rank}위</span><b class="n">${d.score}</b></div><p class="t">${name(d)}</p>${sub(d)}<p class="m">${meta(d)}</p><div class="mm">${meter(d.score,1)}</div></div></div>`).join('')}</div>`;
+ return `<div class="gA ${k}">${L.map(d=>`<div class="hit" ${hit(d)}>${img(d)}<div class="top"><span class="rk">${d.rank}위</span><b class="n">${d.score}</b></div>${meter(d.score,1)}<p class="t">${name(d)}</p>${sub(d)}<p class="m">${meta(d)}</p></div>`).join('')}</div>`}
+function page(){const L=DATA[S.tab],c=cur(),open=c.fold==='all'||S.open;
+ const tabs=['Ranking','Genres','Artists','Albums','Library','Usage','Timeline'].map(t=>{const id={Artists:'artist',Albums:'album'}[t];return `<button ${id?`data-tab="${id}"`:`data-n="${t} 탭은 이번 시안 범위 밖입니다"`} ${id===S.tab?'aria-current="page"':''}>${t}</button>`}).join('');
+ return `<div class="page"><div class="nav"><h2>Insights</h2><div class="tabs">${tabs}</div></div>
+ <h3 class="lab head">Hall of Fame<small>${isA()?'아티스트 점수':'취향 점수'} Top 30</small></h3>${top(L)}
+ <section class="sec"><h3 class="lab">4 – 15위</h3>${mid(L.slice(3,15))}</section>
+ <section class="sec"><h3 class="lab">16 – 30위</h3>${open?rows(L.slice(15),c.low==='2'?'two':''):''}${c.fold==='fold'?`<button class="more" data-more>${open?'접기':'16 – 30위 더 보기 (15)'}</button>`:''}</section></div>`}
+const btn=(k,o,on)=>`<button class="opt" data-k="${k}" data-v="${o[0]}" aria-pressed="${on}">${o[1]}${o[2]?`<small>${o[2]}</small>`:''}</button>`;
+function ctl(){const c=cur();let h='';
+ for(const k in V)h+=`<fieldset><legend>${V[k][0]}</legend><div class="opts line">${V[k][1].map(o=>btn(k,o,S[k]===o[0])).join('')}</div></fieldset>`;
+ h+=`<fieldset><legend>조합</legend><div class="opts line">${Object.keys(PRE).map(n=>`<button class="opt" data-pre="${n}" aria-pressed="${KEYS.every(k=>c[k]===PRE[n][k])}">${n}</button>`).join('')}</div></fieldset>`;
+ h+=`<label class="chk"><input type="checkbox" id="link" ${S.link==='1'?'checked':''}><span>두 화면에 같은 선택 적용<br>끄면 Artists와 Albums를 따로 고릅니다.</span></label>`;
+ for(const k of KEYS){if(k==='vin'&&isA())continue;h+=`<fieldset><legend>${G[k][0]}</legend><div class="opts ${G[k][1].some(o=>o[2])?'':'line'}">${G[k][1].map(o=>btn(k,o,c[k]===o[0])).join('')}</div></fieldset>`}
+ return h}
+function result(){const one=t=>KEYS.filter(k=>k!=='vin'||t==='album').map(k=>`- ${G[k][0]}: ${G[k][1].find(o=>o[0]===S[t][k])[1]}`).join('\n');return `[Artists]\n${one('artist')}\n\n[Albums]\n${one('album')}`}
+const $=id=>document.getElementById(id);
+function render(all=true){document.documentElement.dataset.pal=S.pal;if(all)$('ctl').innerHTML=ctl();$('frame').style.maxWidth={pc:'1152px',tb:'800px',mo:'390px'}[S.w];$('frame').innerHTML=page();$('out').textContent=result();writeHash()}
+const targets=()=>S.link==='1'?['artist','album']:[S.tab];
+let nt;function note(s){$('note').textContent=s;$('note').classList.add('on');clearTimeout(nt);nt=setTimeout(()=>$('note').classList.remove('on'),2200)}
+function focusBack(sel){const e=document.querySelector(sel);if(e)e.focus({preventScroll:true})}
+$('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.pre){targets().forEach(t=>S[t]={...PRE[d.pre]});render();focusBack(`[data-pre="${d.pre}"]`);return}
+ if(V[d.k])S[d.k]=d.v;else targets().forEach(t=>S[t][d.k]=d.v);
+ render();focusBack(`[data-k="${d.k}"][data-v="${d.v}"]`)});
+$('ctl').addEventListener('change',e=>{if(e.target.id!=='link')return;S.link=e.target.checked?'1':'0';if(S.link==='1'){S.artist={...cur()};S.album={...S.artist}}render();focusBack('#link')});
+$('frame').addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-more],[data-n]');if(!b)return;
+ if(b.dataset.tab){S.tab=b.dataset.tab;S.open=false;render();focusBack(`[data-tab="${S.tab}"]`)}else if('more' in b.dataset){S.open=!S.open;render(false);focusBack('[data-more]')}else note(b.dataset.n)});
+$('frame').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute('role')==='button'){e.preventDefault();note(e.target.dataset.n)}});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(result());note('선택 결과를 복사했습니다')}catch(e){note('복사하지 못했습니다. 위 글을 직접 선택해 복사해 주세요')}});
+window.addEventListener('hashchange',()=>{readHash();render()});
+readHash();render();
+})();
+</script>
+</body>
+</html>
