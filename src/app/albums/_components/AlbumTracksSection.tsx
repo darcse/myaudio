@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import {
   appleMusicImportStorefrontForCountry,
@@ -37,10 +37,19 @@ export function AlbumTracksSection({
   const [storefront, setStorefront] = useState<AppleMusicImportStorefront>(() =>
     appleMusicImportStorefrontForCountry(country),
   );
+  const importAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     setStorefront(appleMusicImportStorefrontForCountry(country));
   }, [country]);
+
+  useEffect(
+    () => () => {
+      importAbortRef.current?.abort();
+      importAbortRef.current = null;
+    },
+    [],
+  );
 
   const showDiscHeaders = useMemo(() => {
     const discs = new Set(tracks.map((track) => (track.disc > 0 ? track.disc : 1)));
@@ -85,14 +94,19 @@ export function AlbumTracksSection({
       setImportError('기본 정보 탭에 Apple Music 주소를 먼저 넣어 주세요.');
       return;
     }
+    const controller = new AbortController();
+    importAbortRef.current = controller;
+    const { signal } = controller;
     setImporting(true);
     try {
       const res = await fetch('/api/apple-music-import', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url, storefront }),
+        signal,
       });
       const data = (await res.json().catch(() => null)) as ImportResponse | null;
+      if (signal.aborted) return;
       if (!res.ok || !data || data.error) {
         setImportError(
           data?.error?.trim() ||
@@ -110,9 +124,13 @@ export function AlbumTracksSection({
       applyTracks(nextTracks);
       setOverwriteConfirmOpen(false);
     } catch {
+      if (signal.aborted) return;
       setImportError('트랙 목록을 가져오지 못했습니다.');
     } finally {
-      setImporting(false);
+      if (importAbortRef.current === controller) {
+        importAbortRef.current = null;
+        setImporting(false);
+      }
     }
   };
 

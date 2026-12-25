@@ -61,3 +61,5 @@ D-059	2026-12-25	앨범 year의 기본값 2026을 없앤다. All Time이 아니�
 D-060	2026-12-25	앨범 수정·저장·삭제 핸들러를 공용 훅으로 묶는 일은 T-241 뒤에 재검토한다. 한다면 useAlbumMutations를 쓰지 않는 홈·아티스트부터가 후보다	JW 결정	보류	DashboardContent.tsx, ArtistsLibraryContent.tsx 외
 D-061	2026-12-25	애플뮤직 가져오기 응답이 오기 전에 앨범 폼을 닫고 다른 앨범 폼을 열면, 늦게 온 응답이 새로 연 폼을 채울 수 있다(신규는 앨범명·트랙 등, 수정은 발매일·표지·애플뮤직 주소). 원래 있던 문제라 T-241에서 고치지 않고 JW에게 별도 작업으로 제안한다	codex 검수 T-241	보류	AlbumForm.tsx
 D-062	2026-12-25	연도와 All Time이 함께 저장된 앨범에서 All Time을 끄면 연도도 지워진다. 앱은 year에서 All Time 여부만 읽어 영향이 없으므로 고치지 않는다	codex 검수 T-241	거절	AlbumForm.tsx
+D-063	2026-12-25	재생바 앨범 상세에서 늦은 소개 응답이 편집 중인 앨범을 바꿔 다른 앨범에 저장될 수 있는 기존 문제는 T-242 범위 밖이라 T-243에서 표지 업로드와 함께 고친다	codex 검수 T-242, JW 결정	보류	GlobalAlbumDetailHost.tsx, BUG-024
+D-064	2026-12-25	D-061의 애플뮤직 가져오기 문제는 T-242에서 고쳤다	JW 결정	확정	AlbumForm.tsx, AlbumTracksSection.tsx, BUG-023

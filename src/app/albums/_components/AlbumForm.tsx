@@ -203,6 +203,7 @@ export function AlbumForm({
       : formData.title_song_url,
   );
   const appleMusicUrlInputRef = useRef<HTMLInputElement>(null);
+  const appleMusicImportAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (!bestMatchReceiverDisabled || !formData.best_match_headphone_id) return;
@@ -233,6 +234,15 @@ export function AlbumForm({
   useLockBodyScroll();
 
   const isEdit = 'id' in selectedItem && typeof selectedItem.id === 'number';
+  const selectedAlbumId = isEdit ? selectedItem.id : null;
+
+  useEffect(
+    () => () => {
+      appleMusicImportAbortRef.current?.abort();
+      appleMusicImportAbortRef.current = null;
+    },
+    [selectedAlbumId],
+  );
   const resolvedMode: AlbumFormMode =
     mode ?? (isEdit ? albumFormModeFromGenre1(formData.genre1) : 'pop');
   const isClassicMode = resolvedMode === 'classic';
@@ -330,13 +340,16 @@ export function AlbumForm({
   const fetchAppleMusicImport = async (
     url: string,
     storefront: AppleMusicImportStorefront,
+    signal: AbortSignal,
   ): Promise<AppleMusicImportResponse | null> => {
     const res = await fetch('/api/apple-music-import', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url, storefront }),
+      signal,
     });
     const data = (await res.json().catch(() => null)) as AppleMusicImportResponse | null;
+    if (signal.aborted) return null;
     if (!res.ok || !data || data.error) {
       setAppleMusicImportError(
         data?.error?.trim() ||
@@ -361,12 +374,16 @@ export function AlbumForm({
       setAppleMusicImportError('music.apple.com 앨범 주소를 입력해 주세요.');
       return;
     }
+    appleMusicImportAbortRef.current?.abort();
+    const controller = new AbortController();
+    appleMusicImportAbortRef.current = controller;
+    const { signal } = controller;
     setAppleMusicImporting(true);
     try {
       const url = formData.apple_music_url ?? '';
       const initialStorefront = appleMusicImportStorefrontForCountry(formData.country);
-      const data = await fetchAppleMusicImport(url, initialStorefront);
-      if (!data) return;
+      const data = await fetchAppleMusicImport(url, initialStorefront, signal);
+      if (!data || signal.aborted) return;
 
       if (isEdit) {
         setFormData((prev) => ({
@@ -394,6 +411,7 @@ export function AlbumForm({
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ url, storefront: 'jp' }),
+              signal,
             });
             const jpData = (await jpRes.json().catch(() => null)) as AppleMusicImportResponse | null;
             if (jpRes.ok && jpData && !jpData.error) {
@@ -409,6 +427,7 @@ export function AlbumForm({
             }
           } catch {
           }
+          if (signal.aborted) return;
         }
 
         const importedTracks = normalizeAlbumTracksFromDb(albumData.tracks);
@@ -438,9 +457,13 @@ export function AlbumForm({
       }
       setAppleMusicError(false);
     } catch {
+      if (signal.aborted) return;
       setAppleMusicImportError('앨범 정보를 가져오지 못했습니다.');
     } finally {
-      setAppleMusicImporting(false);
+      if (appleMusicImportAbortRef.current === controller) {
+        appleMusicImportAbortRef.current = null;
+        setAppleMusicImporting(false);
+      }
     }
   };
 
