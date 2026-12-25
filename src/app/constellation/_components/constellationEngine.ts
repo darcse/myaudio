@@ -6,6 +6,8 @@ const TAU = Math.PI * 2;
 const MAX_PIXEL_RATIO = 2;
 const WIDE_MIN_WIDTH = 640;
 const PANEL_SIDE = 344;
+const DRIFT = 2;
+const DRIFT_INTERVAL = 1000 / 30;
 
 export interface ConstellationTheme {
   dark: boolean;
@@ -50,6 +52,9 @@ interface EngineNode {
   fromY: number;
   targetX: number;
   targetY: number;
+  phase: number;
+  driftX: number;
+  driftY: number;
 }
 
 interface Camera {
@@ -90,6 +95,11 @@ export class ConstellationEngine {
   private appliedRatio = 0;
   private resolutionQuery: MediaQueryList | null = null;
   private frame = 0;
+  private driftFrame = 0;
+  private lastDrawAt = -Infinity;
+  private labelOrder: number[] | null = null;
+  private labelOrderFocus: number | null = null;
+  private destroyed = false;
   private moved = false;
   private selected: number | null = null;
   private hovered: number | null = null;
@@ -111,11 +121,17 @@ export class ConstellationEngine {
     canvas.addEventListener('lostpointercapture', this.handlePointerCancel);
     canvas.addEventListener('pointerleave', this.handlePointerLeave);
     canvas.addEventListener('wheel', this.handleWheel, { passive: false });
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
+    this.motionQuery.addEventListener('change', this.handleMotionChange);
     this.watchResolution();
   }
 
   destroy() {
+    this.destroyed = true;
     this.stopFrame();
+    this.stopDrift();
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+    this.motionQuery.removeEventListener('change', this.handleMotionChange);
     this.resolutionQuery?.removeEventListener('change', this.handleResolutionChange);
     this.resolutionQuery = null;
     const canvas = this.canvas;
@@ -178,8 +194,12 @@ export class ConstellationEngine {
         fromY: 0,
         targetX: target.x,
         targetY: target.y,
+        phase: old?.phase ?? index * 2.4,
+        driftX: old?.driftX ?? 0,
+        driftY: old?.driftY ?? 0,
       };
     });
+    this.labelOrder = null;
     this.links = graph.links;
     this.neighbors = graph.neighbors;
     this.clusters = layout.clusters;
@@ -192,6 +212,7 @@ export class ConstellationEngine {
     } else {
       this.animateTo({ ...this.camera }, 900);
     }
+    this.scheduleDrift();
   }
 
   setSelected(index: number | null) {
@@ -296,11 +317,41 @@ export class ConstellationEngine {
 
   private requestDraw() {
     if (this.frame) return;
-    this.frame = requestAnimationFrame(() => {
+    this.frame = requestAnimationFrame((now) => {
       this.frame = 0;
-      this.draw();
+      this.draw(now);
     });
   }
+
+  private scheduleDrift() {
+    if (this.destroyed || this.driftFrame || !this.nodes.length || document.hidden || this.motionQuery.matches) return;
+    this.driftFrame = requestAnimationFrame(this.driftStep);
+  }
+
+  private stopDrift() {
+    if (this.driftFrame) cancelAnimationFrame(this.driftFrame);
+    this.driftFrame = 0;
+  }
+
+  private readonly driftStep = (now: number) => {
+    this.driftFrame = 0;
+    if (!this.frame && now - this.lastDrawAt >= DRIFT_INTERVAL - 1) this.draw(now);
+    this.scheduleDrift();
+  };
+
+  private readonly handleVisibilityChange = () => {
+    if (document.hidden) this.stopDrift();
+    else this.scheduleDrift();
+  };
+
+  private readonly handleMotionChange = () => {
+    if (this.motionQuery.matches) {
+      this.stopDrift();
+      this.draw();
+    } else {
+      this.scheduleDrift();
+    }
+  };
 
   private animateTo(to: Camera, duration: number) {
     this.stopFrame();
@@ -322,16 +373,22 @@ export class ConstellationEngine {
         y: from.y + (to.y - from.y) * eased,
         k: from.k + (to.k - from.k) * eased,
       };
-      this.draw();
+      this.draw(now);
       this.frame = progress < 1 ? requestAnimationFrame(step) : 0;
     };
     this.frame = requestAnimationFrame(step);
   }
 
-  private draw() {
+  private draw(time = performance.now()) {
     const context = this.context;
     const theme = this.theme;
     const { width, height, camera } = this;
+    this.lastDrawAt = time;
+    const still = this.motionQuery.matches;
+    for (const node of this.nodes) {
+      node.driftX = still ? 0 : Math.sin(time * 0.0005 + node.phase) * DRIFT;
+      node.driftY = still ? 0 : Math.cos(time * 0.0004 + node.phase * 1.7) * DRIFT;
+    }
     const ratio = this.appliedRatio;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.globalAlpha = 1;
@@ -351,7 +408,13 @@ export class ConstellationEngine {
       const size = (node.radius * 4 + 16) * camera.k;
       if (theme.dark) context.globalAlpha = highlighted ? (highlighted.has(index) ? 0.3 : 0.03) : 0.15;
       else context.globalAlpha = highlighted ? (highlighted.has(index) ? 0.16 : 0.02) : 0.08;
-      context.drawImage(node.glow, toScreenX(node.x) - size, toScreenY(node.y) - size, size * 2, size * 2);
+      context.drawImage(
+        node.glow,
+        toScreenX(node.x + node.driftX) - size,
+        toScreenY(node.y + node.driftY) - size,
+        size * 2,
+        size * 2,
+      );
     });
     context.globalCompositeOperation = 'source-over';
 
@@ -369,8 +432,8 @@ export class ConstellationEngine {
       context.lineWidth = hit ? 1.6 : 1;
       context.setLineDash(link.weak ? [3, 4] : []);
       context.beginPath();
-      context.moveTo(toScreenX(a.x), toScreenY(a.y));
-      context.lineTo(toScreenX(b.x), toScreenY(b.y));
+      context.moveTo(toScreenX(a.x + a.driftX), toScreenY(a.y + a.driftY));
+      context.lineTo(toScreenX(b.x + b.driftX), toScreenY(b.y + b.driftY));
       context.stroke();
     }
     context.setLineDash([]);
@@ -384,14 +447,14 @@ export class ConstellationEngine {
       const b = this.nodes[link.target];
       context.globalAlpha = hit ? 0.95 : 0.8;
       context.beginPath();
-      context.moveTo(toScreenX(a.x), toScreenY(a.y));
-      context.lineTo(toScreenX(b.x), toScreenY(b.y));
+      context.moveTo(toScreenX(a.x + a.driftX), toScreenY(a.y + a.driftY));
+      context.lineTo(toScreenX(b.x + b.driftX), toScreenY(b.y + b.driftY));
       context.stroke();
     }
 
     this.nodes.forEach((node, index) => {
-      const x = toScreenX(node.x);
-      const y = toScreenY(node.y);
+      const x = toScreenX(node.x + node.driftX);
+      const y = toScreenY(node.y + node.driftY);
       const radius = Math.max(1.5, node.radius * camera.k);
       context.globalAlpha = highlighted && !highlighted.has(index) ? (theme.dark ? 0.16 : 0.22) : 1;
       node.drawColors.forEach((color, ring) => {
@@ -411,7 +474,7 @@ export class ConstellationEngine {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     const boxes: LabelBox[] = [];
-    const drawLabel = (text: string, x: number, y: number, size: number, color: string, force: boolean) => {
+    const drawLabel = (text: string, x: number, y: number, size: number, color: string, force: boolean, dx = 0, dy = 0) => {
       context.font = `600 ${size}px ${theme.fontFamily}`;
       const halfWidth = context.measureText(text).width / 2 + 4;
       const halfHeight = size * 0.7;
@@ -427,9 +490,9 @@ export class ConstellationEngine {
       context.lineWidth = 4;
       context.lineJoin = 'round';
       context.strokeStyle = theme.halo;
-      context.strokeText(text, x, y);
+      context.strokeText(text, x + dx, y + dy);
       context.fillStyle = color;
-      context.fillText(text, x, y);
+      context.fillText(text, x + dx, y + dy);
     };
 
     context.globalAlpha = highlighted ? 0.45 : 1;
@@ -445,20 +508,33 @@ export class ConstellationEngine {
     }
     context.globalAlpha = 1;
 
-    const order = this.nodes
-      .map((node, index) => ({ node, index }))
-      .sort(
-        (a, b) => Number(b.index === focused) - Number(a.index === focused) || b.node.radius - a.node.radius,
-      );
+    if (!this.labelOrder || this.labelOrderFocus !== focused) {
+      const nodes = this.nodes;
+      this.labelOrder = nodes
+        .map((_, index) => index)
+        .sort((a, b) => Number(b === focused) - Number(a === focused) || nodes[b].radius - nodes[a].radius);
+      this.labelOrderFocus = focused;
+    }
     const minLabelRadius = width < 640 ? 8 : 6.5;
-    for (const { node, index } of order) {
+    for (const index of this.labelOrder) {
+      const node = this.nodes[index];
       if (highlighted ? !highlighted.has(index) : node.radius * camera.k < minLabelRadius) continue;
+      // 떠다니는 좌표로 겹침을 판정하면 이름표가 깜빡이므로 판정은 멈춘 좌표로 한다.
       const x = toScreenX(node.x);
       const y = toScreenY(node.y) + node.radius * camera.k + 10;
       if (x < -50 || x > width + 50 || y < 0 || y > height + 20) continue;
       const label = node.name.length > 24 ? `${node.name.slice(0, 23)}…` : node.name;
       const isFocused = index === focused;
-      drawLabel(label, x, y, isFocused ? 14 : 11.5, theme.foreground, isFocused);
+      drawLabel(
+        label,
+        x,
+        y,
+        isFocused ? 14 : 11.5,
+        theme.foreground,
+        isFocused,
+        node.driftX * camera.k,
+        node.driftY * camera.k,
+      );
     }
   }
 
@@ -475,7 +551,7 @@ export class ConstellationEngine {
     let bestDistance = Infinity;
     for (let index = 0; index < this.nodes.length; index++) {
       const node = this.nodes[index];
-      const distance = Math.hypot(node.x - x, node.y - y) - node.radius;
+      const distance = Math.hypot(node.x + node.driftX - x, node.y + node.driftY - y) - node.radius;
       if (distance < 6 / camera.k && distance < bestDistance) {
         bestDistance = distance;
         best = index;
