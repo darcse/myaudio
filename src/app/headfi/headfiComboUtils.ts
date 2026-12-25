@@ -35,10 +35,6 @@ export const COMBO_DEVICE_LINK_OPTIONS = [
   '스피커 케이블',
 ] as const;
 
-export type ComboSourceMedia = (typeof COMBO_SOURCE_MEDIA_OPTIONS)[number];
-export type ComboSourceLink = (typeof COMBO_SOURCE_LINK_OPTIONS)[number];
-export type ComboDeviceLink = (typeof COMBO_DEVICE_LINK_OPTIONS)[number];
-
 export function normalizeComboOptionValue(
   value: string | null | undefined,
   options: readonly string[],

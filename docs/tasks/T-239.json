@@ -1,0 +1,35 @@
+{
+  "id": "T-239",
+  "feature_id": "BUG-021",
+  "reason": "bug",
+  "origin": "harness-template 세션의 중복·죽은 코드 점검(2026-12-25), JW 결정(같은 날): 2025년 이후는 연도별로 유지, 앨범 메뉴는 최신 연도로 여는 동작 유지",
+  "review": "codex",
+  "goal": "2027년 이후 데이터가 헤드파이 소비 통계(연도별·월별)와 앨범 기간 필터에 코드 수정 없이 나오게 한다. 2026년까지의 집계와 기본 선택은 지금과 같다.",
+  "context": "읽을 스펙: docs/specs/headfi.md(소비 통계), docs/specs/album.md(앨범 메뉴 목록·필터, 랜덤 앨범 추천 모달). 과거 사례: 아카이브 관련 기록 없음.\n\n확인한 사실\n- spendingStats.ts는 연도를 ~2024/2025/2026/after2026(2027+)로 고정하고 monthlyByYear가 2025|2026만 가진다. HeadfiSpendingStatsModal.tsx의 월별 버튼과 초기값(2026)도 고정이다.\n- albums/utils.ts의 INDIVIDUAL_YEAR_FILTERS가 ['2026','2025'] 고정이고 classifyReleaseYear가 2027년 이상에 null을 돌려준다. 그래서 2027년 앨범은 '기간 전체'에서만 보인다.\n- 필터를 쓰는 화면: 앨범 목록·Classic 앨범 목록(useAlbumFilters → AlbumList), 랜덤 추천 창(AlbumLotteryModal의 ALBUM_PERIOD_FILTER_OPTIONS). RecordShelf는 연도 선택이 없다.\n- AlbumLotteryModal은 release_date가 든 catalogFilterRows를 이미 불러온다. 조회를 추가할 필요가 없다.\n- 현재 DB에 2027년 이후 앨범·구매·판매는 없다.\n\n구현 내용\n1) 앨범: 2025년 이상은 데이터에 있는 연도를 각각 개별 구간으로 만들고 최신순으로 앞에 둔다. 그 뒤 2020 ~ 2024 이하 구간, 날짜 미상, 기간 전체의 순서와 이름은 그대로다. 개별 연도 판정(isIndividualYearFilter 등)도 2025년 이상 네 자리 연도 전체에 맞게 한다. 목록은 지금처럼 앨범이 있는 구간만 보여준다.\n2) 랜덤 추천: 기간 선택지는 2025·2026을 항상 넣고 catalogFilterRows에 있는 2027년 이상 연도를 더한다. 나머지 고정 구간은 지금처럼 항상 보인다.\n3) 소비 통계 연도별: ~2024, 2025, 2026은 항상 나오고, 2027년 이후는 구매나 판매가 있는 해만 연도별로 한 줄씩 오름차순으로 나온다. 2027+ 줄은 없앤다. 미분류는 지금처럼 마지막이다.\n4) 소비 통계 월별: 버튼은 2025·2026과 구매(기기·액세서리)가 있는 2027년 이후 연도, 오름차순이다. 처음 선택은 구매가 있는 가장 최근 연도(2025년 이후 구매가 없으면 2026)다. 자료가 창을 연 뒤 늦게 도착하거나 바뀌어도 사용자가 고르지 않았으면 이 기준을 따르고, 고른 연도는 유지하며, 고른 연도가 목록에서 사라지면 기본값으로 돌아간다. 버튼이 늘어나 좁은 화면에서 넘치면 줄바꿈한다.\n5) 현재 날짜(new Date)로 연도를 만들지 않는다. 데이터에서만 만든다.",
+  "scope": {
+    "in": [
+      "src/app/headfi/spendingStats.ts",
+      "src/app/headfi/_components/HeadfiSpendingStatsModal.tsx (월별 연도 선택 부분만)",
+      "src/app/albums/utils.ts (기간 필터 부분만)",
+      "src/app/albums/_components/AlbumLotteryModal.tsx (기간 선택지만)"
+    ],
+    "out": [
+      "formYearsFromAlbum과 각 화면 폼 기본값 ['2026'] (다음 작업 B)",
+      "constants.ts의 albumYearOptions 등 안 쓰는 코드 삭제 (다음 작업 C)",
+      "STATS_MIN_YEAR, Footer, monthly-review-comment",
+      "useAlbumFilters의 기본 선택 규칙(최신 연도)",
+      "DB·API·문서·feature_list·HANDOFF.md"
+    ]
+  },
+  "done": [
+    "현재 데이터 범위(2026년까지)에서 연도별·월별·종류별 지출과 앨범 구간별 결과·선택지 순서가 수정 전과 같다",
+    "2027·2028년 앨범이 각 연도 구간에 들어가고 앨범 목록과 랜덤 추천 창의 선택지에 나온다",
+    "2027·2028년 구매가 연도별 표와 월별 차트에 나온다",
+    "구매 없이 판매만 있는 해도 연도별 표에 나오고, 연도별 순지출 합계가 전체 순지출과 같다",
+    "날짜가 없는 구매·앨범은 지금처럼 미분류·날짜 미상으로 나온다",
+    "연도를 추가하려고 코드를 고칠 곳이 두 기능에 남아 있지 않다",
+    "npx tsc --noEmit·npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약\n- spendingStats.ts: 연도 원장을 ~2024 / 연도별 Map(2025·2026 항상 포함, 2025년 이상은 데이터에서 추가) / 미분류로 바꿨다. yearly는 ~2024, 2025, 2026에 더해 2027년 이후 총지출 또는 판매가 0이 아닌 해만 오름차순으로 넣고 2027+ 줄은 없앴다. 미분류는 마지막. HeadfiSpendingStats에 monthlyYears(2025·2026 + 기기·액세서리 구매가 있는 2027년 이후, 오름차순)와 defaultMonthlyYear(2025년 이상 구매가 있는 가장 최근 연도, 없으면 2026)를 추가했고, monthlyByYear는 Record<number, …>로 monthlyYears마다 만든다.\n- HeadfiSpendingStatsModal.tsx: 사용자가 고른 연도(pickedMonthlyYear, 초기 null)만 state로 두고, 표시 연도는 고른 연도가 monthlyYears에 있으면 그 값, 아니면 stats.defaultMonthlyYear로 렌더 중에 계산한다(effect 없음). 그래서 자료가 늦게 오거나 바뀌어도 고르지 않았으면 기본값을 따르고, 고른 연도가 사라지면 기본값이 보인다. 버튼은 stats.monthlyYears로 그리고 컨테이너에 flex-wrap justify-end를 붙였다.\n- albums/utils.ts: INDIVIDUAL_YEAR_FILTERS·ALBUM_PERIOD_FILTER_OPTIONS를 지우고 buildAlbumPeriodFilterOptions(rows)를 추가했다(2026·2025 항상 + 행의 2025년 이상 연도, 최신순 → 고정 구간 → 기간 전체). isIndividualYearFilter는 네 자리 숫자이면서 2025 이상이면 true. buildDynamicYearOptions는 2025년 이상 발매 연도를 각각 개별 구간으로 최신순 앞에 두고, 그 뒤 기존 구간·날짜 미상·기간 전체 순서는 그대로다. classifyReleaseYear에서 2025·2026 분기를 빼고 release_date 연도 파싱을 parseReleaseYear로 묶었다(releaseYearFromAlbum이 이를 사용).\n- AlbumLotteryModal.tsx: 기간 선택지를 useMemo(buildAlbumPeriodFilterOptions(catalogFilterRows))로 바꿨다. 조회 추가 없음.\n- 연도 하한·항상 표시 연도(2025·2026)는 각 파일 상단 상수로만 남았다. 새 연도를 위해 고칠 곳은 없다.\n\n건너뛴 항목: 없음. formYearsFromAlbum의 ['2026'] 기본값은 scope.out이라 그대로 두었다.\n\n비교 결과(레포 밖 /tmp/t239, git show HEAD 사본 vs 수정본을 Node 25 타입 제거 실행으로 비교, 시드 고정 가짜 데이터)\n- 지출 2017~2026(기기 80·액세서리 30·판매 25건, 약 10%는 날짜 없음/공백, 판매가 0원 일부 포함): total 66,610,000원으로 동일. grossTotal·totalSales·unclassified, yearly, monthlyByYear[2025]·[2026], byCategory, byAccessory 모두 JSON 동일. yearly = ~2024 46,891,000 / 2025 5,323,000 / 2026 5,090,000 / 미분류 9,306,000. monthlyYears [2025, 2026], 기본 2026(기존 초기값과 같음).\n- 2028 구매(헤드폰 50만 3월, DAC 0원 7월, 케이블 7만 11월) + 2027 판매만 30만: yearly 라벨 ~2024, 2025, 2026, 2027, 2028, 미분류. 2027 = -300,000(총지출 0 − 판매 300,000), 2028 = 570,000. 연도별 순지출 합 66,880,000 = 전체 순지출 66,880,000. 월별 버튼 [2025, 2026, 2028](판매만 있는 2027은 없음), 기본 2028, 2028 월별 3월 500,000·11월 70,000.\n- 2027 구매만 있을 때: 버튼 [2025, 2026, 2027], 기본 2027. 2025년 이후 구매 없음 + 2027 판매만: 버튼 [2025, 2026], 기본 2026, 연도별에는 2027 줄 표시.\n- 앨범 200장(1985~2026, 날짜 null·빈 문자열 포함, 일부 All Time): buildDynamicYearOptions 동일 [2026, 2025, 2020 ~ 2024, 2010 ~ 2019, 2000 ~ 2009, ~1999, 날짜 미상, 기간 전체]. 모든 구간 + All Time·날짜 미상에서 albumMatchesYearFilter·albumMatchesLotteryYearFilter 결과 id 목록 동일(2025:16, 2026:16, 2020~2024:42, 2010~2019:28, 2000~2009:50, ~1999:24, 날짜 미상:24, 기간 전체:200, All Time:47). isIndividualYearFilter 결과 동일. 랜덤 추천 선택지 = 기존 ALBUM_PERIOD_FILTER_OPTIONS와 동일(행이 비어 있어도 동일).\n- 2027 앨범 1장, 2028 앨범 2장 추가: 목록 선택지 [2028, 2027, 2026, 2025, 2020 ~ 2024, …, 날짜 미상, 기간 전체], 랜덤 추천 선택지 [2028, 2027, 2026, 2025, 2020 ~ 2024, …, 기간 전체]. 2027 필터 1장(id 1000), 2028 필터 2장(id 1001, 1002), albumMatchesCatalogLotteryConditions도 같은 수. 기간 전체 203.\n\n검증: npx tsc --noEmit 오류 없음. npm run lint 0 errors, 3 warnings(match-map 3개 파일의 no-img-element, 이번 변경과 무관한 기존 경고).\n\ngit diff --stat (src): AlbumLotteryModal.tsx +7/-2, albums/utils.ts 51줄, HeadfiSpendingStatsModal.tsx 10줄, spendingStats.ts 61줄 — 4 files, 89 insertions(+), 42 deletions(-).\n\n약한 부분·확인하지 못한 것\n- 월별 연도: 고른 연도가 목록에서 사라지면 기본값이 보이지만 고른 값 state는 지우지 않는다. 그 연도가 다시 생기면 고른 값으로 돌아간다. 실제로는 기기 삭제 후 재등록 정도에서만 생긴다. 모달은 닫아도 언마운트되지 않으므로 고른 연도는 다시 열어도 유지된다(기존 동작과 같다).\n- '구매가 있는 해'는 가격과 무관하게 해당 연도 purchase_date를 가진 기기·액세서리가 있으면 친다(0원 구매도 버튼이 생긴다). 연도별 표의 2027년 이후 줄은 총지출 또는 판매가 0이 아닐 때만 나온다(0원 구매만 있는 해는 표에 안 나오지만 합계에는 영향 없음).\n- 랜덤 추천 창에서 2027 이상 연도를 고른 뒤 행이 다시 로드되며 그 연도가 사라지는 경우는 처리하지 않았다(열 때마다 필터가 초기화되므로 실사용 영향은 낮다).\n- 화면(줄바꿈 등)은 브라우저 확인 금지라 보지 못했다.\n\n플래너 확인·후속\n- 검수: 지적 7 / 반영 1 / 반박 6\n- 반영: 2027년 이후 0원(가격 미입력) 구매만 있으면 연도별 표에 그 해 줄이 빠짐 → 구매나 판매가 있는 해는 항상 표시(spendingStats.ts, 플래너 수정). 위 result의 '0원 구매만 있는 해는 표에 안 나온다'는 더 이상 맞지 않는다.\n- 반박·보류 6건은 docs/decisions.tsv D-054~D-057.\n- 실제 DB 비교(비로그인 조회): 앨범 900장의 모든 구간·선택지, 기기 159건의 지출 집계가 수정 전후 같다. 액세서리·판매는 로그인해야 읽을 수 있어 실제 데이터로 비교하지 못했고 가짜 데이터로만 확인했다.\n- 수정 후 tsc 통과, lint 오류 0(기존 경고 3)."
+}

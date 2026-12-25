@@ -47,18 +47,8 @@ export const LISTEN_HISTORY_RECEIVER_CATEGORIES = [
   '스피커',
 ] as const;
 
-export type ListenHistoryGearOption = {
-  id: number;
-  brand: string;
-  model: string;
-};
-
 export function formatListenHistoryOptionLabel(gear: { model: string }): string {
   return gear.model.trim() || '—';
-}
-
-export function formatListenHistoryGearName(gear: { brand: string; model: string }): string {
-  return `${gear.brand} ${gear.model}`.trim() || '—';
 }
 
 type ListenHistoryGearRow = {

@@ -10,8 +10,6 @@ export const HEADFI_CONNECTOR_OPTIONS = [
   'USB-C',
 ] as const;
 
-export type HeadfiConnector = (typeof HEADFI_CONNECTOR_OPTIONS)[number];
-
 export function normalizeHeadfiConnector(value: string | null | undefined): string | null {
   const trimmed = value?.trim() ?? '';
   if (!trimmed) return null;

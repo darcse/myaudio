@@ -319,19 +319,6 @@ export function sanitizeCoArtistsForSave(
   return out;
 }
 
-export function getAlbumArtistNames(
-  album: Pick<Album, 'artist' | 'co_artists'>,
-): string[] {
-  const names: string[] = [];
-  const primary = album.artist?.trim() ?? '';
-  if (primary) names.push(primary);
-  for (const entry of coArtistsFromAlbum(album)) {
-    const name = entry.name.trim();
-    if (name) names.push(name);
-  }
-  return names;
-}
-
 export function isVariousArtistName(name: string): boolean {
   const normalized = name.trim().toLowerCase().replace(/\s+/g, ' ');
   return normalized === 'various artist' || normalized === 'various artists';
@@ -652,19 +639,7 @@ export function albumMatchesLibraryTag(item: Album, tag: AlbumLibraryTag): boole
   return true;
 }
 
-export function albumMatchesLibraryConditions(
-  item: Album,
-  yearFilter: string,
-  tag: AlbumLibraryTag,
-): boolean {
-  if (!albumMatchesLibraryTag(item, tag)) return false;
-  if (tag === 'All Time') return true;
-  return albumMatchesYearFilter(item, yearFilter);
-}
-
 export type AlbumLotteryCatalogTag = '전체' | 'All Time';
-
-export const LOTTERY_CATALOG_TAGS: AlbumLotteryCatalogTag[] = ['전체', 'All Time'];
 
 export const ALL_GENRE1_FILTER = '전체 장르';
 

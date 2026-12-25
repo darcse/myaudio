@@ -393,18 +393,6 @@ export const POPULAR_ARTIST_TYPE_OPTIONS = [
 
 export const CLASSIC_ARTIST_TYPE_OPTIONS = ['연주자', '지휘자', '기타'] as const;
 
-export const ARTIST_TYPE_OPTIONS = [
-  '솔로',
-  '아이돌',
-  '밴드',
-  '걸스 밴드',
-  '그룹',
-  '연주자',
-  '지휘자',
-  '음악감독',
-  '기타',
-] as const;
-
 export function artistTypeOptionsForCatalog(scope: 'popular' | 'classic') {
   return scope === 'classic' ? CLASSIC_ARTIST_TYPE_OPTIONS : POPULAR_ARTIST_TYPE_OPTIONS;
 }
@@ -426,13 +414,3 @@ export function formatClassicFormLabel(value: string): string {
 export function isClassicInstrumentOption(value: string | null | undefined): boolean {
   return !!value && (CLASSIC_INSTRUMENT_OPTIONS as readonly string[]).includes(value);
 }
-
-export const albumYearOptions = [
-  '2026',
-  '2025',
-  '2020 ~ 2024',
-  '2010 ~ 2019',
-  '2000 ~ 2009',
-  '~1999',
-  '기간 전체',
-] as const;

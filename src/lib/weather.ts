@@ -12,18 +12,6 @@ type OpenMeteoCurrentResponse = {
   reason?: string;
 };
 
-export async function getWeatherFromCurrentLocation(): Promise<WeatherInfo | null> {
-  if (typeof navigator === 'undefined' || !navigator.geolocation) return null;
-  try {
-    const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5000 });
-    });
-    return await getCurrentWeather(position.coords.latitude, position.coords.longitude);
-  } catch {
-    return null;
-  }
-}
-
 export async function getCurrentWeather(lat: number, lon: number): Promise<WeatherInfo | null> {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`;
   listenContextLog('weather api request', {

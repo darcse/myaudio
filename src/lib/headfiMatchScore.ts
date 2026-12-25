@@ -9,8 +9,6 @@ import {
 
 export { parseFrInterpretationSummary } from '@/lib/headfiAlbumMatch';
 
-export type HeadfiMatchScoreMode = 'dac_amp' | 'headphone';
-
 export const HEADFI_CATEGORY_OPTIONS = [
   '헤드폰',
   '이어폰',
@@ -40,9 +38,7 @@ export const HEADFI_SALE_CATEGORY_OPTIONS = [
   HEADFI_SALE_ACCESSORY_CATEGORY,
 ] as const;
 
-export const DAC_AMP_ONLY_CATEGORIES = ['DAC', 'AMP', 'DAC/AMP'] as const;
 export const DAC_AMP_DAP_CATEGORIES = ['DAC', 'AMP', 'DAC/AMP', 'DAP'] as const;
-export const WIRED_HP_IEM_CATEGORIES = ['헤드폰', '이어폰'] as const;
 
 export function isDacAmpOnlyCategory(category: string | null | undefined): boolean {
   return category === 'DAC' || category === 'AMP' || category === 'DAC/AMP';
@@ -101,11 +97,6 @@ export function compressHeadfiAudioBands(item: Headfi): { low: string; mid: stri
     mid: avgScoreOrDash(item.midrange_body),
     high: avgScoreOrDash(item.treble_airiness, item.treble_smoothness),
   };
-}
-
-export function formatGenres(genres: string[] | null | undefined, max = 3): string {
-  if (!Array.isArray(genres) || genres.length === 0) return '-';
-  return genres.slice(0, max).join(', ');
 }
 
 function formatFormType(item: Headfi): string {

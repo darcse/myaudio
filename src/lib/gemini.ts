@@ -240,109 +240,6 @@ album_intro 작성 시 반드시 지킬 것:
   }
 }
 
-export async function recommendByMood(
-  mood: string,
-  moodText: string,
-  weather: { temperature: number; condition: string; description: string } | null,
-  albums: {
-    id: number;
-    artist: string | null;
-    album_name: string | null;
-    genre1: string | null;
-    genre2: string | null;
-  }[],
-  headphones: {
-    id: number;
-    brand: string;
-    model: string;
-    trait_warmth?: number | null;
-    trait_brightness?: number | null;
-    soundstage?: number | null;
-  }[],
-  timeSlot = '',
-): Promise<{ album_id: number | null; headphone_id: number | null; reason: string } | null> {
-  const albumList = albums
-    .map(
-      (a) =>
-        `ID:${a.id} | ${a.artist || ''} - ${a.album_name || ''} | ${a.genre1 || ''}${a.genre2 ? '/' + a.genre2 : ''}`,
-    )
-    .join('\n');
-
-  const formatMoodAxis = (value: number | null | undefined): string =>
-    value == null || !Number.isFinite(Number(value)) ? '모름' : String(value);
-
-  const headphoneList = headphones
-    .map(
-      (h) =>
-        `ID:${h.id} | ${h.brand} ${h.model} | 온도:${formatMoodAxis(h.trait_warmth)} 밝기:${formatMoodAxis(h.trait_brightness)} 무대감:${formatMoodAxis(h.soundstage)}`,
-    )
-    .join('\n');
-
-  const weatherDesc = weather
-    ? `${weather.description}, 기온 ${weather.temperature}°C`
-    : '날씨 정보 없음';
-
-  const prompt = `
-기분, 날씨, 시간대를 모두 종합해서 지금 이 순간에 가장 어울리는 정교한 추천을 해줘.
-
-지금 사용자의 상태:
-- 기분: ${mood} ${moodText ? `(추가 메모: ${moodText})` : ''}
-- 현재 날씨: ${weatherDesc}
-- 현재 시간대: ${timeSlot || '알 수 없음'}
-
-아래는 사용자가 등록한 앨범 목록이야:
-${albumList}
-
-아래는 사용자가 보유한 헤드폰 목록이야:
-${headphoneList}
-
-헤드폰 성향 스케일(품질이 아님):
-- 온도 trait_warmth: -2 차가움 ~ 0 중립 ~ +2 따뜻함
-- 밝기 trait_brightness: -2 어두움 ~ 0 중립 ~ +2 밝음
-- 무대감 soundstage: 1~10 품질, 값이 클수록 무대가 넓음
-- 값이 "모름"이면 그 축은 추정하지 말고 나머지 정보만 사용한다.
-
-1. 지금 이 순간 듣기 가장 좋은 앨범 1개
-2. 그 앨범과 기분/날씨에 가장 어울리는 헤드폰 1개
-3. 왜 이 조합이 어울리는지 한 문장
-
-reason 작성 시 헤드폰은 "브랜드 모델명" 형식으로만 언급하고 ID 번호는 쓰지 마.
-반드시 아래 JSON 형식으로만 답변해. 다른 텍스트는 절대 포함하지 마.
-{
-  "album_id": 앨범ID,
-  "headphone_id": 헤드폰ID,
-  "reason": "추천 이유 한 문장"
-}
-  `;
-
-  try {
-    const { text } = await generateGeminiText({
-      fnName: 'recommendByMood',
-      prompt,
-      googleSearch: true,
-    });
-    const jsonRaw = extractJsonObjectFromText(text);
-    if (!jsonRaw) return null;
-    const parsed = JSON.parse(jsonRaw) as {
-      album_id?: unknown;
-      headphone_id?: unknown;
-      reason?: unknown;
-    };
-    const validAlbumIds = albums.map((a) => a.id);
-    const validHeadphoneIds = headphones.map((h) => h.id);
-    const albumId = typeof parsed.album_id === 'number' ? parsed.album_id : null;
-    const headphoneId = typeof parsed.headphone_id === 'number' ? parsed.headphone_id : null;
-    return {
-      album_id: albumId != null && validAlbumIds.includes(albumId) ? albumId : null,
-      headphone_id: headphoneId != null && validHeadphoneIds.includes(headphoneId) ? headphoneId : null,
-      reason: typeof parsed.reason === 'string' ? parsed.reason : '',
-    };
-  } catch {
-    return null;
-  }
-}
-
-
 export async function recommendHeadfiListeningGenres(headphone: {
   brand: string;
   model: string;
@@ -982,27 +879,6 @@ export async function fetchAlbumTracklist(album: {
     }
     out.sort((a, b) => a.track_number - b.track_number);
     return out.length > 0 ? out : null;
-  } catch {
-    return null;
-  }
-}
-
-export async function generateMonthlyReviewComment(
-  year: number,
-  month: number,
-  activityText: string,
-  systemInstruction: string,
-): Promise<string | null> {
-  const trimmed = activityText.trim();
-  if (!trimmed) return null;
-  const user = `${year}년 ${month}월 활동:\n${trimmed}`;
-  try {
-    const { text } = await generateGeminiText({
-      fnName: 'generateMonthlyReviewComment',
-      prompt: user,
-      systemInstruction,
-    });
-    return text;
   } catch {
     return null;
   }

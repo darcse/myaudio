@@ -141,10 +141,6 @@ export function buildDiaryDayGroups(
     }));
 }
 
-export function formatDiaryGearLabel(gear: DiaryGearSummary): string {
-  return `${gear.brand} ${gear.model}`.trim() || '—';
-}
-
 export function getDiaryDayHeaderGradient(entries: DiaryListenEntry[]): string | null {
   return buildDiaryDayGradient(collectDiaryDayColors(entries));
 }

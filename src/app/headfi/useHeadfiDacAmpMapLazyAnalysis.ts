@@ -5,14 +5,6 @@ import type { Headfi } from './types';
 import { hasPositionCoordinates } from '@/lib/headfiPosition';
 import { isDacAmpDapCategory } from '@/lib/headfiMatchScore';
 
-export function triggerHeadfiMatchCacheClear(gearId: number) {
-  void fetch('/api/headfi-match-score', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ clearCacheForGearId: gearId }),
-  }).catch(() => {});
-}
-
 export function triggerHeadfiDacAmpPositionAnalysis(headfiId: number, force = false) {
   void fetch('/api/headfi-position', {
     method: 'POST',

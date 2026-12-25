@@ -33,14 +33,6 @@ export const HEADFI_SOUND_SCORE_COLUMNS = [
   ...LISTENING_TRAIT_FIELDS,
 ] as const;
 
-export const HEADFI_SOUND_SCORE_SELECT = [
-  'id',
-  'brand',
-  'model',
-  'category',
-  ...HEADFI_SOUND_SCORE_COLUMNS,
-].join(', ');
-
 function formatSoundScore(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(Number(value))) return '-';
   return String(value);

@@ -143,18 +143,6 @@ export function invalidateCatalogLibraryCache() {
   notify();
 }
 
-export function writeCatalogLibraryCache(data: CatalogLibraryData) {
-  reconcileCatalogAlbumDeletedMarks(data);
-  lastFetchedAt = Date.now();
-  cache = {
-    data,
-    stale: false,
-    inflight: null,
-    generation: cache.generation + 1,
-  };
-  notify();
-}
-
 async function fetchCatalogLibraryData(userId: string | null): Promise<CatalogLibraryData> {
   const client = createClient();
   const [albumRes, historyRes, artistsRes] = await Promise.all([

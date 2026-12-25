@@ -70,7 +70,7 @@ mylibrary / mybooks와 동일한 Supabase 인스턴스를 공유한다.
 | `album_listen_history` | 앨범 청취 이력 |
 | `album_mood_groups` | 무드보드 그룹 캐시 (9개 무드) |
 | `album_moods` | 사용자별 무드명 관리 |
-| `monthly_review_comments` | 월별 Archive Gemini 코멘트 캐시 (mybooks와 공용) |
+| `monthly_review_comments` | 월별 Archive Gemini 코멘트 캐시 (mybooks와 공용). 이 앱은 T-240부터 읽거나 쓰지 않는다 |
 
 ### 접근하지 않는 테이블 (mybooks 전용)
 `books`, `comics`, `photobook`, `book_highlights`, `book_stats_comments`
@@ -78,7 +78,6 @@ mylibrary / mybooks와 동일한 Supabase 인스턴스를 공유한다.
 ### 크로스 참조 (앱 내 허용)
 - `album.best_match_combo_id` → `headfi_combos.id`, `album.best_match_headphone_id` → `headfi.id` 참조 (베스트 매칭, FK on delete set null).
 - `headfi.ai_recommended_album_ids` → `album.id` 참조 (같은 앱 내)
-- 무드 추천 API는 album + headfi 테이블 동시 조회
 - 작곡가는 별도 테이블 없이 `album.composer` 문자열로 묶는다. 작곡가 프로필은 같은 이름의 `artists` 행을 공유한다.
 
 ### id 타입 (SQL 작성 시 확인 필수)
@@ -195,7 +194,7 @@ myaudio Archive는 아래 항목만 집계한다:
 - `album.manual_recommended_headphone_ids`는 레거시(앱에서 읽기·쓰기 안 함).
 - `album.score_critic*` 컬럼은 미사용.
 - **레거시 컬럼**: `headfi.cable`, `cable_price`, `eartip`, `eartip_price`, `accessory`, `accessory_price`는 더 이상 쓰지 않는다. 값은 모두 NULL로 비웠고 컬럼은 삭제하지 않고 남겨둔다. 통계와 상세 화면은 이 컬럼을 읽지 않는다.
-- 구 평점 컬럼: `bass_speed`, `dynamics_slam`, `tone_warmth`, `vocal_position`, `midrange_clarity`, `treble_brightness`, `timbre`. 폼·표시·AI·포지션·매칭·기분 추천 어디에서도 읽지 않는다. 같은 이름의 의미 변경은 하지 않고, 의미가 바뀌는 항목은 새 컬럼으로 추가한다.
+- 구 평점 컬럼: `bass_speed`, `dynamics_slam`, `tone_warmth`, `vocal_position`, `midrange_clarity`, `treble_brightness`, `timbre`. 폼·표시·AI·포지션·매칭 어디에서도 읽지 않는다. 같은 이름의 의미 변경은 하지 않고, 의미가 바뀌는 항목은 새 컬럼으로 추가한다.
 - 음색 문자열 컬럼: `headfi.temp`(온도), `headfi.bright`(밝기). 폼 입력, 상세 표시, AI 프롬프트, 매칭, 추천에서 읽거나 쓰지 않는다. 컬럼과 기존 값은 남겨둔다. 대체는 `trait_warmth` / `trait_brightness`.
 
 ### 무드 9개 고정

@@ -223,9 +223,3 @@ export async function fetchListenWeatherContext(): Promise<ListenWeatherContext>
 
   return { weather_condition: null, temperature: null };
 }
-
-export async function captureListenContextSnapshot(): Promise<ListenContextSnapshot> {
-  const captured_at = createListenCapturedAt();
-  const weather = await fetchListenWeatherContext();
-  return { captured_at, ...weather };
-}
