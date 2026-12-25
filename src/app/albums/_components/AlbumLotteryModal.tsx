@@ -15,9 +15,9 @@ import type { Album } from '../types';
 import {
   ALL_GENRE1_FILTER,
   ALL_PERIOD_YEAR_FILTER,
-  ALBUM_PERIOD_FILTER_OPTIONS,
   LOTTERY_ALBUM_TYPE_FILTER_OPTIONS,
   albumMatchesCatalogLotteryConditions,
+  buildAlbumPeriodFilterOptions,
   buildLotteryGenre1Options,
   type AlbumLotteryAlbumTypeFilter,
   type AlbumLotteryCatalogTag,
@@ -106,6 +106,11 @@ export function AlbumLotteryModal({
       albumTypeFilter: catalogAlbumTypeFilter,
     }),
     [catalogAlbumTypeFilter, catalogGenre1Filter, catalogTag, catalogYearFilter],
+  );
+
+  const catalogPeriodOptions = useMemo(
+    () => buildAlbumPeriodFilterOptions(catalogFilterRows),
+    [catalogFilterRows],
   );
 
   const catalogGenre1Options = useMemo(
@@ -423,7 +428,7 @@ export function AlbumLotteryModal({
                 onChange={(e) => setCatalogYearFilter(e.target.value)}
                 aria-label="기간 선택"
               >
-                {ALBUM_PERIOD_FILTER_OPTIONS.map((option) => (
+                {catalogPeriodOptions.map((option) => (
                   <option key={option} value={option}>
                     {option}
                   </option>

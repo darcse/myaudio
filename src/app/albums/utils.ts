@@ -536,7 +536,8 @@ export function albumToFormData(item: Album, overrides?: Partial<AlbumFormData>)
   };
 }
 
-export const INDIVIDUAL_YEAR_FILTERS = ['2026', '2025'] as const;
+const FIRST_INDIVIDUAL_YEAR = 2025;
+const ALWAYS_SHOWN_INDIVIDUAL_YEARS = [2026, 2025];
 
 export const YEAR_RANGE_FILTERS = [
   { label: '2020 ~ 2024', min: 2020, max: 2024 },
@@ -558,20 +559,38 @@ export function parseAlbumLibraryTag(value: unknown): AlbumLibraryTag {
   return '전체';
 }
 
-export const ALBUM_PERIOD_FILTER_OPTIONS: string[] = [
-  ...INDIVIDUAL_YEAR_FILTERS,
-  ...YEAR_RANGE_FILTERS.map((range) => range.label),
-  ALL_PERIOD_YEAR_FILTER,
-];
+function parseReleaseYear(releaseDate: string | null | undefined): number | null {
+  if (!releaseDate) return null;
+  const y = parseInt(releaseDate.substring(0, 4), 10);
+  return Number.isFinite(y) ? y : null;
+}
+
+function individualYearFilterLabels(years: Iterable<number>): string[] {
+  return [...new Set(years)].sort((a, b) => b - a).map(String);
+}
+
+export function buildAlbumPeriodFilterOptions(
+  rows: readonly Pick<Album, 'release_date'>[],
+): string[] {
+  const years = [...ALWAYS_SHOWN_INDIVIDUAL_YEARS];
+  for (const row of rows) {
+    const y = parseReleaseYear(row.release_date);
+    if (y != null && y >= FIRST_INDIVIDUAL_YEAR) years.push(y);
+  }
+  return [
+    ...individualYearFilterLabels(years),
+    ...YEAR_RANGE_FILTERS.map((range) => range.label),
+    ALL_PERIOD_YEAR_FILTER,
+  ];
+}
 
 const YEAR_FILTER_ORDER = [
-  ...INDIVIDUAL_YEAR_FILTERS,
   ...YEAR_RANGE_FILTERS.map((r) => r.label),
   UNKNOWN_YEAR_FILTER,
 ] as const;
 
 export function isIndividualYearFilter(filter: string): boolean {
-  return (INDIVIDUAL_YEAR_FILTERS as readonly string[]).includes(filter);
+  return /^\d{4}$/.test(filter) && Number(filter) >= FIRST_INDIVIDUAL_YEAR;
 }
 
 function releaseYearMatchesFilter(y: number, filter: string): boolean {
@@ -583,8 +602,6 @@ function releaseYearMatchesFilter(y: number, filter: string): boolean {
 }
 
 function classifyReleaseYear(y: number): (typeof YEAR_FILTER_ORDER)[number] | null {
-  if (y === 2026) return '2026';
-  if (y === 2025) return '2025';
   if (y >= 2020 && y <= 2024) return '2020 ~ 2024';
   if (y >= 2010 && y <= 2019) return '2010 ~ 2019';
   if (y >= 2000 && y <= 2009) return '2000 ~ 2009';
@@ -618,9 +635,7 @@ export function albumMatchesLotteryYearFilter(item: Album, filter: string): bool
 }
 
 export function releaseYearFromAlbum(item: Album): number | null {
-  if (!item.release_date) return null;
-  const y = parseInt(item.release_date.substring(0, 4), 10);
-  return Number.isFinite(y) ? y : null;
+  return parseReleaseYear(item.release_date);
 }
 
 export function albumMatchesYearFilter(item: Album, filter: string): boolean {
@@ -781,6 +796,7 @@ export function resolveClassicTitleSongLink(
 
 export function buildDynamicYearOptions(library: Album[]): string[] {
   const available = new Set<(typeof YEAR_FILTER_ORDER)[number]>();
+  const individualYears: number[] = [];
 
   library.forEach((a) => {
     if (!a.release_date) {
@@ -789,11 +805,18 @@ export function buildDynamicYearOptions(library: Album[]): string[] {
     }
     const y = releaseYearFromAlbum(a);
     if (y == null) return;
+    if (y >= FIRST_INDIVIDUAL_YEAR) {
+      individualYears.push(y);
+      return;
+    }
     const bucket = classifyReleaseYear(y);
     if (bucket) available.add(bucket);
   });
 
-  const options: string[] = YEAR_FILTER_ORDER.filter((label) => available.has(label));
+  const options: string[] = [
+    ...individualYearFilterLabels(individualYears),
+    ...YEAR_FILTER_ORDER.filter((label) => available.has(label)),
+  ];
   if (library.length > 0) options.push(ALL_PERIOD_YEAR_FILTER);
   return options;
 }

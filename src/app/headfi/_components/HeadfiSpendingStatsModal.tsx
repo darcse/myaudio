@@ -164,8 +164,12 @@ function CategorySpendingTable({ rows }: { rows: SpendingCategoryBucket[] }) {
 
 export function HeadfiSpendingStatsModal({ open, onClose, library, accessories, sales }: HeadfiSpendingStatsModalProps) {
   const [statsTab, setStatsTab] = useState<'period' | 'type'>('period');
-  const [monthlyYear, setMonthlyYear] = useState<2025 | 2026>(2026);
+  const [pickedMonthlyYear, setMonthlyYear] = useState<number | null>(null);
   const stats = useMemo(() => buildHeadfiSpendingStats(library, accessories, sales), [library, accessories, sales]);
+  const monthlyYear =
+    pickedMonthlyYear != null && stats.monthlyYears.includes(pickedMonthlyYear)
+      ? pickedMonthlyYear
+      : stats.defaultMonthlyYear;
 
   const monthlyChartData = useMemo<BarDatum[]>(
     () =>
@@ -235,8 +239,8 @@ export function HeadfiSpendingStatsModal({ open, onClose, library, accessories, 
 
           <div className="flex items-center justify-between gap-2 pt-2">
             <h3 className="text-sm font-semibold opacity-90">월별 구매액</h3>
-            <div className="flex gap-1">
-              {([2025, 2026] as const).map((year) => (
+            <div className="flex flex-wrap justify-end gap-1">
+              {stats.monthlyYears.map((year) => (
                 <button
                   key={year}
                   type="button"

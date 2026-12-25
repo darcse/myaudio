@@ -26,7 +26,9 @@ export type HeadfiSpendingStats = {
   totalSales: number;
   unclassified: number;
   yearly: SpendingYearBucket[];
-  monthlyByYear: Record<2025 | 2026, SpendingMonthBucket[]>;
+  monthlyYears: number[];
+  defaultMonthlyYear: number;
+  monthlyByYear: Record<number, SpendingMonthBucket[]>;
   byCategory: SpendingCategoryBucket[];
   byAccessory: SpendingCategoryBucket[];
 };
@@ -101,11 +103,13 @@ type YearParts = {
   sales: number;
 };
 
+const FIRST_INDIVIDUAL_YEAR = 2025;
+const ALWAYS_SHOWN_YEARS = [2025, 2026];
+const FALLBACK_MONTHLY_YEAR = 2026;
+
 type YearLedger = {
   through2024: YearParts;
-  year2025: YearParts;
-  year2026: YearParts;
-  after2026: YearParts;
+  byYear: Map<number, YearParts>;
   unclassified: YearParts;
 };
 
@@ -116,19 +120,20 @@ function emptyYearParts(): YearParts {
 function emptyYearLedger(): YearLedger {
   return {
     through2024: emptyYearParts(),
-    year2025: emptyYearParts(),
-    year2026: emptyYearParts(),
-    after2026: emptyYearParts(),
+    byYear: new Map(ALWAYS_SHOWN_YEARS.map((year) => [year, emptyYearParts()])),
     unclassified: emptyYearParts(),
   };
 }
 
 function yearPartsFor(ledger: YearLedger, year: number | null): YearParts {
   if (year == null) return ledger.unclassified;
-  if (year <= 2024) return ledger.through2024;
-  if (year === 2025) return ledger.year2025;
-  if (year === 2026) return ledger.year2026;
-  return ledger.after2026;
+  if (year < FIRST_INDIVIDUAL_YEAR) return ledger.through2024;
+  let parts = ledger.byYear.get(year);
+  if (!parts) {
+    parts = emptyYearParts();
+    ledger.byYear.set(year, parts);
+  }
+  return parts;
 }
 
 function toYearBucket(label: string, parts: YearParts): SpendingYearBucket {
@@ -142,7 +147,7 @@ function toYearBucket(label: string, parts: YearParts): SpendingYearBucket {
 
 function buildMonthlyBuckets(
   entries: { purchase_date: string | null | undefined; amount: number }[],
-  year: 2025 | 2026,
+  year: number,
 ): SpendingMonthBucket[] {
   const amounts = Array.from({ length: 12 }, () => 0);
   for (const entry of entries) {
@@ -204,6 +209,15 @@ export function buildHeadfiSpendingStats(
     yearPartsFor(ledger, parsePurchaseYear(item.purchase_date)).gross += amount;
   }
 
+  const purchaseYears = new Set<number>();
+  for (const entry of monthlyEntries) {
+    const year = parsePurchaseYear(entry.purchase_date);
+    if (year != null && year >= FIRST_INDIVIDUAL_YEAR) purchaseYears.add(year);
+  }
+  const monthlyYears = [...new Set([...ALWAYS_SHOWN_YEARS, ...purchaseYears])].sort((a, b) => a - b);
+  const defaultMonthlyYear =
+    purchaseYears.size > 0 ? Math.max(...purchaseYears) : FALLBACK_MONTHLY_YEAR;
+
   const grossTotal = total;
   let totalSales = 0;
 
@@ -216,13 +230,10 @@ export function buildHeadfiSpendingStats(
   }
 
   const unclassified = ledger.unclassified.gross - ledger.unclassified.sales;
-  const yearly: SpendingYearBucket[] = [
-    toYearBucket('~2024', ledger.through2024),
-    toYearBucket('2025', ledger.year2025),
-    toYearBucket('2026', ledger.year2026),
-  ];
-  if (ledger.after2026.gross > 0 || ledger.after2026.sales > 0) {
-    yearly.push(toYearBucket('2027+', ledger.after2026));
+  const yearly: SpendingYearBucket[] = [toYearBucket('~2024', ledger.through2024)];
+  const ledgerYears = [...ledger.byYear.keys()].sort((a, b) => a - b);
+  for (const year of ledgerYears) {
+    yearly.push(toYearBucket(String(year), ledger.byYear.get(year)!));
   }
   if (ledger.unclassified.gross !== 0 || ledger.unclassified.sales !== 0) {
     yearly.push(toYearBucket('미분류', ledger.unclassified));
@@ -278,10 +289,11 @@ export function buildHeadfiSpendingStats(
     totalSales,
     unclassified,
     yearly,
-    monthlyByYear: {
-      2025: buildMonthlyBuckets(monthlyEntries, 2025),
-      2026: buildMonthlyBuckets(monthlyEntries, 2026),
-    },
+    monthlyYears,
+    defaultMonthlyYear,
+    monthlyByYear: Object.fromEntries(
+      monthlyYears.map((year) => [year, buildMonthlyBuckets(monthlyEntries, year)]),
+    ),
     byCategory,
     byAccessory,
   };
