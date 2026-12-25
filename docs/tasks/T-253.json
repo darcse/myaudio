@@ -1,0 +1,30 @@
+{
+  "id": "T-253",
+  "feature_id": "ALBUM-068",
+  "reason": "spec-change",
+  "origin": "music-studio 태그 정비(900장) 뒤 JW 확정안",
+  "review": "codex",
+  "goal": "Constellation에서 댄스 팝 이중 계산과 억지 강한 연결을 없애고, 같은 genre1끼리 먼저 이어지게 한다.",
+  "context": "읽을 문서: docs/specs/constellation.md. 결정: D-084~D-086, D-091, D-092. 아카이브 관련 기록 없음(플래너 조회).\n플래너가 확인한 사실:\n- 현재 DB 900장으로 이 변경을 임시 복사본에서 돌려 JW의 기대 결과가 재현됨을 확인했다. 강한 연결 812개에서 785개, 다른 genre1끼리의 강한 연결 301개에서 200개. 다시 시뮬레이션하지 않아도 된다.\n- 이 레포에는 constellation 테스트 파일도 테스트 도구도 없다. 새로 만들지 않는다.\n- link.score는 buildNeighbors의 정렬에만 쓰이고 배치·그리기에는 쓰이지 않는다.\n설계 결정:\n1) tags.ts: SOFT_TAGS에 'Dance'를 추가한다.\n2) graph.ts buildConstellationNodes: 앨범별 features를 만든 직후, tagCounts에 세기 전에 'Dance Pop'과 'Dance'가 함께 있으면 'Dance'를 뺀다.\n3) graph.ts buildLinks: LinkCandidate에 rawScore(원래 코사인 유사도)를 추가한다. score는 sameValue(nodes[i].genre1, nodes[j].genre1) ? rawScore * 1.3 : rawScore 이다. 후보 정렬과 link.score는 score를 쓴다. tieBreak는 그대로 둔다.\n4) isStrong에 candidate.rawScore >= 0.2 조건을 더한다(가중치를 곱하기 전 값).\n5) 약한 연결은 기존대로 유지한다. closeness는 1.3배가 들어가지 않은 rawScore에 기존 boost를 곱한다. score를 쓰면 가중치가 겹쳐 고르는 상대가 바뀐다. genre2 fallback 후보의 rawScore는 score와 같은 0.1로 둔다.\n6) buildLinks 위 주석('태그 2개 이상이면 강한 연결')을 바뀐 조건에 맞게 한 줄로 고친다. 다른 주석은 늘리지 않는다.",
+  "scope": {
+    "in": [
+      "src/lib/constellation/tags.ts",
+      "src/lib/constellation/graph.ts"
+    ],
+    "out": [
+      "MERGED_TAGS·DROPPED_TAGS, 강한 연결 후보 4개, tieBreak, mergeRelationLinks, buildNeighbors",
+      "relations.ts, layout.ts, colors.ts, 화면 컴포넌트",
+      "DB·SQL, 문서·feature_list·decisions.tsv·HANDOFF.md, 패키지, 테스트 도구 추가"
+    ]
+  },
+  "done": [
+    "SOFT_TAGS에 'Dance'가 있다",
+    "한 앨범에 'Dance Pop'과 'Dance'가 함께 있으면 'Dance Pop'만 세고, 'Dance'만 있으면 그대로 센다",
+    "genre1이 같은 후보만 정렬 점수가 1.3배이고, genre1이 둘 다 null이면 가중치가 없다",
+    "rawScore가 0.2 미만인 후보는 강한 연결이 되지 않는다",
+    "약한 연결은 가중치 없는 점수로 고른다",
+    "npx tsc --noEmit, npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- tags.ts: SOFT_TAGS 끝에 'Dance' 추가.\n- graph.ts buildConstellationNodes: 앨범별 features를 만든 직후 'Dance Pop'이 있으면 features에서 'Dance'를 지운 뒤 tagCounts에 센다. 'Dance'만 있으면 그대로 센다.\n- graph.ts buildLinks: LinkCandidate에 rawScore 추가. rawScore는 기존 코사인 유사도, score는 sameValue(genre1, genre1)일 때만 rawScore*1.3(둘 다 null이면 sameValue가 false라 가중치 없음). 후보 정렬·link.score는 score 사용, tieBreak는 그대로.\n- isStrong에 candidate.rawScore >= 0.2 조건 추가.\n- 약한 연결 closeness는 candidate.rawScore * boost로 변경. genre2 fallback 후보는 rawScore·score 모두 0.1.\n- buildLinks 위 주석을 '태그 2개 이상이고 원래 점수 0.2 이상이면 강한 연결'로 한 줄 수정.\n건너뛴 항목: 없음. 데이터 시뮬레이션은 지시대로 하지 않음.\n검증: npx tsc --noEmit 통과(에러 0). npm run lint 통과(0 errors, 기존 headfi 파일 no-img-element 경고 3건만, 이번 변경과 무관).\ngit diff --stat: src/lib/constellation/graph.ts 19 ++++++++++++-------, src/lib/constellation/tags.ts 2 +-, 2 files changed, 13 insertions(+), 8 deletions(-).\n약한 부분·미확인: 약한 연결로 추가되는 link.score는 기존처럼 candidate.score(genre1이 같으면 1.3배 값)를 저장한다. 고르는 기준만 rawScore이고 저장 점수는 spec대로 score라 buildNeighbors 정렬에만 영향. 실제 데이터 결과·화면은 확인하지 않음(플래너 시뮬레이션 기준).\n검수: 지적 1 / 반영 0 / 반박 1 (codex gpt-6.2-sol medium)\n- 반박: 유사도가 수학적으로 정확히 0.2인 쌍이 부동소수점 오차로 탈락한다는 지적. 실제 후보 14,625쌍 중 0.2에서 1e-9 안에 드는 쌍이 0건이다(D-093).\n플래너 확인: 현재 DB 900장(청취 횟수 제외)으로 구현 코드와 사전 시뮬레이션의 노드·선이 완전히 같다. 강한 연결 812개에서 785개, 인맥 선 35개 유지. 화면은 확인하지 않았다."
+}

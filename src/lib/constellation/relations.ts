@@ -38,6 +38,7 @@ export const ARTIST_RELATIONS: readonly ArtistRelation[] = [
   { from: '・・・・・・・・・', to: 'RAY', type: 'lineage', label: '전신 · 멤버 우치야마 유아' },
   { from: 'Metallica', to: 'Megadeth', type: 'member', label: '전 멤버 · 데이브 머스테인' },
   { from: 'Metallica', to: 'Exodus', type: 'member', label: '전 멤버 · 커크 해밋' },
+  { from: 'Exodus', to: 'Slayer', type: 'member', label: '멤버 · Gary Holt' },
   { from: 'The Agonist', to: 'Arch Enemy', type: 'member', label: '전 보컬 · 알리사' },
   { from: 'AKB48', to: '乃木坂46', type: 'lineage', label: '아키모토 프로듀스 · 공식 라이벌' },
   { from: '乃木坂46', to: '櫻坂46', type: 'lineage', label: '사카미치 자매그룹' },

@@ -92,3 +92,10 @@ D-090	2026-12-25	금색(--gold)과 강조색(--accent)이 같은 심야 테마�
 D-091	2026-12-25	Constellation 연결에서 Dance를 넓은 태그로 옮기고 한 앨범에 Dance Pop과 Dance가 함께 있으면 Dance를 뺀다. genre1이 같으면 순서 점수를 1.3배 하고, 강한 연결은 가중치를 곱하기 전 유사도가 0.2 이상이어야 한다. 댄스 팝이 두 번 계산되고 4개를 채우려고 0.1 안팎의 상대까지 강한 연결이 되던 것을 막는다	JW 결정(music-studio 시뮬레이션), 플래너가 현재 DB로 재현	확정	T-253, ALBUM-068, lib/constellation
 D-092	2026-12-25	약한 연결은 1.3배 하지 않은 점수로 고른다. 약한 연결에는 이미 같은 genre1을 1.7배, genre2를 2.5배 하는 가중치가 있어 겹치면 고르는 상대가 바뀐다	플래너 판단(JW의 '약한 연결은 기존대로 유지'에 맞춤)	확정	T-253, lib/constellation/graph.ts
 D-093	2026-12-25	유사도 0.2 하한선 비교에 부동소수점 오차 보정을 넣지 않는다. 실제 후보 14,625쌍 중 0.2에서 1e-9 안에 드는 쌍이 없고 가장 가까운 쌍도 0.00002 떨어져 있다	codex 검수 T-253	거절	lib/constellation/graph.ts
+D-094	2026-12-26	Constellation 연결의 마지막 동점 기준을 배열 순서에서 출발·도착 이름 쌍 해시로 바꾼다. 청취 수가 같은 앨범은 id로 순서를 정한다. 입력 순서를 뒤집으면 105선이 바뀌던 것이 0이 되고 최대 차수가 17에서 12로 줄었다. 1팀에만 있는 특징은 절반만 친다	JW 지시(music-studio Codex 실측), 플래너가 현재 DB로 재현	확정	T-254, lib/constellation/graph.ts
+D-095	2026-12-26	강한 태그 연결로 나뉜 섬은 탈락한 강한 후보 중 점수가 가장 높은 것으로 잇는다. 강한 후보가 없는 섬(Rammstein·Nine Inch Nails·Marilyn Manson)은 억지로 잇지 않는다	JW 지시(music-studio Codex 실측)	확정	T-254, lib/constellation/graph.ts
+D-096	2026-12-26	강한 선의 인력을 0.06 + 0.04 * 유사도로 한다. 한 번의 배치로는 교차가 늘기도 해(1,319에서 1,374) 배치 24가지 평균으로 판단했다(1,418에서 1,333, 겹침 0)	JW 지시, 플래너 실측	확정	T-254, lib/constellation/layout.ts
+D-097	2026-12-26	Pop Punk를 Punk로도 세는 것 같은 파생 태그를 일괄 제한하지 않는다. LiSA·金月真美 2팀 섬이 새로 생긴다. 단발 피처링·곡 제공·세션은 인맥 선으로 넣지 않는다	JW 지시(music-studio Codex 실측)	보류	lib/constellation/tags.ts, relations.ts
+D-098	2026-12-26	0.2 하한선 근처의 부동소수점 오차를 보정하지 않는다(D-093 유지). 1팀 특징 감쇠 뒤에도 공통 특징이 있는 14,752쌍 중 0.2에 가장 가까운 쌍이 0.00005 떨어져 있고, 태그 순서를 뒤집어도 연결이 같다	codex 검수 T-254	거절	lib/constellation/graph.ts
+D-099	2026-12-26	점수 차가 1e-9 미만이면 동점으로 보고 장르·무드와 이름 해시로 정한다. 계산 순서에서 생기는 오차가 결과를 바꾸지 않게 하는 의도한 처리다	codex 검수 T-254	거절	lib/constellation/graph.ts
+D-100	2026-12-26	mergeRelationLinks에 넓은 태그 목록 인자를 더하지 않는다. 앱은 기본 목록만 쓰므로 buildLinks와 기준이 갈리는 경우가 없다	codex 검수 T-254	거절	lib/constellation/graph.ts

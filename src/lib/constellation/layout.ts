@@ -87,7 +87,7 @@ export function forceLayout(nodes: readonly LayoutNode[], links: readonly Conste
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const distance = Math.hypot(dx, dy) || 1;
-      const force = ((distance - a.R - b.R - 16) / distance) * (link.weak ? 0.05 : 0.08) * alpha;
+      const force = ((distance - a.R - b.R - 16) / distance) * (link.weak ? 0.05 : 0.06 + 0.04 * link.rawScore) * alpha;
       a.vx += dx * force;
       a.vy += dy * force;
       b.vx -= dx * force;

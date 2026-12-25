@@ -8,6 +8,7 @@
     "build:check": "BUILD_CHECK=true next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "tsx --test \"src/**/*.test.ts\"",
     "generate-icons": "node scripts/generate-pwa-icons.mjs",
     "snapshot:prompt": "tsx scripts/snapshot-combo-prompt.ts"
   },

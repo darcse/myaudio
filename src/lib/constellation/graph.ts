@@ -31,6 +31,7 @@ export interface ConstellationNode {
 export interface ConstellationLink {
   source: number;
   target: number;
+  rawScore: number;
   score: number;
   reasons: string[];
   weak: boolean;
@@ -120,7 +121,7 @@ export function buildConstellationNodes(
 
   const nodes: ConstellationNode[] = [];
   for (const [name, list] of albumsByArtist) {
-    const sortedAlbums = [...list].sort((a, b) => b.listens - a.listens);
+    const sortedAlbums = [...list].sort((a, b) => b.listens - a.listens || b.album.id - a.album.id);
     const listens = sortedAlbums.reduce((sum, item) => sum + item.listens, 0);
     const tagCounts = new Map<string, number>();
     for (const item of sortedAlbums) {
@@ -171,44 +172,71 @@ interface LinkCandidate {
   reasons: string[];
 }
 
-type LinkInputNode = Pick<ConstellationNode, 'tags' | 'tagShares' | 'genre1' | 'genre2' | 'mood' | 'listens'>;
+type LinkInputNode = Pick<
+  ConstellationNode,
+  'name' | 'tags' | 'tagShares' | 'genre1' | 'genre2' | 'mood' | 'listens'
+>;
 
-// 공통 태그를 드문 것일수록 크게 쳐서 가까운 상대를 고른다. 태그 2개 이상이고 원래 점수 0.2 이상이면 강한 연결
+function pairHash(from: string, to: string): number {
+  const text = `${from}\u0000${to}`;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  return hash >>> 0;
+}
+
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const sameValue = (a: string | null, b: string | null) => a !== null && a === b;
+const descending = (a: number, b: number) => Math.round(b * 1e9) - Math.round(a * 1e9);
+
+function createPairScorer(nodes: readonly LinkInputNode[], softTags: ReadonlySet<string>) {
+  const documentFrequency = new Map<string, number>();
+  nodes.forEach((node) => node.tags.forEach((tag) => documentFrequency.set(tag, (documentFrequency.get(tag) ?? 0) + 1)));
+  const inverseFrequency = (tag: string) => {
+    const frequency = documentFrequency.get(tag) ?? 1;
+    return Math.log(nodes.length / frequency) * (softTags.has(tag) ? 0.5 : 1) * (frequency === 1 ? 0.5 : 1);
+  };
+  const weight = (node: LinkInputNode, tag: string) => inverseFrequency(tag) * (node.tagShares[tag] ?? 0);
+  const norms = nodes.map(
+    (node) => Math.sqrt(node.tags.reduce((sum, tag) => sum + weight(node, tag) ** 2, 0)) || 1,
+  );
+  const tagSets = nodes.map((node) => new Set(node.tags));
+  return (i: number, j: number) => {
+    const reasons = nodes[j].tags
+      .filter((tag) => tagSets[i].has(tag))
+      .sort((a, b) => inverseFrequency(b) - inverseFrequency(a) || compareText(a, b));
+    const rawScore =
+      reasons.reduce((sum, tag) => sum + weight(nodes[i], tag) * weight(nodes[j], tag), 0) / (norms[i] * norms[j]);
+    const score = sameValue(nodes[i].genre1, nodes[j].genre1) ? rawScore * 1.3 : rawScore;
+    return { rawScore, score, reasons };
+  };
+}
+
+// 공통 태그를 드문 것일수록(1팀에만 있으면 절반) 크게 쳐서 가까운 상대를 고른다. 태그 2개 이상이고 원래 점수 0.2 이상이면 강한 연결
 export function buildLinks(
   nodes: readonly LinkInputNode[],
   softTagList: readonly string[] = SOFT_TAGS,
 ): ConstellationLink[] {
   const softTags = new Set(softTagList);
-  const documentFrequency = new Map<string, number>();
-  nodes.forEach((node) => node.tags.forEach((tag) => documentFrequency.set(tag, (documentFrequency.get(tag) ?? 0) + 1)));
-  const inverseFrequency = (tag: string) =>
-    Math.log(nodes.length / (documentFrequency.get(tag) ?? 1)) * (softTags.has(tag) ? 0.5 : 1);
+  const scorePair = createPairScorer(nodes, softTags);
   const isStrong = (candidate: LinkCandidate) =>
     candidate.reasons.length > 1 &&
     candidate.reasons.some((tag) => !softTags.has(tag)) &&
     candidate.rawScore >= 0.2;
-  const weight = (node: LinkInputNode, tag: string) => inverseFrequency(tag) * (node.tagShares[tag] ?? 0);
-  const norms = nodes.map(
-    (node) => Math.sqrt(node.tags.reduce((sum, tag) => sum + weight(node, tag) ** 2, 0)) || 1,
-  );
-  const sameValue = (a: string | null, b: string | null) => a !== null && a === b;
   const tieBreak = (self: LinkInputNode, other: LinkInputNode) =>
     (sameValue(self.genre2, other.genre2) ? 4 : 0) +
     (sameValue(self.genre1, other.genre1) ? 2 : 0) +
     (sameValue(self.mood, other.mood) ? 1 : 0);
+  const byPair = (index: number, a: number, b: number) =>
+    pairHash(nodes[index].name, nodes[a].name) - pairHash(nodes[index].name, nodes[b].name) ||
+    compareText(nodes[a].name, nodes[b].name);
 
   const candidates: LinkCandidate[][] = nodes.map(() => []);
   for (let i = 0; i < nodes.length; i++) {
-    const ownTags = new Set(nodes[i].tags);
     for (let j = i + 1; j < nodes.length; j++) {
-      const reasons = nodes[j].tags.filter((tag) => ownTags.has(tag));
-      if (!reasons.length) continue;
-      const rawScore =
-        reasons.reduce((sum, tag) => sum + weight(nodes[i], tag) * weight(nodes[j], tag), 0) / norms[i] / norms[j];
-      const score = sameValue(nodes[i].genre1, nodes[j].genre1) ? rawScore * 1.3 : rawScore;
-      reasons.sort((a, b) => inverseFrequency(b) - inverseFrequency(a));
-      candidates[i].push({ other: j, rawScore, score, reasons });
-      candidates[j].push({ other: i, rawScore, score, reasons });
+      const pair = scorePair(i, j);
+      if (!pair.reasons.length) continue;
+      candidates[i].push({ other: j, ...pair });
+      candidates[j].push({ other: i, ...pair });
     }
   }
 
@@ -217,29 +245,54 @@ export function buildLinks(
     const source = Math.min(index, candidate.other);
     const target = Math.max(index, candidate.other);
     const key = `${source}-${target}`;
-    if (!links.has(key))
-      links.set(key, { source, target, score: candidate.score, reasons: candidate.reasons, weak, relation: null });
+    const { rawScore, score, reasons } = candidate;
+    if (!links.has(key)) links.set(key, { source, target, rawScore, score, reasons, weak, relation: null });
   };
 
   candidates.forEach((list, index) =>
     list.sort(
       (a, b) =>
-        Math.round(b.score * 1e9) - Math.round(a.score * 1e9) ||
+        descending(a.score, b.score) ||
         tieBreak(nodes[index], nodes[b.other]) - tieBreak(nodes[index], nodes[a.other]) ||
-        a.other - b.other,
+        byPair(index, a.other, b.other),
     ),
   );
+  const parents = nodes.map((_, index) => index);
+  const findRoot = (index: number): number => {
+    let root = index;
+    while (parents[root] !== root) root = parents[root];
+    parents[index] = root;
+    return root;
+  };
   const linked = new Set<number>();
-  candidates.forEach((list, index) =>
-    list
-      .filter(isStrong)
-      .slice(0, 4)
-      .forEach((candidate) => {
-        addLink(index, candidate, false);
-        linked.add(index);
-        linked.add(candidate.other);
-      }),
-  );
+  const addStrong = (index: number, candidate: LinkCandidate) => {
+    addLink(index, candidate, false);
+    linked.add(index);
+    linked.add(candidate.other);
+    parents[findRoot(index)] = findRoot(candidate.other);
+  };
+  const strong = candidates.map((list) => list.filter(isStrong));
+  strong.forEach((list, index) => list.slice(0, 4).forEach((candidate) => addStrong(index, candidate)));
+
+  // 강한 태그 연결로 나뉜 섬은 탈락한 강한 후보 중 점수가 높은 것부터 이어 붙인다
+  strong
+    .flatMap((list, index) =>
+      list
+        .filter((candidate) => nodes[index].name < nodes[candidate.other].name)
+        .map((candidate) => ({ index, candidate })),
+    )
+    .sort(
+      (a, b) =>
+        descending(a.candidate.score, b.candidate.score) ||
+        tieBreak(nodes[b.index], nodes[b.candidate.other]) - tieBreak(nodes[a.index], nodes[a.candidate.other]) ||
+        pairHash(nodes[a.index].name, nodes[a.candidate.other].name) -
+          pairHash(nodes[b.index].name, nodes[b.candidate.other].name) ||
+        compareText(nodes[a.index].name, nodes[b.index].name) ||
+        compareText(nodes[a.candidate.other].name, nodes[b.candidate.other].name),
+    )
+    .forEach(({ index, candidate }) => {
+      if (findRoot(index) !== findRoot(candidate.other)) addStrong(index, candidate);
+    });
 
   const lonely = nodes.map((_, index) => index).filter((index) => !linked.has(index));
   lonely.forEach((index) => {
@@ -250,7 +303,7 @@ export function buildLinks(
       return candidate.rawScore * boost;
     };
     const nearest = [...candidates[index]]
-      .sort((a, b) => closeness(b) - closeness(a) || a.other - b.other)
+      .sort((a, b) => descending(closeness(a), closeness(b)) || byPair(index, a.other, b.other))
       .slice(0, 2);
     if (nearest.length) {
       nearest.forEach((candidate) => addLink(index, candidate, true));
@@ -261,7 +314,7 @@ export function buildLinks(
     nodes
       .map((node, other) => ({ node, other }))
       .filter((item) => item.other !== index && item.node.genre2 === genre2)
-      .sort((a, b) => b.node.listens - a.node.listens || a.other - b.other)
+      .sort((a, b) => b.node.listens - a.node.listens || byPair(index, a.other, b.other))
       .slice(0, 2)
       .forEach((item) => addLink(index, { other: item.other, rawScore: 0.1, score: 0.1, reasons: [genre2] }, true));
   });
@@ -269,12 +322,13 @@ export function buildLinks(
   return [...links.values()];
 }
 
-// 이름이 정확히 같은 원끼리만 잇는다. 이미 선이 있으면 관계 문구만 붙이고 강한 연결로 올린다
+// 이름이 정확히 같은 원끼리만 잇는다. 이미 선이 있으면 관계 문구만 붙이고 강한 연결로 올리고, 새 선은 공통 특징과 점수를 채운다
 export function mergeRelationLinks(
-  nodes: readonly Pick<ConstellationNode, 'name'>[],
+  nodes: readonly LinkInputNode[],
   links: readonly ConstellationLink[],
   relations: readonly ArtistRelation[],
 ): ConstellationLink[] {
+  const scorePair = createPairScorer(nodes, new Set(SOFT_TAGS));
   const indexByName = new Map(nodes.map((node, index) => [node.name, index]));
   const merged = links.map((link) => ({ ...link }));
   const linkByKey = new Map(merged.map((link) => [`${link.source}-${link.target}`, link]));
@@ -292,7 +346,7 @@ export function mergeRelationLinks(
       existing.weak = false;
       continue;
     }
-    const link: ConstellationLink = { source, target, score: 0, reasons: [], weak: false, relation: relation.label };
+    const link: ConstellationLink = { source, target, ...scorePair(source, target), weak: false, relation: relation.label };
     merged.push(link);
     linkByKey.set(key, link);
   }

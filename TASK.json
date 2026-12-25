@@ -1,30 +1,35 @@
 {
-  "id": "T-253",
+  "id": "T-254",
   "feature_id": "ALBUM-068",
   "reason": "spec-change",
-  "origin": "music-studio 태그 정비(900장) 뒤 JW 확정안",
+  "origin": "music-studio Codex(gpt-6.3-astra) 실측 검토, JW 지시",
   "review": "codex",
-  "goal": "Constellation에서 댄스 팝 이중 계산과 억지 강한 연결을 없애고, 같은 genre1끼리 먼저 이어지게 한다.",
-  "context": "읽을 문서: docs/specs/constellation.md. 결정: D-084~D-086, D-091, D-092. 아카이브 관련 기록 없음(플래너 조회).\n플래너가 확인한 사실:\n- 현재 DB 900장으로 이 변경을 임시 복사본에서 돌려 JW의 기대 결과가 재현됨을 확인했다. 강한 연결 812개에서 785개, 다른 genre1끼리의 강한 연결 301개에서 200개. 다시 시뮬레이션하지 않아도 된다.\n- 이 레포에는 constellation 테스트 파일도 테스트 도구도 없다. 새로 만들지 않는다.\n- link.score는 buildNeighbors의 정렬에만 쓰이고 배치·그리기에는 쓰이지 않는다.\n설계 결정:\n1) tags.ts: SOFT_TAGS에 'Dance'를 추가한다.\n2) graph.ts buildConstellationNodes: 앨범별 features를 만든 직후, tagCounts에 세기 전에 'Dance Pop'과 'Dance'가 함께 있으면 'Dance'를 뺀다.\n3) graph.ts buildLinks: LinkCandidate에 rawScore(원래 코사인 유사도)를 추가한다. score는 sameValue(nodes[i].genre1, nodes[j].genre1) ? rawScore * 1.3 : rawScore 이다. 후보 정렬과 link.score는 score를 쓴다. tieBreak는 그대로 둔다.\n4) isStrong에 candidate.rawScore >= 0.2 조건을 더한다(가중치를 곱하기 전 값).\n5) 약한 연결은 기존대로 유지한다. closeness는 1.3배가 들어가지 않은 rawScore에 기존 boost를 곱한다. score를 쓰면 가중치가 겹쳐 고르는 상대가 바뀐다. genre2 fallback 후보의 rawScore는 score와 같은 0.1로 둔다.\n6) buildLinks 위 주석('태그 2개 이상이면 강한 연결')을 바뀐 조건에 맞게 한 줄로 고친다. 다른 주석은 늘리지 않는다.",
+  "goal": "Constellation 연결이 입력 순서와 상관없이 같게 나오고, 허브 쏠림과 끊긴 섬이 줄며, 인맥 선에도 공통 태그가 보이게 한다.",
+  "context": "읽을 문서: docs/specs/constellation.md(새 규칙 반영됨). 결정: D-084~D-093, D-094~D-097. 아카이브 관련 기록 없음(플래너 조회).\n플래너가 확인한 사실(현재 DB 900장·청취 1,225건 시뮬레이션. 다시 돌리지 않아도 된다):\n- 지금 코드는 노드 순서를 뒤집으면 105선이 바뀐다. 아래 설계로 노드 순서·앨범 순서를 뒤집어도 차이 0, 강한 태그 연결 최대 차수 17 -> 12.\n- 구제되는 선은 3개(Kolokol-airattic, Doused-Slow Crush, AQ-yumegiwa last girl)이고 Rammstein·Nine Inch Nails·Marilyn Manson 3팀만 따로 남는다.\n- 인력 차등화는 배치 24가지 평균 교차 1,418 -> 1,333, 겹침 0.\n- Exodus·Slayer는 DB album.artist 표기와 같다. 이미 강한 태그 선이 있어 문구만 붙는다.\n- tsx는 이미 devDependency다. node:test를 tsx로 돌리면 '@/' 경로도 풀린다. 새 패키지는 넣지 않는다.\n설계 결정:\n1) graph.ts pairHash(from, to): 두 이름을 '\\u0000'으로 이은 문자열의 32비트 FNV-1a(Math.imul, >>> 0). 방향이 있다(출발 = 고르는 쪽). LinkInputNode에 name을 더한다.\n2) buildLinks의 마지막 동점 기준 a.other - b.other 3곳(강한 후보, 약한 후보, genre2 대체)을 모두 pairHash로 바꾸고, 해시가 같으면 이름 문자열 비교(< >)로 정한다. localeCompare는 쓰지 않는다. 점수·tieBreak 순서는 그대로다. 약한 후보의 closeness 비교도 강한 후보처럼 1e9 배 반올림으로 비교한다(더하는 순서에 따른 오차 방지).\n3) df=1 감쇠: documentFrequency가 1인 특징의 가중치에 0.5를 곱한다. SOFT_TAGS의 0.5와 겹치면 둘 다 곱한다.\n4) reasons 정렬은 지금처럼 드문 순이고 같으면 이름 문자열 비교로 정한다.\n5) 섬 구제: 아티스트별 상위 4개를 넣은 뒤, 강한 태그 연결만으로 연결 컴포넌트(union-find)를 만든다. 모든 isStrong 후보 쌍을 score 내림차순(같으면 tieBreak, 쌍 해시, 이름 순. 쌍은 이름이 앞선 쪽을 출발로 고정)으로 보면서 두 컴포넌트가 다를 때만 강한 연결로 추가하고 합친다. 약한 연결과 인맥 연결은 컴포넌트 계산에 넣지 않는다. 강한 후보가 없으면 잇지 않는다. 구제는 약한 연결 계산 전에 한다.\n6) 두 노드의 rawScore·score·reasons를 구하는 계산을 함수 하나로 빼서 buildLinks와 mergeRelationLinks가 함께 쓴다. mergeRelationLinks가 새로 추가하는 선은 이 값으로 reasons·rawScore·score를 채운다. 겹치는 특징이 없으면 reasons []·점수 0이다. 이미 있는 선은 지금처럼 문구와 weak만 바꾼다.\n7) ConstellationLink에 rawScore: number를 더한다. genre2 대체 선은 0.1이다.\n8) buildConstellationNodes의 앨범 정렬은 청취 수가 같으면 album.id 내림차순이다(대표 장르·무드가 입력 순서에 흔들리지 않게). 아티스트 노드 정렬은 바꾸지 않는다.\n9) layout.ts forceLayout: 강한 선의 0.08을 0.06 + 0.04 * link.rawScore로 바꾼다. 약한 선 0.05는 그대로다. score가 아니라 rawScore를 쓴다.\n10) relations.ts의 Metallica-Exodus 줄 다음에 { from: 'Exodus', to: 'Slayer', type: 'member', label: '멤버 · Gary Holt' }를 넣는다.\n11) 테스트: src/lib/constellation/graph.test.ts(node:test, node:assert/strict). package.json scripts에 \"test\": \"tsx --test \\\"src/**/*.test.ts\\\"\"를 더한다. 화면에 드러나는 결과로 검사하고 내부 함수를 테스트용으로 export하지 않는다.\n12) 주석은 바뀐 규칙에 맞게 기존 한 줄 주석만 고치거나 구제 부분에 한 줄만 더한다.\n참고 시제품: /Users/yooyoo/Library/Application Support/orca/chat-scratch/740757d5be40523b4cef51386fefc110/sim/src/lib/constellation/graph.ts. FLAGS·RESCUED·any는 실험용이니 옮기지 않는다.",
   "scope": {
     "in": [
-      "src/lib/constellation/tags.ts",
-      "src/lib/constellation/graph.ts"
+      "src/lib/constellation/graph.ts",
+      "src/lib/constellation/layout.ts",
+      "src/lib/constellation/relations.ts",
+      "src/lib/constellation/graph.test.ts(신규)",
+      "package.json(scripts.test만)"
     ],
     "out": [
-      "MERGED_TAGS·DROPPED_TAGS, 강한 연결 후보 4개, tieBreak, mergeRelationLinks, buildNeighbors",
-      "relations.ts, layout.ts, colors.ts, 화면 컴포넌트",
-      "DB·SQL, 문서·feature_list·decisions.tsv·HANDOFF.md, 패키지, 테스트 도구 추가"
+      "tags.ts(Pop Punk -> Punk 등 파생 태그 제한은 하지 않는다)",
+      "강한 연결 후보 4개, 0.2 하한선, 1.3배, tieBreak, buildNeighbors",
+      "화면 컴포넌트, 다른 인맥 추가, 새 패키지",
+      "DB·SQL, 문서·feature_list·decisions.tsv·HANDOFF.md"
     ]
   },
   "done": [
-    "SOFT_TAGS에 'Dance'가 있다",
-    "한 앨범에 'Dance Pop'과 'Dance'가 함께 있으면 'Dance Pop'만 세고, 'Dance'만 있으면 그대로 센다",
-    "genre1이 같은 후보만 정렬 점수가 1.3배이고, genre1이 둘 다 null이면 가중치가 없다",
-    "rawScore가 0.2 미만인 후보는 강한 연결이 되지 않는다",
-    "약한 연결은 가중치 없는 점수로 고른다",
-    "npx tsc --noEmit, npm run lint 통과"
+    "노드 순서나 앨범 순서를 뒤집어도 링크(양쪽 이름·weak·reasons)가 같다(테스트)",
+    "상위 4개에서 탈락한 강한 후보가 떨어진 두 섬을 잇고, 강한 후보가 없는 섬은 이어지지 않는다(테스트 2개)",
+    "태그 선이 없던 인맥 쌍의 새 선에 공통 특징이 reasons로 들어가고, 공통 특징이 없으면 빈 배열이다(테스트)",
+    "1팀에만 있는 특징의 가중치가 절반이다(테스트)",
+    "forceLayout의 강한 선 인력이 0.06 + 0.04 * rawScore다",
+    "relations.ts에 Exodus-Slayer가 있다",
+    "npm test, npx tsc --noEmit, npm run lint 통과"
   ],
   "status": "done",
-  "result": "변경 요약:\n- tags.ts: SOFT_TAGS 끝에 'Dance' 추가.\n- graph.ts buildConstellationNodes: 앨범별 features를 만든 직후 'Dance Pop'이 있으면 features에서 'Dance'를 지운 뒤 tagCounts에 센다. 'Dance'만 있으면 그대로 센다.\n- graph.ts buildLinks: LinkCandidate에 rawScore 추가. rawScore는 기존 코사인 유사도, score는 sameValue(genre1, genre1)일 때만 rawScore*1.3(둘 다 null이면 sameValue가 false라 가중치 없음). 후보 정렬·link.score는 score 사용, tieBreak는 그대로.\n- isStrong에 candidate.rawScore >= 0.2 조건 추가.\n- 약한 연결 closeness는 candidate.rawScore * boost로 변경. genre2 fallback 후보는 rawScore·score 모두 0.1.\n- buildLinks 위 주석을 '태그 2개 이상이고 원래 점수 0.2 이상이면 강한 연결'로 한 줄 수정.\n건너뛴 항목: 없음. 데이터 시뮬레이션은 지시대로 하지 않음.\n검증: npx tsc --noEmit 통과(에러 0). npm run lint 통과(0 errors, 기존 headfi 파일 no-img-element 경고 3건만, 이번 변경과 무관).\ngit diff --stat: src/lib/constellation/graph.ts 19 ++++++++++++-------, src/lib/constellation/tags.ts 2 +-, 2 files changed, 13 insertions(+), 8 deletions(-).\n약한 부분·미확인: 약한 연결로 추가되는 link.score는 기존처럼 candidate.score(genre1이 같으면 1.3배 값)를 저장한다. 고르는 기준만 rawScore이고 저장 점수는 spec대로 score라 buildNeighbors 정렬에만 영향. 실제 데이터 결과·화면은 확인하지 않음(플래너 시뮬레이션 기준).\n검수: 지적 1 / 반영 0 / 반박 1 (codex gpt-6.2-sol medium)\n- 반박: 유사도가 수학적으로 정확히 0.2인 쌍이 부동소수점 오차로 탈락한다는 지적. 실제 후보 14,625쌍 중 0.2에서 1e-9 안에 드는 쌍이 0건이다(D-093).\n플래너 확인: 현재 DB 900장(청취 횟수 제외)으로 구현 코드와 사전 시뮬레이션의 노드·선이 완전히 같다. 강한 연결 812개에서 785개, 인맥 선 35개 유지. 화면은 확인하지 않았다."
+  "result": "변경 요약:\n- graph.ts: pairHash(FNV-1a, '\\u0000' 연결, 방향 있음) 추가, LinkInputNode에 name 추가. 두 노드의 rawScore·score·reasons 계산을 createPairScorer로 빼서 buildLinks와 mergeRelationLinks가 함께 쓴다. df=1 특징은 0.5배(SOFT_TAGS 0.5와 곱). reasons는 드문 순, 같으면 이름 문자열 비교. 강한 후보·약한 후보·genre2 대체의 마지막 동점 기준을 pairHash -> 이름 비교로 교체, 약한 후보 closeness도 1e9 반올림 비교. 상위 4개 뒤 union-find로 강한 후보 쌍(이름이 앞선 쪽 출발)을 score·tieBreak·해시·이름 순으로 보며 다른 섬만 이어 붙이는 구제를 약한 연결 전에 넣었다. ConstellationLink에 rawScore 추가(genre2 대체 0.1). mergeRelationLinks의 새 선은 공통 특징·점수를 채운다(없으면 [], 0). 앨범 정렬은 청취 수 동점 시 album.id 내림차순.\n- layout.ts: 강한 선 인력 0.06 + 0.04 * link.rawScore. 약한 선 0.05 유지.\n- relations.ts: Metallica-Exodus 다음 줄에 Exodus-Slayer(member, '멤버 · Gary Holt').\n- graph.test.ts(신규): 6개 테스트(입력 순서 뒤집기와 대표 genre1·genre2·mood, 섬 구제(다리 후보 2개 중 점수 높은 것 1개만), 0.2 미만 강한 연결 제외, 강한 후보 없는 섬, 인맥 새 선 reasons, df=1 절반). package.json scripts.test 추가.\n\n지시와 다른 점(보고):\n- rawScore 분모를 '/ norms[i] / norms[j]'에서 '/ (norms[i] * norms[j])'로 바꿨다. 나눗셈 두 번은 i·j 순서에 따라 마지막 비트가 달라질 수 있어 노드 순서를 뒤집으면 rawScore 값이 미세하게 달라진다. 곱은 교환법칙이 정확히 성립한다. 값 차이는 부동소수 오차 수준.\n- mergeRelationLinks는 SOFT_TAGS 기본값으로 점수를 계산한다(buildLinks의 softTagList 인자를 받지 않음). 실제 호출부(buildConstellationGraph)는 둘 다 기본값이라 차이 없음.\n- 주석: buildLinks 기존 한 줄과 mergeRelationLinks 기존 한 줄을 고치고 구제 부분에 한 줄 추가.\n\n검증:\n- npm test: 6 pass, 0 fail. 동점 기준을 인덱스로, 구제를 끄고, df 감쇠를 끈 임시 변형에서는 순서·구제·df 테스트 3개가 실패하는 것을 확인한 뒤 원복했다.\n- 검수 보강(graph.test.ts만 수정): /tmp 복사본에 변형 4개를 각각 적용해 tsx --test로 돌렸다. album.id 동점 기준 제거 -> 순서 테스트 실패, 구제의 컴포넌트 검사 제거 -> 구제 테스트 실패(다리 2개 생김), 구제의 점수 정렬 제거 -> 구제 테스트 실패(쌍 해시가 작은 X1-Y1(약 0.25)이 X2-Y2(약 0.34) 대신 들어감), rawScore 0.2 하한 제거 -> 0.2 미만 테스트 실패. 변형 없는 복사본은 6개 모두 통과. 작업 트리 graph.ts는 건드리지 않았고 임시 파일은 지웠다.\n- npx tsc --noEmit: 오류 없음.\n- npm run lint: 0 errors, 3 warnings(기존 headfi/match-map의 no-img-element, 이번 변경과 무관).\n\ngit diff --stat(이번 작업 파일): package.json +1, graph.ts +93/-41, layout.ts 1줄, relations.ts +1, graph.test.ts 신규(untracked). docs·feature_list·decisions.tsv의 diff는 플래너 변경이며 건드리지 않았다.\n\n약한 부분·확인 못 한 것:\n- 전체 DB 시뮬레이션(105선 차이 0, 최대 차수 12, 구제 3선, 교차 수)은 돌리지 않았다. 플래너 확인 필요.\n- 컴포넌트 검사 변형은 '두 섬 사이 다리가 하나뿐인가'로만 잡는다. 같은 섬 안에서 상위 4개에서 탈락한 후보가 다시 들어오는지는 따로 검사하지 않는다(픽스처의 섬 안 후보가 모두 상위 4개에 들어감).\n- 순서 테스트는 genre2 대체(태그 없는 아티스트) 경로를 실제로 타지 않는다(태그 없는 아티스트도 genre2가 특징으로 들어가 후보가 생김). 그 경로의 동점은 byPair를 쓰도록 코드만 바꿨다.\n- 화면(constellationEngine·패널)에서 rawScore 추가와 인맥 선 reasons 표시는 브라우저로 확인하지 않았다.\n검수: 지적 4 / 반영 1 / 반박 3 (codex gpt-6.2-sol medium)\n- 반영: 규칙을 빼도 통과하던 테스트 공백(앨범 id 순서, 섬 검사, 구제 점수 순서, 0.2 하한). graph.test.ts. 공통 태그 표시 순서와 인맥 선 점수의 정확한 값은 테스트로 잡지 않는다.\n- 반박: 0.2 경계의 부동소수점 오차(D-098), 1e-9 미만 점수 차를 동점으로 보는 것(D-099), softTagList를 따로 넘길 때의 인맥 점수 기준(D-100).\n플래너 확인: 현재 DB 900장·청취 1,225건으로 선 849개(강한 829, 약한 20)가 시제품과 모두 같다. 노드·앨범 순서를 뒤집어도 차이 0, 강한 태그 연결 최대 차수 17 -> 12, 구제 3선, 원 겹침 0. build:check 통과. 에고 라이트(로그인, 1600px 어두운 테마)로 Queen·Exodus·자우림·Slow Crush·Rammstein·ILLIT 등 9팀의 패널과 전체 배치를 확인했다. 라이트 테마와 모바일은 보지 않았다."
 }

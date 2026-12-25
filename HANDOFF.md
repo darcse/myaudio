@@ -3,11 +3,11 @@
 > 갱신은 기능 단위 커밋·푸시 또는 기기·에이전트 전환 시점에만 한다. 통째로 덮어쓰고 누적하지 않는다. 50~100줄 이내.
 > 순서: TASK.json 갱신 → 이 파일 덮어쓰기 → 같은 커밋·푸시. 상태값·명세는 적지 않고 TASK id·feature id·경로로 가리킨다.
 
-- 갱신: 2026-12-25 / 에이전트: claude
+- 갱신: 2026-12-26 / 에이전트: claude
 
 ## 현재 상태
 
-- **T-253(ALBUM-068)** Constellation 연결 계산 개선: 배포 완료, JW 통과 확인. T-252(ALBUM-069)도 통과 상태다. 진행 중인 작업은 없다
+- **T-254(ALBUM-068·ALBUM-069)** Constellation 연결 안정화·섬 잇기·인맥 공통 태그: 구현·검수·에고 라이트 확인까지 끝났고 JW의 steps 확인이 남았다. 라이트 테마와 모바일은 보지 않았다
 - 관계를 추가할 때는 `src/lib/constellation/relations.ts`에 한 줄 넣는다. 이름은 DB의 `album.artist`와 정확히 같아야 하며(다르면 오류 없이 빠진다) 넣기 전에 DB와 대조한다
 
 - 미커밋으로 남는 것: `.claude/`, `docs/prototype/artist-graph/index.html`(아래 주의사항)
@@ -17,7 +17,8 @@
 - D-073·D-074 Constellation: 아티스트가 점, 공통 태그가 선. 태그는 DB를 바꾸지 않고 읽을 때만 정리한다. 메뉴는 옛 RecordShelf 자리
 - D-089·D-090 Constellation 인맥 연결: 늘 금색 선(A안), 데이터는 코드 파일, 겹치는 쌍은 선 하나. 심야는 금색과 강조색이 같아 고른 원의 태그 선을 본문색으로 그린다
 - D-084~D-086 Constellation 연결: music-studio 의견을 검토해 genre2 편입, 앨범 비중, 동점 기준, 넓은 태그 5개 제외를 반영했고 후보는 4개로 뒀다. 관계 연결은 T-252에서 더했다
-- D-091~D-093 Constellation 연결(T-253): Dance는 넓은 태그, Dance Pop과 겹치면 뺀다. genre1이 같으면 순서만 1.3배, 강한 연결은 곱하기 전 유사도 0.2 이상. 약한 연결은 곱하지 않은 점수로 고른다. 이 때문에 ILLIT의 강한 태그 연결은 츄 하나다(LE SSERAFIM 0.19, VIVIZ 0.14, aespa 0.12가 하한선 아래)
+- D-091~D-093 Constellation 연결(T-253): Dance는 넓은 태그, Dance Pop과 겹치면 뺀다. genre1이 같으면 순서만 1.3배, 강한 연결은 곱하기 전 유사도 0.2 이상. 약한 연결은 곱하지 않은 점수로 고른다.
+- D-094~D-100 Constellation(T-254): 동점은 이름 쌍 해시, 1팀 특징은 절반, 나뉜 섬은 강한 후보가 있을 때만 잇는다. 강한 선 인력은 유사도에 비례한다. 선 교차 수는 배치마다 편차가 커서(표준편차 약 117) 한 번의 배치로 비교하지 말고 여러 배치의 평균으로 본다. Pop Punk 같은 파생 태그 제한은 보류(D-097)
 - D-081 T-250 다음부터 코드 검수는 Codex(`--agent codex --model gpt-6.2-sol --effort medium`)에게 맡기고 사고 수준은 JW가 따로 말하지 않는 한 medium으로 한다(Gemini를 쓸 때도 Neon medium). Antigravity는 늘 느리다(JW, 2026-12-25). 사용량 부족으로 실패하면 JW에게 알린다
 - D-068·D-071 이미지 업로드 한도는 4MB이고 검사는 `src/lib/imageUploadFile.ts`를 화면·서버가 함께 쓴다(앨범 표지, 헤드파이 이미지, Works 표지). Works 표지는 용량만 검사한다. 배포 환경은 서버 액션이 던진 문구를 가리므로 사용자 안내는 화면에서 먼저 한다
 - D-067 앨범 상세·수정 창의 상태와 핸들러는 `src/app/albums/_hooks/useAlbumDetailEditor.ts`를 쓴다(인사이트 3곳·다이어리). 청취 통계·가사는 그대로, 홈·아티스트는 해당 화면을 고칠 때 옮긴다
@@ -58,7 +59,7 @@
 - 홈 `page.tsx`의 Promise는 reject하지 않아야 한다(`use()`가 던지면 오류 경계로 간다). 렌더마다 새 Promise를 만들지 않는다
 - TASK.json은 워커가 갱신하므로 쓰기 전에 항상 다시 읽는다(수정됨 오류가 반복됐다)
 - `feature_list/UX.json`은 4칸 들여쓰기가 섞여 있다. python json.dump로 통째로 다시 쓰지 말고 `"passes"` 문자열만 바꾼다
-- 한 줄 수정이 아니면 직접 구현하지 않는다. TASK.json을 쓰고 Cursor 워커(`--agent cursor --worktree current --keep-open`)에 넘긴다. TASK.json은 먼저 쓴 뒤에 워커를 띄운다. 같은 feature 후속은 직전 워커에 `send`
+- 한 줄 수정이 아니면 직접 구현하지 않는다. TASK.json을 쓰고 Cursor 워커(`--agent cursor --worktree current`, 끝나면 창이 닫히게 `--keep-open`은 붙이지 않는다)에 넘긴다. TASK.json은 먼저 쓴 뒤에 워커를 띄운다. 같은 feature 후속은 직전 워커에 `send`
 - 반박·보류 지적은 같은 커밋에 `docs/decisions.tsv`로 남긴다(회고 등급 standard)
 - 브라우저 확인은 건마다 JW 승인 후 에고 라이트로. 개발 서버는 JW가 띄운다
 - 파이썬 heredoc에 한글이 들어가면 인코딩 오류가 난 적이 있다. 스크립트는 파일로 쓰고(`# -*- coding: utf-8 -*-`) 실행한다
@@ -75,4 +76,4 @@
 
 ## 다음 첫 액션
 
-1. 정해진 다음 작업은 없다. JW에게 묻는다. 후보는 아티스트 노트 연동 재개(D-016, 헤르메스 draft 노트 작업이 끝났는지 먼저 확인)다
+1. JW가 ALBUM-068·ALBUM-069 steps를 확인하면 passes를 true로 바꾼다. 그다음 작업은 정해지지 않았으니 JW에게 묻는다. 후보는 아티스트 노트 연동 재개(D-016, 헤르메스 draft 노트 작업이 끝났는지 먼저 확인)다
