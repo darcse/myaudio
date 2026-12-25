@@ -7,7 +7,7 @@
 
 ## 현재 상태
 
-- 구현·검수·커밋 완료, JW 확인 전이라 passes는 false: **T-248(UX-027)**, **T-249(ALBUM-067)**, **T-250(BUG-027)**. 확인하지 못한 항목은 각 TASK result 끝에 있다(`docs/tasks/T-249.json`, `TASK.json`)
+- 완료(JW 통과 확인, 2026-12-25): **T-248(UX-027)**, **T-249(ALBUM-067)**, **T-250(BUG-027)**. 확인하지 못한 항목은 각 TASK result 끝에 있다(`docs/tasks/T-249.json`, `TASK.json`)
 - 다음 일: **Constellation 구조에 대한 music-studio의 의견 검토**(아래 다음 첫 액션)
 - 미커밋으로 남는 것: `.claude/`, `docs/prototype/artist-graph/index.html`(아래 주의사항)
 
@@ -78,4 +78,3 @@
 ## 다음 첫 액션
 
 1. JW에게 music-studio의 의견(붙여넣기 또는 파일 경로)을 받는다. `docs/specs/constellation.md`, `src/lib/constellation/tags.ts`, `graph.ts`를 읽고 의견을 하나씩 코드·DB 조회로 확인해 반영·보류·거절로 나눠 JW에게 보여준다. 결정 전에는 코드와 DB를 바꾸지 않는다
-2. UX-027·ALBUM-067·BUG-027의 passes는 JW 확인 뒤에 바꾼다
