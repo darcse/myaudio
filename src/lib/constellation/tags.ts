@@ -9,7 +9,7 @@ const DROPPED_TAGS = new Set([
 const MERGED_TAGS: Record<string, string[]> = {
   '60s Retro': ['Retro'], '70s Retro': ['Retro'], '80s Retro': ['Retro', 'Synth Pop'], Vintage: ['Retro'], '70s Disco': ['Disco'],
   'Disco Pop': ['Disco'], 'Nu-Disco': ['Disco'], 'French Touch': ['Disco'], 'French House': ['House'],
-  '70s Prog': ['Prog Rock'], Progressive: ['Prog Rock'], '70s Rock': ['Classic Rock'], '90s Rock': ['Alternative'], '90s Alt': ['Alternative'],
+  '70s Prog': ['Prog Rock'], Progressive: ['Prog Rock'], Prog: ['Prog Rock'], '70s Rock': ['Classic Rock'], '90s Rock': ['Alternative'], '90s Alt': ['Alternative'],
   '90s R&B': ['R&B'], 'Neo Soul': ['R&B', 'Soul'],
   '80s New Wave': ['New Wave', 'Synth Pop'], '80s Synth': ['Synth Pop'], '80s Idol': ['Kayokyoku'], '80s Pop': ['Kayokyoku'],
   'Classic Idol': ['Idol Pop'], 'Electro Pop': ['Synth Pop'], Technopop: ['Synth Pop'], 'Synth Rock': ['Electronic Rock'],
@@ -38,7 +38,7 @@ const MERGED_TAGS: Record<string, string[]> = {
 export const SOFT_TAGS: readonly string[] = [
   'Melodic', 'Dreamy', 'Vocal', 'Guitar', 'Band Sound', 'Acoustic', 'Piano', 'Synth', 'Technical', 'Theatrical', 'Raw', 'Retro',
   'Bright', 'Cute', 'Heavy', 'Groove', 'Atmospheric', 'Minimal', 'Melancholic', 'Instrumental', 'Storytelling', 'Youth',
-  'Orchestral', 'Vocal Harmony', 'Ballad', 'Organ', 'Anime', 'Electronic', 'Experimental',
+  'Vocal Harmony', 'Organ',
 ];
 
 export function tidyTags(tags: readonly string[]): string[] {

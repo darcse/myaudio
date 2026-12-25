@@ -7,19 +7,13 @@
 
 ## 현재 상태
 
-- 완료(JW 통과 확인, 2026-12-25): **T-248(UX-027)**, **T-249(ALBUM-067)**, **T-250(BUG-027)**. 확인하지 못한 항목은 각 TASK result 끝에 있다(`docs/tasks/T-249.json`, `TASK.json`)
-- 다음 일: **Constellation 구조에 대한 music-studio의 의견 검토**(아래 다음 첫 액션)
+- 구현·검수·커밋 완료, **JW 화면 확인 대기: T-251(ALBUM-068)** Constellation 연결 개선. `ALBUM-068`의 passes는 JW 확인 뒤에 바꾼다
 - 미커밋으로 남는 것: `.claude/`, `docs/prototype/artist-graph/index.html`(아래 주의사항)
-
-### music-studio 의견 검토에 필요한 사실
-
-- music-studio(`/Users/yooyoo/vibe/my/music-studio`)는 태그 지침 `.agents/skills/album-tagging/SKILL.md`와 `scripts/query-tags.mjs`(조회), `scripts/update-album-tags.mjs`(변경, `--dry-run` 있음, Classic 태그는 변경 불가)를 가진다
-- 기준이 다르다: 그 지침은 `Live`·`Best`·시대 태그와 `Vocal`·`Melodic`을 권하고, 그래프(`src/lib/constellation/tags.ts`)는 앞의 것을 빼고 뒤의 것은 절반만 친다. 태그는 검색에도 쓰여서 그래프에서 뺀다고 앨범에서 지울 이유는 아니다
-- 정할 것: `album.tags`를 실제로 바꿀지, `tags.ts` 규칙만 고칠지(D-074는 DB를 바꾸지 않기로 했다). DB를 바꾸면 태그 검색·헤드폰 매칭에도 영향이 있고, 먼저 CSV 백업을 받는다
 
 ## 핵심 결정 (최근)
 
 - D-073·D-074 Constellation: 아티스트가 점, 공통 태그가 선. 태그는 DB를 바꾸지 않고 읽을 때만 정리한다. 메뉴는 옛 RecordShelf 자리
+- D-084~D-086 Constellation 연결: music-studio 의견을 검토해 genre2 편입, 앨범 비중, 동점 기준, 넓은 태그 5개 제외를 반영했고 후보는 4개로 뒀다. 솔로·밴드·프로듀스 같은 관계 연결은 2차이며 관계 데이터가 정해지면 `buildConstellationGraph`에서 합친다
 - D-081 T-250 다음부터 코드 검수는 Codex(`--agent codex --model gpt-6.2-sol --effort medium`)에게 맡기고 사고 수준은 JW가 따로 말하지 않는 한 medium으로 한다(Gemini를 쓸 때도 Neon medium). Antigravity는 늘 느리다(JW, 2026-12-25). 사용량 부족으로 실패하면 JW에게 알린다
 - D-068·D-071 이미지 업로드 한도는 4MB이고 검사는 `src/lib/imageUploadFile.ts`를 화면·서버가 함께 쓴다(앨범 표지, 헤드파이 이미지, Works 표지). Works 표지는 용량만 검사한다. 배포 환경은 서버 액션이 던진 문구를 가리므로 사용자 안내는 화면에서 먼저 한다
 - D-067 앨범 상세·수정 창의 상태와 핸들러는 `src/app/albums/_hooks/useAlbumDetailEditor.ts`를 쓴다(인사이트 3곳·다이어리). 청취 통계·가사는 그대로, 홈·아티스트는 해당 화면을 고칠 때 옮긴다
@@ -77,4 +71,5 @@
 
 ## 다음 첫 액션
 
-1. JW에게 music-studio의 의견(붙여넣기 또는 파일 경로)을 받는다. `docs/specs/constellation.md`, `src/lib/constellation/tags.ts`, `graph.ts`를 읽고 의견을 하나씩 코드·DB 조회로 확인해 반영·보류·거절로 나눠 JW에게 보여준다. 결정 전에는 코드와 DB를 바꾸지 않는다
+1. JW에게 `/constellation` 확인 결과(`feature_list/ALBUM.json`의 ALBUM-068 steps)를 받는다. 통과면 passes를 true로 바꿔 커밋한다. 선이 너무 빽빽하다고 하면 `graph.ts`의 강한 연결 후보 수(`slice(0, 4)`)를 3으로 줄이는 안이 있다(슈게이즈 무리가 더 쪼개진다)
+2. music-studio가 관계 데이터를 정해 오면 2차(관계 연결)를 새 feature로 시작한다

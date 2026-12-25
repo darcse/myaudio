@@ -19,6 +19,7 @@ export interface ConstellationNode {
   genre2: string | null;
   mood: string | null;
   tags: string[];
+  tagShares: Record<string, number>;
   listens: number;
   radius: number;
   color: string;
@@ -119,11 +120,18 @@ export function buildConstellationNodes(
   for (const [name, list] of albumsByArtist) {
     const sortedAlbums = [...list].sort((a, b) => b.listens - a.listens);
     const listens = sortedAlbums.reduce((sum, item) => sum + item.listens, 0);
-    const rawTags = [
-      ...new Set(
-        sortedAlbums.flatMap((item) => (item.album.tags ?? []).map((tag) => tag.trim()).filter(Boolean)),
-      ),
-    ];
+    const tagCounts = new Map<string, number>();
+    for (const item of sortedAlbums) {
+      const features = new Set([
+        ...tidyTags((item.album.tags ?? []).map((tag) => tag.trim()).filter(Boolean)),
+        ...tidyTags((item.album.genre2 ?? '').split('/').map((part) => part.trim()).filter(Boolean)),
+      ]);
+      features.forEach((tag) => tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1));
+    }
+    const tagShares: Record<string, number> = {};
+    tagCounts.forEach((count, tag) => {
+      tagShares[tag] = count / sortedAlbums.length;
+    });
     let color = FALLBACK_NODE_COLOR;
     let palette: string[] = [];
     for (const item of sortedAlbums) {
@@ -141,7 +149,8 @@ export function buildConstellationNodes(
       genre1: mostFrequent(sortedAlbums.map((item) => item.album.genre1)),
       genre2: mostFrequent(sortedAlbums.map((item) => item.album.genre2)),
       mood: mostFrequent(sortedAlbums.map((item) => item.album.mood_name)),
-      tags: tidyTags(rawTags),
+      tags: [...tagCounts.keys()],
+      tagShares,
       listens,
       radius: nodeRadius(listens),
       color,
@@ -158,7 +167,7 @@ interface LinkCandidate {
   reasons: string[];
 }
 
-type LinkInputNode = Pick<ConstellationNode, 'tags' | 'genre1' | 'genre2' | 'listens'>;
+type LinkInputNode = Pick<ConstellationNode, 'tags' | 'tagShares' | 'genre1' | 'genre2' | 'mood' | 'listens'>;
 
 // 공통 태그를 드문 것일수록 크게 쳐서 가까운 상대를 고른다. 태그 2개 이상이면 강한 연결
 export function buildLinks(
@@ -172,9 +181,15 @@ export function buildLinks(
     Math.log(nodes.length / (documentFrequency.get(tag) ?? 1)) * (softTags.has(tag) ? 0.5 : 1);
   const isStrong = (candidate: LinkCandidate) =>
     candidate.reasons.length > 1 && candidate.reasons.some((tag) => !softTags.has(tag));
+  const weight = (node: LinkInputNode, tag: string) => inverseFrequency(tag) * (node.tagShares[tag] ?? 0);
   const norms = nodes.map(
-    (node) => Math.sqrt(node.tags.reduce((sum, tag) => sum + inverseFrequency(tag) ** 2, 0)) || 1,
+    (node) => Math.sqrt(node.tags.reduce((sum, tag) => sum + weight(node, tag) ** 2, 0)) || 1,
   );
+  const sameValue = (a: string | null, b: string | null) => a !== null && a === b;
+  const tieBreak = (self: LinkInputNode, other: LinkInputNode) =>
+    (sameValue(self.genre2, other.genre2) ? 4 : 0) +
+    (sameValue(self.genre1, other.genre1) ? 2 : 0) +
+    (sameValue(self.mood, other.mood) ? 1 : 0);
 
   const candidates: LinkCandidate[][] = nodes.map(() => []);
   for (let i = 0; i < nodes.length; i++) {
@@ -182,7 +197,8 @@ export function buildLinks(
     for (let j = i + 1; j < nodes.length; j++) {
       const reasons = nodes[j].tags.filter((tag) => ownTags.has(tag));
       if (!reasons.length) continue;
-      const score = reasons.reduce((sum, tag) => sum + inverseFrequency(tag) ** 2, 0) / norms[i] / norms[j];
+      const score =
+        reasons.reduce((sum, tag) => sum + weight(nodes[i], tag) * weight(nodes[j], tag), 0) / norms[i] / norms[j];
       reasons.sort((a, b) => inverseFrequency(b) - inverseFrequency(a));
       candidates[i].push({ other: j, score, reasons });
       candidates[j].push({ other: i, score, reasons });
@@ -197,7 +213,14 @@ export function buildLinks(
     if (!links.has(key)) links.set(key, { source, target, score: candidate.score, reasons: candidate.reasons, weak });
   };
 
-  candidates.forEach((list) => list.sort((a, b) => b.score - a.score || a.other - b.other));
+  candidates.forEach((list, index) =>
+    list.sort(
+      (a, b) =>
+        Math.round(b.score * 1e9) - Math.round(a.score * 1e9) ||
+        tieBreak(nodes[index], nodes[b.other]) - tieBreak(nodes[index], nodes[a.other]) ||
+        a.other - b.other,
+    ),
+  );
   const linked = new Set<number>();
   candidates.forEach((list, index) =>
     list

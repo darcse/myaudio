@@ -82,3 +82,8 @@ D-080	2026-12-25	아티스트 찾기의 combobox·화살표 이동은 T-249 범�
 D-081	2026-12-25	T-250 다음 작업부터 코드 검수는 Antigravity 대신 Codex(6.2 sol)에게 맡긴다. Antigravity 검수가 늘 늦다. 검수 사고 수준은 따로 지시가 없으면 medium(Gemini는 Neon medium)	JW 지시	확정	TASK review 필드, HANDOFF.md
 D-082	2026-12-25	앨범 상세를 DB에서 따로 불러오는 중에 닫거나 다른 앨범을 열면 늦은 응답이 화면을 덮을 수 있는 문제(openAlbumById)는 원래 있던 것이고 목록에 없는 앨범에서만 생겨 T-250에서 고치지 않는다	antigravity 검수 T-250	보류	AlbumsLibraryContent.tsx
 D-083	2026-12-25	주소를 replaceState로 지운 직후 router.push하는 순서는 바꾸지 않는다. 이동이 실패할 때만 옛 값이 되살아나며 화면에서 무드 이동과 뒤로 가기가 정상이었다	antigravity 검수 T-250	거절	AlbumsLibraryContent.tsx
+D-084	2026-12-25	Constellation 연결 계산에 genre2를 넣고, 태그는 아티스트 앨범 중 비중으로 치며, 점수가 같으면 장르·무드가 맞는 쪽을 먼저 고른다. SOFT_TAGS에서 Orchestral·Ballad·Anime·Electronic·Experimental을 뺀다. 아티스트당 강한 연결 후보는 4개로 둔다(3개로 줄이면 슈게이즈 최대 무리가 43명에서 24명으로 쪼개진다). DB 태그는 바꾸지 않는다	music-studio 의견, JW 결정(HTML 비교 샘플 확인)	확정	T-251, ALBUM-068, lib/constellation
+D-085	2026-12-25	SOFT_TAGS를 6개 정도로 더 줄이지 않고(외톨이 23명에서 21명으로만 줄고 Guitar·Piano 같은 넓은 태그가 강한 연결의 근거가 된다) idf 제곱도 완화하지 않는다(슈게이즈 조각이 5개에서 6개로 늘어난다)	music-studio 의견, JW 결정	거절	lib/constellation/tags.ts, graph.ts
+D-086	2026-12-25	외톨이 구제 방식은 genre2를 넣은 뒤 차이가 없어 바꾸지 않는다. 솔로·밴드·프로듀스 같은 관계 연결은 2차에서 관계 데이터가 정해지면 buildConstellationGraph에서 합치고, 쓰는 곳이 없는 kind 필드를 미리 만들지 않는다	music-studio 의견, JW 결정	보류	lib/constellation/graph.ts
+D-087	2026-12-25	아티스트의 대표 무드·장르가 동률일 때 앨범 입력 순서로 정해지는 것은 고치지 않는다. 앨범은 늘 created_at 순으로 불러오고 시각이 겹치는 앨범이 0건이며, 캐시 수정도 자리를 바꾸지 않는다	codex 검수 T-251	거절	lib/constellation/graph.ts
+D-088	2026-12-25	tagShares에 __proto__ 같은 이름의 방어를 넣지 않는다. 음악 태그·장르에 없는 이름이고 DB에도 0건이다	codex 검수 T-251	거절	lib/constellation/graph.ts
