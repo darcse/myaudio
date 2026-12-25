@@ -65,3 +65,4 @@ D-063	2026-12-25	재생바 앨범 상세에서 늦은 소개 응답이 편집 �
 D-064	2026-12-25	D-061의 애플뮤직 가져오기 문제는 T-242에서 고쳤다	JW 결정	확정	AlbumForm.tsx, AlbumTracksSection.tsx, BUG-023
 D-065	2026-12-25	D-063의 재생바 앨범 상세 덮어쓰기와 표지 업로드의 같은 문제는 T-243에서 고쳤다. 표지 업로드는 앨범 폼 안에서 처리한다	JW 결정	확정	GlobalAlbumDetailHost.tsx, albumCoverUpload.ts, BUG-024
 D-066	2026-12-25	애플뮤직 가져오기 중단이 useEffect 정리라 폼이 사라진 직후 아주 짧은 틈에 온 결과는 적용될 수 있다. T-243 범위 밖이라 다음에 이 부분을 고칠 때 useLayoutEffect로 옮긴다	codex 검수 T-243	보류	AlbumForm.tsx
+D-067	2026-12-25	D-060 갱신: 거의 같은 4곳(AlbumsTop·ArtistsTop·GenreStats·Diary)만 useAlbumDetailEditor로 묶었다(T-244). 청취 통계·가사는 그대로 두고 홈·아티스트는 해당 화면을 고칠 때 정리한다	JW 결정	확정	useAlbumDetailEditor.ts, DashboardContent.tsx, ArtistsLibraryContent.tsx

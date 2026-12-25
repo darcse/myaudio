@@ -11,9 +11,9 @@ import { useAuthState } from '@/hooks/useAuthState';
 import { AlbumDetailModal } from '@/app/albums/_components/AlbumDetailModal';
 import { AlbumForm } from '@/app/albums/_components/AlbumForm';
 import { AlbumPageHeader, AlbumSubHeader } from '@/app/albums/_components/AlbumPageHeader';
-import { useAlbumMutations } from '@/app/albums/_hooks/useAlbumMutations';
-import type { Album, AlbumFormData, SelectedAlbum } from '@/app/albums/types';
-import { albumToFormData, emptyAlbumFormData, getAlbumStatArtistNames } from '@/app/albums/utils';
+import { useAlbumDetailEditor } from '@/app/albums/_hooks/useAlbumDetailEditor';
+import type { Album } from '@/app/albums/types';
+import { getAlbumStatArtistNames } from '@/app/albums/utils';
 import { invalidateCatalogLibraryCache } from '@/lib/catalogLibraryCache';
 import {
   clampListenPeriodFilter,
@@ -58,10 +58,6 @@ export function AlbumDiaryContent() {
   const [periodFilter, setPeriodFilter] = useState<ListenPeriodFilter>(getDefaultListenPeriodFilter);
   const [sortOrder, setSortOrder] = useState<DiaryDaySortOrder>('desc');
   const [diaryView, setDiaryView] = useState<DiaryViewMode>('calendar');
-  const [viewingAlbum, setViewingAlbum] = useState<Album | null>(null);
-  const [albumFormItem, setAlbumFormItem] = useState<SelectedAlbum | null>(null);
-  const [albumFormData, setAlbumFormData] = useState<AlbumFormData>(emptyAlbumFormData);
-  const [audioTags, setAudioTags] = useState<string[]>([]);
   const [headfiOwnedHeadphones, setHeadfiOwnedHeadphones] = useState<
     { id: number; brand: string; model: string }[]
   >([]);
@@ -93,8 +89,6 @@ export function AlbumDiaryContent() {
     changeHeadphone,
     buildGearPayload,
   } = useListenHistoryGearForm(isAuthenticated);
-  const { isSaving, isDeleting, albumIntroLoading, saveAlbum, deleteAlbum, refreshAlbumIntro } =
-    useAlbumMutations({ isAuthenticated });
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
@@ -194,13 +188,27 @@ export function AlbumDiaryContent() {
       });
   }, [isAuthenticated]);
 
-  useEffect(() => {
-    if (!viewingAlbum?.id) {
-      setAudioTags([]);
-      return;
-    }
-    setAudioTags(viewingAlbum.audio_tags ?? []);
-  }, [viewingAlbum?.id, viewingAlbum?.audio_tags]);
+  const {
+    viewingAlbum,
+    setViewingAlbum,
+    albumFormItem,
+    setAlbumFormItem,
+    albumFormData,
+    setAlbumFormData,
+    audioTags,
+    isSaving,
+    isDeleting,
+    albumIntroLoading,
+    handleAlbumEditClick,
+    handleAlbumSave,
+    handleDeleteFromModal,
+    handleRefreshAlbumIntro,
+  } = useAlbumDetailEditor({
+    isAuthenticated,
+    setAlbums,
+    onCreated: fetchData,
+    onDeleted: fetchData,
+  });
 
   const yearOptions = useMemo(() => listStatsYears(), []);
   const monthOptions = useMemo(() => listStatsMonths(periodFilter.year), [periodFilter.year]);
@@ -262,7 +270,7 @@ export function AlbumDiaryContent() {
           setViewingAlbum(data as Album);
         });
     },
-    [albums],
+    [albums, setViewingAlbum],
   );
 
   const resetEditForm = () => {
@@ -354,63 +362,6 @@ export function AlbumDiaryContent() {
         </div>
       </div>
     ) : null;
-
-  const handleAlbumEditClick = () => {
-    if (!viewingAlbum) return;
-    if (isAuthenticated === false) {
-      toast.error('로그인이 필요합니다.');
-      return;
-    }
-    const item = viewingAlbum;
-    setViewingAlbum(null);
-    setAlbumFormItem(item);
-    setAlbumFormData(albumToFormData(item));
-  };
-
-  const handleAlbumSave = async () => {
-    if (!albumFormItem) return;
-    const result = await saveAlbum({ formItem: albumFormItem, formData: albumFormData });
-    if (result.status === 'updated') {
-      if (result.album) {
-        setAlbums((prev) => prev.map((album) => (album.id === result.album!.id ? result.album! : album)));
-        setViewingAlbum(result.album);
-        setAudioTags(result.album.audio_tags ?? []);
-      }
-      setAlbumFormItem(null);
-      return;
-    }
-    if (result.status === 'created') {
-      await fetchData();
-      setAlbumFormItem(null);
-    }
-  };
-
-  const handleDeleteFromModal = async () => {
-    const formId =
-      albumFormItem && 'id' in albumFormItem && typeof albumFormItem.id === 'number'
-        ? albumFormItem.id
-        : null;
-    const deletedId = formId ?? viewingAlbum?.id;
-    if (deletedId == null) return;
-    const deleted = await deleteAlbum({ albumId: deletedId });
-    if (!deleted) return;
-    setViewingAlbum(null);
-    setAlbumFormItem(null);
-    setAlbums((prev) => prev.filter((album) => album.id !== deletedId));
-    await fetchData();
-  };
-
-  const handleRefreshAlbumIntro = async () => {
-    if (!viewingAlbum) return;
-    await refreshAlbumIntro({
-      album: viewingAlbum,
-      onUpdated: (updated, tags) => {
-        setViewingAlbum(updated);
-        setAlbums((prev) => prev.map((album) => (album.id === updated.id ? updated : album)));
-        setAudioTags(tags);
-      },
-    });
-  };
 
   useEffect(() => {
     if (!editingEntry) return;

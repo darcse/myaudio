@@ -17,9 +17,8 @@ import {
 } from '@/lib/artistTasteScore';
 import { AlbumDetailModal } from '@/app/albums/_components/AlbumDetailModal';
 import { AlbumForm } from '@/app/albums/_components/AlbumForm';
-import { useAlbumMutations } from '@/app/albums/_hooks/useAlbumMutations';
-import type { Album, AlbumFormData, SelectedAlbum } from '@/app/albums/types';
-import { albumToFormData, emptyAlbumFormData } from '@/app/albums/utils';
+import { useAlbumDetailEditor } from '@/app/albums/_hooks/useAlbumDetailEditor';
+import type { Album } from '@/app/albums/types';
 import { ArtistDetailModal } from '@/app/artists/_components/ArtistDetailModal';
 import { ArtistProfileHero } from '@/app/artists/_components/ArtistProfileImage';
 import { applyAlbumNameRetarget } from '@/app/artists/lib/updateArtistNames';
@@ -114,16 +113,10 @@ export function ArtistsTopContent() {
   const [profileUrls, setProfileUrls] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [viewingAlbum, setViewingAlbum] = useState<Album | null>(null);
   const [viewingArtistName, setViewingArtistName] = useState<string | null>(null);
-  const [albumFormItem, setAlbumFormItem] = useState<SelectedAlbum | null>(null);
-  const [albumFormData, setAlbumFormData] = useState<AlbumFormData>(emptyAlbumFormData);
   const [headfiOwnedHeadphones, setHeadfiOwnedHeadphones] = useState<
     { id: number; brand: string; model: string }[]
   >([]);
-  const [audioTags, setAudioTags] = useState<string[]>([]);
-  const { isSaving, isDeleting, albumIntroLoading, saveAlbum, deleteAlbum, refreshAlbumIntro } =
-    useAlbumMutations({ isAuthenticated });
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
@@ -212,14 +205,6 @@ export function ArtistsTopContent() {
       });
   }, [isAuthenticated]);
 
-  useEffect(() => {
-    if (!viewingAlbum?.id) {
-      setAudioTags([]);
-      return;
-    }
-    setAudioTags(viewingAlbum.audio_tags ?? []);
-  }, [viewingAlbum?.id, viewingAlbum?.audio_tags]);
-
   const refreshScoreInputs = useCallback(async () => {
     const inputs = await fetchTasteScoreBatchInputs();
     if (!inputs) {
@@ -229,66 +214,31 @@ export function ArtistsTopContent() {
     setScoreInputs(inputs);
   }, []);
 
+  const {
+    viewingAlbum,
+    setViewingAlbum,
+    albumFormItem,
+    setAlbumFormItem,
+    albumFormData,
+    setAlbumFormData,
+    audioTags,
+    isSaving,
+    isDeleting,
+    albumIntroLoading,
+    handleAlbumEditClick,
+    handleAlbumSave,
+    handleDeleteFromModal,
+    handleRefreshAlbumIntro,
+  } = useAlbumDetailEditor({
+    isAuthenticated,
+    setAlbums,
+    onCreated: fetchData,
+    onDeleted: refreshScoreInputs,
+  });
+
   const closeAlbumModal = () => {
     setViewingAlbum(null);
     void refreshScoreInputs();
-  };
-
-  const handleAlbumEditClick = () => {
-    if (!viewingAlbum) return;
-    if (isAuthenticated === false) {
-      toast.error('로그인이 필요합니다.');
-      return;
-    }
-    const item = viewingAlbum;
-    setViewingAlbum(null);
-    setAlbumFormItem(item);
-    setAlbumFormData(albumToFormData(item));
-  };
-
-  const handleAlbumSave = async () => {
-    if (!albumFormItem) return;
-    const result = await saveAlbum({ formItem: albumFormItem, formData: albumFormData });
-    if (result.status === 'updated') {
-      if (result.album) {
-        setAlbums((prev) => prev.map((album) => (album.id === result.album!.id ? result.album! : album)));
-        setViewingAlbum(result.album);
-        setAudioTags(result.album.audio_tags ?? []);
-      }
-      setAlbumFormItem(null);
-      return;
-    }
-    if (result.status === 'created') {
-      await fetchData();
-      setAlbumFormItem(null);
-    }
-  };
-
-  const handleDeleteFromModal = async () => {
-    const formId =
-      albumFormItem && 'id' in albumFormItem && typeof albumFormItem.id === 'number'
-        ? albumFormItem.id
-        : null;
-    const deletedId = formId ?? viewingAlbum?.id;
-    if (deletedId == null) return;
-    const deleted = await deleteAlbum({ albumId: deletedId });
-    if (!deleted) return;
-    setViewingAlbum(null);
-    setAlbumFormItem(null);
-    setAlbums((prev) => prev.filter((album) => album.id !== deletedId));
-    await refreshScoreInputs();
-  };
-
-  const handleRefreshAlbumIntro = async () => {
-    if (!viewingAlbum) return;
-    await refreshAlbumIntro({
-      album: viewingAlbum,
-      onUpdated: (updated, tags) => {
-        setViewingAlbum(updated);
-        setAlbums((prev) => prev.map((album) => (album.id === updated.id ? updated : album)));
-        setAudioTags(tags);
-      },
-    });
   };
 
   const ranking = useMemo<RankedArtist[]>(() => {

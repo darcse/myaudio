@@ -1,0 +1,36 @@
+{
+  "id": "T-243",
+  "feature_id": "BUG-024",
+  "reason": "bug",
+  "origin": "codex 검수 T-242(D-063)와 표지 업로드의 같은 문제, JW 결정(2026-12-25): 한 작업으로 묶어 수정",
+  "review": "codex",
+  "goal": "늦게 온 결과가 지금 열린 앨범이 아닌 다른 앨범의 것이면 화면과 폼에 반영하지 않는다. 다른 앨범에 덮어써서 저장되는 일을 막는다.",
+  "context": "읽을 스펙: docs/specs/album.md(앨범 등록/수정 폼 순서), docs/specs/player.md(앨범 플레이어).\n과거 사례: 점진 표시로 바꾼 뒤 늦은 재조회가 다른 앨범을 덮는 경합을 고친 적이 있고, 이때 화면 갱신 가드가 DB 저장까지 막아 제거했다. 화면 갱신 가드와 데이터 저장은 분리한다 [진술] (출처 [[myaudio]]).\n\n확인한 사실(975de89 기준)\nA. 재생바 앨범 상세(src/components/GlobalAlbumDetailHost.tsx)\n- 저장 대상은 album state이고 폼 값은 formData state다. handleRefreshAlbumIntro의 onUpdated가 조건 없이 setAlbum(updated)·setAudioTags(tags)를 부른다. A에서 소개를 새로고침하고 닫은 뒤 B의 수정 창을 열면, 늦은 A 결과가 album을 A로 바꾼다. formData는 B 그대로라 저장하면 A 행에 B 내용이 들어간다.\n- handleSave와 handleDelete도 await 뒤 조건 없이 setAlbum·setAudioTags·setEditing(false)·closeAlbumDetail을 부른다. A를 저장·삭제하는 중에 닫고 B를 열면 B의 상세나 수정 창이 바뀌거나 닫힌다.\n- 무드 결과(onMoodAssigned)는 이미 id를 비교한다. 열린 앨범의 기준은 컨텍스트의 detailAlbumId다. 이 컴포넌트는 한 번 뜨면 계속 마운트돼 있어 언마운트로는 막을 수 없다.\n- 다른 화면은 저장 대상(albumFormItem 등)을 따로 보관해 이 덮어쓰기는 생기지 않는다.\nB. 표지 업로드\n- 부모 화면 10곳이 createAlbumCoverUploadHandler(setFormData)를 만들어 AlbumForm의 onImageUpload로 넘긴다. 업로드가 끝나면 폼이 닫혔거나 다른 앨범이 열려 있어도 cover_image_url을 넣는다.\n- 부모 10곳: DashboardContent, AlbumsLibraryContent, AlbumDiaryContent, AlbumStatsContent, ArtistsLibraryContent, AlbumsTopContent, ArtistsTopContent, GenreStatsContent, AlbumTrackListContent, GlobalAlbumDetailHost. HeadfiForm의 onImageUpload는 다른 것이니 건드리지 않는다.\n- uploadAlbumCoverImage는 서버 액션이라 중간에 취소할 수 없다. 결과를 버리면 파일은 저장소에 남는다(지금도 올린 뒤 저장하지 않으면 같다).\n- AlbumForm에는 앨범 id 기준으로 중단하는 selectedAlbumId effect가 T-242에서 생겼다.\n\n구현 내용\n1) GlobalAlbumDetailHost: 소개 갱신·저장·삭제 결과가 도착했을 때 그 앨범 id가 지금 열린 detailAlbumId와 같을 때만 album·audioTags·editing을 바꾸거나 상세를 닫는다. 같은 앨범을 닫았다 다시 연 경우의 결과는 반영해도 된다. DB 저장, 캐시 갱신, 토스트, 재생바 정보 갱신(patchCurrentMeta, 이미 앨범 id로 구분)은 막지 않는다.\n2) 표지 업로드 처리를 AlbumForm 안으로 옮기고 onImageUpload prop과 부모 10곳의 handler·import를 지운다. albumCoverUpload.ts는 필요하면 고쳐 쓴다.\n3) 업로드가 끝났을 때 폼이 언마운트됐거나 앨범 id가 바뀌었으면 폼 값에 넣지 않고, 진행 토스트만 닫는다(성공·실패 문구를 띄우지 않는다). 같은 앨범의 정보 객체만 바뀐 경우와 탭 이동은 지금처럼 넣는다. 업로드를 연달아 두 번 하면 나중에 고른 파일이 남는다.\n4) 폼을 닫지 않았을 때의 토스트 문구와 동작은 그대로다.",
+  "scope": {
+    "in": [
+      "src/components/GlobalAlbumDetailHost.tsx",
+      "src/app/albums/albumCoverUpload.ts",
+      "src/app/albums/_components/AlbumForm.tsx (표지 업로드 부분)",
+      "부모 화면 9곳의 표지 업로드 handler·import·onImageUpload prop 제거만"
+    ],
+    "out": [
+      "다른 화면에서 늦은 소개 결과가 닫은 상세 창을 다시 여는 문제",
+      "수정·저장·삭제 핸들러 공용화(다음 작업 T-244)",
+      "useAlbumMutations, actions.ts, AlbumPlayerContext",
+      "애플뮤직 가져오기(T-242에서 끝남)",
+      "헤드파이 이미지 업로드, 저장소에 남은 파일 정리",
+      "문서·feature_list·HANDOFF.md"
+    ]
+  },
+  "done": [
+    "재생바 상세에서 A의 소개를 새로고침하고 닫은 뒤 B의 수정 창을 열어도 저장 대상과 폼 값이 B로 유지되고, 저장하면 B에만 저장된다",
+    "A를 저장·삭제하는 중에 닫고 B를 열어도 B의 상세나 수정 창이 바뀌거나 닫히지 않고, A의 저장·삭제 자체는 끝까지 된다",
+    "상세를 닫지 않았을 때 소개 갱신·저장·삭제 결과가 지금처럼 바로 보인다",
+    "A 폼에서 표지를 올리는 중에 닫고 B 폼(수정·신규)을 열어도 B의 표지가 바뀌지 않고, 진행 토스트가 남지 않는다",
+    "폼을 닫지 않으면 표지 업로드와 토스트가 지금과 같고 연달아 올리면 나중 파일이 남는다",
+    "AlbumForm을 쓰는 10곳 모두에서 표지 업로드가 동작하고 onImageUpload가 앨범 쪽에 남아 있지 않다",
+    "npx tsc --noEmit·npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약\n- GlobalAlbumDetailHost: detailAlbumIdRef(useLayoutEffect로 detailAlbumId와 동기화)를 두고, 결과가 도착한 시점에 ref.current와 요청한 앨범 id를 비교한다. 소개 갱신 onUpdated는 id가 다르면 setAlbum·setAudioTags를 하지 않는다. handleSave는 await 뒤 isOpen을 계산해 setAlbum·setAudioTags·setEditing(false)만 isOpen일 때 하고 patchCurrentMeta는 항상 부른다. handleDelete는 id가 같을 때만 closeAlbumDetail을 부른다. DB 저장·삭제·캐시·토스트(useAlbumMutations 안)는 건드리지 않았다. 표지 handler·import·onImageUpload prop 제거.\n- albumCoverUpload.ts: createAlbumCoverUploadHandler를 useAlbumCoverUpload(setFormData, albumId) 훅으로 바꿨다. generationRef는 [albumId] effect의 cleanup(언마운트·id 변경)에서 1 올리고, 업로드 시작 때 값을 잡아 끝났을 때 현재 값과 다르면 폼 값을 넣지 않고 toast.dismiss만 한다(성공·실패 문구 없음). 연달아 올릴 때는 latestSeqRef·appliedSeqRef로 먼저 고른 파일이 나중에 도착하면 버리고 진행 토스트만 닫는다. 그 외 문구·동작은 기존과 같다.\n- AlbumForm: onImageUpload prop 제거, useAlbumCoverUpload(setFormData, selectedAlbumId)를 써서 파일 input onChange에 연결.\n- 부모 9곳(DashboardContent, AlbumsLibraryContent, AlbumDiaryContent, AlbumStatsContent, ArtistsLibraryContent, AlbumsTopContent, ArtistsTopContent, GenreStatsContent, AlbumTrackListContent): import·handler·onImageUpload prop 3줄씩만 삭제. HeadfiForm 쪽 onImageUpload는 그대로.\n\n비교 기준 id 코드 경로\n- 호스트: 콜백·핸들러는 album.id(요청 대상)만 클로저로 잡고, 비교 상대는 detailAlbumIdRef.current를 await 뒤에 읽는다. ref는 컨텍스트 detailAlbumId가 바뀐 렌더의 커밋 단계(useLayoutEffect)에서 갱신되므로, 클로저가 만들어진 때의 detailAlbumId가 아니라 결과 도착 시점의 열린 앨범이다.\n- 표지: 업로드 시작 때 잡는 것은 generation 숫자뿐이고, 도착 시 generationRef.current(언마운트·selectedAlbumId 변경 때 증가)와 비교한다. 같은 id의 새 selectedItem 객체나 탭 이동은 effect 의존값(albumId)이 그대로라 증가하지 않는다.\n\n순서별 실행 결과(/tmp/t243-sim/sim.mjs, 위 코드 경로를 그대로 옮기고 가짜 응답으로 실행, 21/21 PASS)\n- 소개 갱신: 닫지 않음 PASS(바로 반영) / 닫고 B 상세 PASS(B 유지, A DB 갱신됨) / 닫고 A 다시 열기 PASS(반영) / B 수정 창 연 상태 PASS(B 폼 유지, 이어서 저장하면 B 행에만 저장)\n- 저장: 같은 4가지 PASS(닫고 B를 열면 B 상세·수정 창 유지, A 저장·patchCurrentMeta는 실행됨)\n- 삭제: 같은 4가지 PASS(닫고 B를 열면 B가 닫히지 않음, A 삭제는 실행됨. A 다시 열기면 닫힘)\n- 표지: 닫지 않음 PASS(값·성공 토스트) / 닫고 B 수정·신규 PASS(B 값 유지, 토스트 없음) / 마운트 유지 + id 변경 PASS / 같은 id 새 객체 PASS(반영) / 연달아 두 번 순서대로·역순 PASS(나중 파일 남음, 로딩 토스트 남지 않음) / 실패 후 닫힘 PASS(토스트 없음) / 실패·닫지 않음 PASS(기존 에러 토스트)\n- 대조: 소개 갱신 가드와 표지 가드를 뺀 사본으로 돌리면 refresh 2건, cover 4건이 FAIL해 시뮬레이션이 원래 문제를 잡는 것을 확인했다(사본은 삭제).\n\n검증\n- npx tsc --noEmit: 오류 없음\n- npm run lint: 0 errors, 3 warnings(headfi/match-map의 no-img-element, 이번 변경과 무관한 기존 경고)\n- 둘 다 구현 후 한 번씩 동시에 실행\n\ngit diff --stat (src)\n12 files changed, 47 insertions(+), 50 deletions(-). GlobalAlbumDetailHost +17/-10, albumCoverUpload.ts +27/-1, AlbumForm +3/-3, 부모 9곳 각 -4.\n\n건너뛴 항목: 없음\n\n약한 부분·확인하지 못한 것\n- 시뮬레이션은 로직을 옮긴 모델이라 실제 React 렌더·sonner·서버 액션으로 확인한 것은 아니다. 브라우저 확인은 하지 않았다(JW 확인 필요: 재생바 상세 A 소개 새로고침 → 닫기 → B 수정 → 저장, 표지 업로드 중 닫고 다른 앨범 폼 열기).\n- 닫은 폼의 늦은 업로드는 진행 토스트가 결과 도착 때 닫힌다. 그 사이(업로드 중)에는 B 폼 위에 A의 '올리는 중' 토스트가 보인다(context 3번 문구대로 도착 때 닫음).\n- 먼저 고른 파일이 나중에 도착해 버려질 때 성공 토스트 대신 진행 토스트만 닫는다. 순서대로 도착하면 기존처럼 성공 토스트 두 개다.\n- isSaving·isDeleting·albumIntroLoading은 useAlbumMutations 공용 상태라, A 저장·삭제 중에 B를 열면 B의 저장·삭제 버튼이 진행 중 표시될 수 있다(scope.out인 useAlbumMutations라 손대지 않음).\n- detailAlbumIdRef는 커밋 시점에 갱신되므로 closeAlbumDetail 호출과 그 커밋 사이(같은 틱)에 결과가 도착하면 이전 id로 비교된다. 이 경우 album·editing은 이어지는 detail effect가 다시 초기화하지만, 삭제 결과가 B 열기와 그 커밋 사이에 오면 closeAlbumDetail이 B를 닫을 수 있다. 실제로 생기기 어려운 틈이라 그대로 뒀다.\n\n플래너 추가 수정: onAlbumPatch(AI 헤드폰 추천·트랙 정보·무드 변경 결과)도 확인 없이 setAlbum을 불러 같은 덮어쓰기가 가능했다. detailAlbumIdRef와 id가 같을 때만 반영하게 했다. patchCurrentMeta는 그대로 부른다.\n\n검수: 지적 2 / 반영 2 / 반박 0 (codex)\n- 반영 1: 신규 폼이 열린 채 신규 등록을 다시 실행하면 null → null이라 앞 표지가 새 폼에 들어갔다. 수정은 앨범 id, 신규는 selectedItem 객체(등록을 누를 때마다 새로 생김)로 구별하게 했다(AlbumForm의 formTarget). 같은 값을 쓰는 애플뮤직 가져오기 중단에도 함께 적용된다.\n- 반영 2: 화면에서 폼이 사라진 뒤 정리 effect가 돌기 전의 짧은 틈에 온 결과가 적용됐다. 정리를 useLayoutEffect로 옮겼다.\n- 플래너 확인: 실제 훅을 React StrictMode에서 가짜 업로드로 실행해 7개 순서 모두 통과(신규→신규, 신규→수정, id 변경, 폼 닫힘, 같은 대상 유지). 수정 뒤 tsc 오류 0, lint 0 errors(기존 경고 3).\n- 남은 것: 애플뮤직 가져오기 중단은 아직 useEffect라 반영 2와 같은 짧은 틈이 있다(scope.out). 실제 화면 확인은 하지 않았다."
+}
