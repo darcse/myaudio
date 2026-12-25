@@ -7,7 +7,7 @@
 
 ## 현재 상태
 
-- **T-253(ALBUM-068)** Constellation 연결 계산 개선: 구현·검수·커밋 완료, JW 화면 확인 대기. steps가 바뀌어 passes를 false로 되돌렸다. T-252(ALBUM-069)는 통과 상태다
+- **T-253(ALBUM-068)** Constellation 연결 계산 개선: 배포 완료, JW 통과 확인. T-252(ALBUM-069)도 통과 상태다. 진행 중인 작업은 없다
 - 관계를 추가할 때는 `src/lib/constellation/relations.ts`에 한 줄 넣는다. 이름은 DB의 `album.artist`와 정확히 같아야 하며(다르면 오류 없이 빠진다) 넣기 전에 DB와 대조한다
 
 - 미커밋으로 남는 것: `.claude/`, `docs/prototype/artist-graph/index.html`(아래 주의사항)
@@ -75,5 +75,4 @@
 
 ## 다음 첫 액션
 
-1. JW가 `/constellation`에서 `feature_list/ALBUM.json` ALBUM-068 steps를 확인하면 passes를 true로 바꾼다
-2. 그다음 작업은 정해지지 않았다. JW에게 묻는다. 후보는 아티스트 노트 연동 재개(D-016, 헤르메스 draft 노트 작업이 끝났는지 먼저 확인)다
+1. 정해진 다음 작업은 없다. JW에게 묻는다. 후보는 아티스트 노트 연동 재개(D-016, 헤르메스 draft 노트 작업이 끝났는지 먼저 확인)다
