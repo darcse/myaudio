@@ -65,7 +65,6 @@ import {
   type CatalogLibraryData,
 } from '@/lib/catalogLibraryCache';
 import { CatalogLibraryRefreshingHint } from '@/components/CatalogLibraryRefreshingHint';
-import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
 const LG_UP_MQ = '(min-width: 1024px)';
 
@@ -886,8 +885,6 @@ export function ArtistsLibraryContent({
     setAlbumFormData(albumToFormData(item));
   };
 
-  const handleAlbumImageUpload = createAlbumCoverUploadHandler(setAlbumFormData);
-
   const handleAlbumSave = async () => {
     if (isAuthenticated !== true) {
       toast.error('로그인이 필요합니다.');
@@ -1236,7 +1233,6 @@ export function ArtistsLibraryContent({
               ? () => void handleDeleteFromModal()
               : undefined
           }
-          onImageUpload={handleAlbumImageUpload}
           isSaving={isSaving}
           isDeleting={isDeleting}
           artistDefaultsLibrary={albums}

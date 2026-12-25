@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -10,7 +10,6 @@ import { albumToFormData, emptyAlbumFormData } from '@/app/albums/utils';
 import { useAlbumPlayer } from '@/contexts/AlbumPlayerContext';
 import { useAuthState } from '@/hooks/useAuthState';
 import { createClient } from '@/lib/supabase/client';
-import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
 const AlbumDetailModal = dynamic(() =>
   import('@/app/albums/_components/AlbumDetailModal').then((m) => ({ default: m.AlbumDetailModal })),
@@ -32,6 +31,11 @@ export function GlobalAlbumDetailHost() {
     { id: number; brand: string; model: string }[]
   >([]);
   const [audioTags, setAudioTags] = useState<string[]>([]);
+  const detailAlbumIdRef = useRef(detailAlbumId);
+
+  useLayoutEffect(() => {
+    detailAlbumIdRef.current = detailAlbumId;
+  }, [detailAlbumId]);
 
   useEffect(() => {
     if (detailAlbumId == null) {
@@ -90,6 +94,7 @@ export function GlobalAlbumDetailHost() {
       album,
       assignMood: true,
       onUpdated: (updated, tags) => {
+        if (detailAlbumIdRef.current !== updated.id) return;
         setAlbum(updated);
         setAudioTags(tags);
       },
@@ -109,19 +114,21 @@ export function GlobalAlbumDetailHost() {
     setEditing(true);
   };
 
-  const handleImageUpload = createAlbumCoverUploadHandler(setFormData);
-
   const handleSave = async () => {
     if (!album) return;
+    const albumId = album.id;
     const result = await saveAlbum({
       formItem: album,
       formData,
     });
     if (result.status === 'skipped' || result.status === 'error') return;
+    const isOpen = detailAlbumIdRef.current === albumId;
     if (result.status === 'updated' && result.album) {
       const next = result.album;
-      setAlbum(next);
-      setAudioTags(next.audio_tags ?? []);
+      if (isOpen) {
+        setAlbum(next);
+        setAudioTags(next.audio_tags ?? []);
+      }
       patchCurrentMeta(next.id, {
         albumName: next.album_name,
         artist: next.artist ?? '',
@@ -130,14 +137,15 @@ export function GlobalAlbumDetailHost() {
         country: next.country,
       });
     }
-    setEditing(false);
+    if (isOpen) setEditing(false);
   };
 
   const handleDelete = async () => {
     if (!album) return;
-    const deleted = await deleteAlbum({ albumId: album.id });
+    const albumId = album.id;
+    const deleted = await deleteAlbum({ albumId });
     if (!deleted) return;
-    closeAlbumDetail();
+    if (detailAlbumIdRef.current === albumId) closeAlbumDetail();
   };
 
   if (detailAlbumId == null || !album) return null;
@@ -152,7 +160,6 @@ export function GlobalAlbumDetailHost() {
         onClose={() => setEditing(false)}
         onSave={() => void handleSave()}
         onDelete={() => void handleDelete()}
-        onImageUpload={handleImageUpload}
         isSaving={isSaving}
         isDeleting={isDeleting}
       />
@@ -176,7 +183,7 @@ export function GlobalAlbumDetailHost() {
         router.push(`/albums?mood=${encodeURIComponent(moodName)}`);
       }}
       onAlbumPatch={(updated) => {
-        setAlbum(updated);
+        if (detailAlbumIdRef.current === updated.id) setAlbum(updated);
         patchCurrentMeta(updated.id, {
           albumName: updated.album_name,
           artist: updated.artist ?? '',

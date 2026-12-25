@@ -38,7 +38,6 @@ import {
 import type { DashboardCounts, DashboardWeekly } from './dashboardHomeTypes';
 import type { TodayAlbum } from './DashboardTodayAlbum';
 import { useDashboardBelowFold } from './useDashboardBelowFold';
-import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
 const AlbumDetailModal = dynamic(
   () => import('@/app/albums/_components/AlbumDetailModal').then((m) => ({ default: m.AlbumDetailModal })),
@@ -338,8 +337,6 @@ export function DashboardContent({
     setEditingHeadfi(item);
     setHeadfiFormData(headfiToFormData(item));
   }, [viewingHeadfi, isAuthenticated]);
-
-  const handleAlbumImageUpload = createAlbumCoverUploadHandler(setAlbumFormData);
 
   const handleHeadfiImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -792,7 +789,6 @@ export function DashboardContent({
           headfiOwnedHeadphones={headfiOwnedHeadphones}
           onClose={() => setEditingAlbum(null)}
           onSave={() => void handleAlbumSave()}
-          onImageUpload={handleAlbumImageUpload}
           isSaving={isSaving}
         />
       ) : null}

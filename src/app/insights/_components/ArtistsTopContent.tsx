@@ -25,7 +25,6 @@ import { ArtistProfileHero } from '@/app/artists/_components/ArtistProfileImage'
 import { applyAlbumNameRetarget } from '@/app/artists/lib/updateArtistNames';
 import { applyAlbumProfileFieldsRetarget } from '@/app/artists/lib/updateArtistProfileFields';
 import { buildListenHistoryIndex, countryFlag } from '@/app/artists/utils';
-import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 import {
   HallOfFameHeader,
   MidRankGrid,
@@ -247,8 +246,6 @@ export function ArtistsTopContent() {
     setAlbumFormData(albumToFormData(item));
   };
 
-  const handleAlbumImageUpload = createAlbumCoverUploadHandler(setAlbumFormData);
-
   const handleAlbumSave = async () => {
     if (!albumFormItem) return;
     const result = await saveAlbum({ formItem: albumFormItem, formData: albumFormData });
@@ -452,7 +449,6 @@ export function ArtistsTopContent() {
               ? () => void handleDeleteFromModal()
               : undefined
           }
-          onImageUpload={handleAlbumImageUpload}
           isSaving={isSaving}
           isDeleting={isDeleting}
         />

@@ -1,0 +1,33 @@
+{
+  "id": "T-242",
+  "feature_id": "BUG-023",
+  "reason": "bug",
+  "origin": "codex 검수 T-241(D-061), JW 결정(2026-12-25)",
+  "review": "codex",
+  "goal": "애플뮤직 가져오기 응답이 오기 전에 앨범 폼을 닫으면 그 응답을 버린다. 닫은 뒤 연 다른 앨범 폼의 값이 바뀌지 않게 한다.",
+  "context": "읽을 스펙: docs/specs/album.md(앨범 등록/수정 폼 순서), docs/specs/player.md의 애플뮤직 부분.\n과거 사례: 화면 갱신 가드가 DB 저장까지 막아 제거한 적이 있다. 화면 갱신 가드와 데이터 저장은 분리한다 [진술] (출처 [[myaudio]]). 이번 가져오기는 폼 값만 채우고 저장하지 않으므로 응답을 버려도 잃는 데이터가 없다.\n\n확인한 사실(1f1a288 기준)\n- 폼 값(formData)은 부모 화면의 state다. AlbumForm은 닫으면 언마운트되지만, 진행 중이던 가져오기가 부모의 setFormData를 그대로 부른다. 그래서 앨범 A에서 가져오는 중에 닫고 B를 열면 A의 값이 B 폼에 들어간다.\n- 해당하는 곳은 두 군데다: AlbumForm.tsx의 handleAppleMusicImport(수정은 발매일·표지·주소, 신규는 앨범명·아티스트·트랙 등. 일본 앨범은 요청을 한 번 더 보낸다), AlbumTracksSection.tsx의 importTracks(트랙 목록).\n- AlbumTracksSection은 다른 탭으로 가도 hidden일 뿐 언마운트되지 않는다. 탭을 옮긴 뒤 도착한 응답은 지금처럼 적용돼야 한다.\n\n구현 내용\n1) 가져오기마다 AbortController를 만들어 fetch에 signal을 넘기고, 폼이 언마운트되면 중단한다. AlbumForm은 selectedItem이 바뀔 때도 중단한다(그때 화면 상태를 초기화하는 effect가 이미 있다).\n2) await가 끝날 때마다(응답 본문 읽기, 일본 스토어 두 번째 요청 포함) 중단됐는지 확인하고, 중단됐으면 폼 값·오류 문구·로딩 표시를 건드리지 않는다. 중단은 오류로 표시하지 않는다.\n3) 앞선 요청의 finally가 나중 요청의 로딩 표시를 끄지 않게 한다. 개발 모드의 StrictMode 이중 실행에서도 첫 가져오기가 동작해야 한다.\n4) 폼을 닫지 않았을 때의 동작(채우는 값, 오류 문구, 기존 값 우선 규칙)은 바꾸지 않는다.",
+  "scope": {
+    "in": [
+      "src/app/albums/_components/AlbumForm.tsx (fetchAppleMusicImport·handleAppleMusicImport와 중단 처리)",
+      "src/app/albums/_components/AlbumTracksSection.tsx (importTracks와 중단 처리)"
+    ],
+    "out": [
+      "albumCoverUpload.ts의 표지 업로드(같은 구조지만 이번 요청 범위가 아님)",
+      "부모 화면과 useAlbumMutations",
+      "api/apple-music-import 라우트",
+      "핸들러 공용 훅 통합(다음 작업)",
+      "문서·feature_list·HANDOFF.md"
+    ]
+  },
+  "done": [
+    "앨범 A 폼에서 가져오는 중에 닫고 B 폼(수정·신규)을 열면 A의 응답이 B의 값을 바꾸지 않는다",
+    "트랙리스트 탭의 가져오기도 같다",
+    "일본 앨범의 두 번째 요청 중에 닫아도 같다",
+    "폼을 닫지 않으면 탭을 옮겨도 가져온 값이 지금처럼 채워진다",
+    "닫은 뒤 다시 연 폼에서 가져오기를 바로 쓸 수 있고 로딩 표시와 오류 문구가 이전 요청의 영향을 받지 않는다",
+    "가져오기 실패 문구가 지금과 같다",
+    "npx tsc --noEmit·npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "수정 파일: AlbumForm.tsx, AlbumTracksSection.tsx (TASK.json은 status·result만).\n\n변경 요약\n- AlbumForm: appleMusicImportAbortRef 추가. 가져오기마다 AbortController를 만들어 ref에 두고 첫 요청(fetchAppleMusicImport에 signal 인자 추가)과 일본 스토어 두 번째 요청에 signal을 넘긴다. 중단은 [selectedItem] 초기화 effect가 아니라 별도 effect([selectedAlbumId], 수정이면 앨범 id·신규면 null)의 cleanup에서 해, 앨범 id가 바뀌거나 언마운트될 때만 abort하고 ref를 비운다. [selectedItem] 초기화 effect는 수정 전과 같다(diff 없음). 같은 id의 새 객체로 바뀌면(GlobalAlbumDetailHost의 소개 갱신·무드 배정) 요청은 계속되고 응답이 적용된다. 그때 초기화 effect가 로딩을 꺼 진행 중에 다시 누를 수 있으므로, 새 가져오기를 시작할 때 ref의 앞 요청을 먼저 abort한다(추적되지 않는 요청을 남기지 않음). 응답 본문 읽기 뒤(fetchAppleMusicImport 안), 첫 요청 반환 뒤, 일본 요청 try/catch 뒤, catch 안에서 signal.aborted면 폼 값·오류 문구를 건드리지 않고 끝낸다. finally는 ref가 자기 controller일 때만 ref를 비우고 로딩을 끈다.\n- AlbumTracksSection: importAbortRef 추가, 언마운트 cleanup에서 abort. importTracks에 같은 방식(signal 전달, 본문 읽기 뒤·catch에서 aborted 확인, finally는 자기 controller일 때만 로딩 끔) 적용.\n- 중단이 아닐 때의 채우는 값·오류 문구·기존 값 우선 규칙은 그대로다.\n\n건너뛴 항목: 없음.\n\n순서별 확인\n가짜 fetch 실행: 레포에 jsdom·testing-library가 없어 컴포넌트 자체는 실행하지 못했다. 대신 handleAppleMusicImport의 중단 로직(ref·controller·aborted 확인·finally 조건)과 두 effect(객체가 바뀌면 로딩·오류 초기화, id가 바뀌거나 언마운트면 abort)를 레포 밖 /tmp/t242-sim/sim.ts로 옮겨 가짜 fetch(abort 시 AbortError로 reject)로 실행했다(레포의 tsx 사용). 결과 9/9 PASS:\n- 같은 id의 새 객체로 바뀜 → 응답 도착: 값 채워짐, 오류 없음, 로딩 꺼짐\n- 같은 id로 바뀜 → 초기화 effect가 로딩 끔 → 다시 가져오기: 앞 요청 abort, 새 요청 로딩 켜짐 → 앞 응답 도착: 버림, 새 요청 로딩 유지 → 폼 닫기 → 뒤 응답 도착: 버림, 오류 없음\n- 다른 id로 바뀜 → 앞 응답 도착: 버림, 오류 없음, 로딩 꺼짐 → 바뀐 폼에서 바로 가져오기: 적용됨\n- 언마운트 → 응답 도착: 버림\n- 중단 없는 실패: 서버 오류 문구 그대로 표시\n코드 경로 추적(이전 확인, 이번 수정 후에도 유효):\n1) A에서 가져오는 중 닫기 → 응답: 부모 10곳 모두 조건부 렌더링이라 닫으면 AlbumForm·AlbumTracksSection이 언마운트되고 cleanup이 abort한다. fetch 대기 중이면 AbortError → catch에서 aborted라 return, 본문 읽기 중이면 json().catch가 null → signal.aborted로 return null → !data return, 응답이 이미 왔고 continuation만 남았으면 aborted 확인에서 끝난다. finally는 ref가 null이라 아무것도 하지 않는다. setFormData(부모 state)가 불리지 않으므로 B 폼(수정·신규) 값이 바뀌지 않는다.\n2) 닫기 → 다시 열기 → 재요청 → 앞 응답 도착: 새 폼은 새 인스턴스라 ref·importing·오류 상태가 새로 시작하고 바로 가져오기를 쓸 수 있다. 앞 요청은 이미 abort돼 위 1)과 같이 아무것도 바꾸지 않는다. 같은 인스턴스에서 앨범 id가 바뀐 경우에도 앞 요청은 abort되고, finally는 ref가 자기 controller가 아니라 새 요청의 로딩 표시를 끄지 않는다.\n3) 일본 앨범 두 번째 요청 중 닫기: jp fetch가 AbortError → 안쪽 catch가 삼킴 → 바로 뒤 if (signal.aborted) return으로 setFormData 전에 끝난다. 본문 읽기 중 abort도 jpData null → 같은 확인에서 끝난다.\n4) 탭 이동: 탭은 hidden 클래스만 바뀌고 언마운트되지 않으므로 abort되지 않고 지금처럼 값이 채워진다(AlbumForm·트랙 탭 모두).\n5) 실패 문구: aborted가 아닐 때 분기·문구는 변경 전과 동일.\n6) StrictMode 이중 실행: effect cleanup이 마운트 직후 한 번 돌지만 그때 ref는 null이라 아무것도 abort하지 않고, controller는 클릭 시점에 만들어지므로 첫 가져오기가 동작한다.\n\n검증(후속 수정 후 재실행): npx tsc --noEmit 오류 없음(exit 0). npm run lint 0 errors, 3 warnings(headfi/match-map의 기존 no-img-element, 이번 변경과 무관). 시뮬레이션 9/9 PASS.\n\ngit diff --stat (src)\n AlbumForm.tsx | 29 ++++++++++++++++++++---\n AlbumTracksSection.tsx | 22 +++++++++++++++--\n 2 files changed, 46 insertions(+), 5 deletions(-)\n\n약한 부분·확인하지 못한 것\n- 실제 브라우저 확인과 컴포넌트 렌더링 상태의 실행 확인은 하지 못했다. 시뮬레이션은 핵심 로직을 옮긴 사본이고, 본문 읽기 중 abort 경우는 넣지 않았다(코드 경로 추적으로만 확인).\n- 신규 등록 폼은 id가 null이라, 폼을 연 채 다른 신규 후보로 selectedItem만 바뀌면 AlbumForm 가져오기도 중단되지 않는다. 현재 부모 화면은 닫았다 여는 구조라 해당 경로는 찾지 못했다.\n- GlobalAlbumDetailHost에서 늦은 소개 응답이 편집 중인 앨범을 바꾸는 문제는 범위 밖이라 고치지 않았다.\n- AlbumTracksSection은 언마운트 때만 abort한다. 부모가 폼을 연 채 selectedItem만 바꾸는 경로가 생기면 트랙 가져오기는 중단되지 않는다. 현재 부모 10곳은 모두 조건부 렌더링이라 해당 경로는 찾지 못했다.\n- 중단 시 서버 라우트(api/apple-music-import)는 요청을 끝까지 처리할 수 있다(범위 밖, 데이터 저장 없음).\n\n플래너 확인·후속\n- 검수: 지적 2 / 반영 1 / 반박 1\n- 반영: 같은 앨범의 정보 객체만 새로 바뀌어도 가져오기가 취소되던 회귀 → 앨범 id 기준으로 중단(AlbumForm.tsx). 가짜 fetch 시뮬레이션을 플래너가 다시 실행해 전부 통과.\n- 보류(기존 문제): 재생바 앨범 상세에서 늦은 소개 응답이 편집 대상을 바꾸는 문제는 T-243(BUG-024)에서 고친다. D-063.\n- npx tsc --noEmit 오류 0(플래너 재실행)."
+}

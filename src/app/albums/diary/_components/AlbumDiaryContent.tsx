@@ -45,7 +45,6 @@ import {
 } from '@/lib/listenHistoryGear';
 import { ListenHistoryComboSelect } from '@/app/albums/_components/ListenHistoryComboSelect';
 import { mapGearOptions, useListenHistoryGearForm } from '@/app/albums/_hooks/useListenHistoryGearForm';
-import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
 type DiaryViewMode = 'calendar' | 'list';
 
@@ -367,8 +366,6 @@ export function AlbumDiaryContent() {
     setAlbumFormItem(item);
     setAlbumFormData(albumToFormData(item));
   };
-
-  const handleAlbumImageUpload = createAlbumCoverUploadHandler(setAlbumFormData);
 
   const handleAlbumSave = async () => {
     if (!albumFormItem) return;
@@ -819,7 +816,6 @@ export function AlbumDiaryContent() {
               ? () => void handleDeleteFromModal()
               : undefined
           }
-          onImageUpload={handleAlbumImageUpload}
           isSaving={isSaving}
           isDeleting={isDeleting}
         />

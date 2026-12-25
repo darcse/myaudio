@@ -45,7 +45,6 @@ import {
   type CatalogLibraryData,
 } from '@/lib/catalogLibraryCache';
 import { CatalogLibraryRefreshingHint } from '@/components/CatalogLibraryRefreshingHint';
-import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
 const AlbumLotteryModal = dynamic(
   () => import('./AlbumLotteryModal').then((m) => ({ default: m.AlbumLotteryModal })),
@@ -465,8 +464,6 @@ export function AlbumsLibraryContent({
     setFormData(albumToFormData(item));
   };
 
-  const handleImageUpload = createAlbumCoverUploadHandler(setFormData);
-
   const handleSave = async () => {
     if (!selectedItem) return;
     const updateId =
@@ -577,7 +574,6 @@ export function AlbumsLibraryContent({
           onClose={() => setSelectedItem(null)}
           onSave={handleSave}
           onDelete={'id' in selectedItem && typeof selectedItem.id === 'number' ? handleDeleteFromForm : undefined}
-          onImageUpload={handleImageUpload}
           isSaving={isSaving}
           isDeleting={isDeleting}
           artistDefaultsLibrary={library}

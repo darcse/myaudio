@@ -19,7 +19,6 @@ import { ArtistDetailModal } from '@/app/artists/_components/ArtistDetailModal';
 import { applyAlbumNameRetarget } from '@/app/artists/lib/updateArtistNames';
 import { applyAlbumProfileFieldsRetarget } from '@/app/artists/lib/updateArtistProfileFields';
 import { buildListenHistoryIndex } from '@/app/artists/utils';
-import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 import { normalizeDominantColors } from '@/lib/albumCoverColors';
 import {
   AlbumArtistLine,
@@ -267,8 +266,6 @@ export function AlbumsTopContent() {
     setAlbumFormData(albumToFormData(item));
   };
 
-  const handleAlbumImageUpload = createAlbumCoverUploadHandler(setAlbumFormData);
-
   const handleAlbumSave = async () => {
     if (!albumFormItem) return;
     const result = await saveAlbum({ formItem: albumFormItem, formData: albumFormData });
@@ -498,7 +495,6 @@ export function AlbumsTopContent() {
               ? () => void handleDeleteFromModal()
               : undefined
           }
-          onImageUpload={handleAlbumImageUpload}
           isSaving={isSaving}
           isDeleting={isDeleting}
         />

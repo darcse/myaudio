@@ -22,7 +22,6 @@ import {
   insertLyricsTracksFromAlbumIfEmpty,
 } from '../actions';
 import type { TrackWithTranslation } from '../types';
-import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
 type AlbumMeta = {
   id: number;
@@ -253,8 +252,6 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
     setAlbumFormItem(item);
     setAlbumFormData(albumToFormData(item));
   };
-
-  const handleAlbumImageUpload = createAlbumCoverUploadHandler(setAlbumFormData);
 
   const handleAlbumSave = async () => {
     if (!albumFormItem) return;
@@ -1178,7 +1175,6 @@ export function AlbumTrackListContent({ albumId }: { albumId: number }) {
               ? () => void handleDeleteFromModal()
               : undefined
           }
-          onImageUpload={handleAlbumImageUpload}
           isSaving={isSaving}
           isDeleting={isDeleting}
         />

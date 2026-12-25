@@ -65,6 +65,7 @@ import {
   type AlbumFormTabId,
 } from '../albumFormTabIntent';
 import { useListenHistoryComboOptions } from '../_hooks/useListenHistoryComboOptions';
+import { useAlbumCoverUpload } from '../albumCoverUpload';
 import { CoArtistComboSelect } from './CoArtistComboSelect';
 import { ComposerComboSelect } from './ComposerComboSelect';
 import { ListenHistoryComboSelect } from './ListenHistoryComboSelect';
@@ -134,7 +135,6 @@ interface AlbumFormProps {
   onClose: () => void;
   onSave: () => void;
   onDelete?: () => void;
-  onImageUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   isSaving?: boolean;
   isDeleting?: boolean;
   mode?: AlbumFormMode;
@@ -165,7 +165,6 @@ export function AlbumForm({
   onClose,
   onSave,
   onDelete,
-  onImageUpload,
   isSaving = false,
   isDeleting = false,
   mode,
@@ -234,15 +233,16 @@ export function AlbumForm({
   useLockBodyScroll();
 
   const isEdit = 'id' in selectedItem && typeof selectedItem.id === 'number';
-  const selectedAlbumId = isEdit ? selectedItem.id : null;
+  const formTarget = isEdit ? selectedItem.id : selectedItem;
 
   useEffect(
     () => () => {
       appleMusicImportAbortRef.current?.abort();
       appleMusicImportAbortRef.current = null;
     },
-    [selectedAlbumId],
+    [formTarget],
   );
+  const handleCoverImageUpload = useAlbumCoverUpload(setFormData, formTarget);
   const resolvedMode: AlbumFormMode =
     mode ?? (isEdit ? albumFormModeFromGenre1(formData.genre1) : 'pop');
   const isClassicMode = resolvedMode === 'classic';
@@ -665,7 +665,7 @@ export function AlbumForm({
                 readOnly={!!('cover_image_url' in selectedItem && selectedItem.cover_image_url && !isEdit && !('isManual' in selectedItem))}
               />
               {(!('cover_image_url' in selectedItem && selectedItem.cover_image_url) || isEdit || ('isManual' in selectedItem)) && (
-                <input type="file" accept="image/*" onChange={onImageUpload} className="input-apple p-2 w-full sm:w-64 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-medium file:opacity-90" />
+                <input type="file" accept="image/*" onChange={(e) => void handleCoverImageUpload(e)} className="input-apple p-2 w-full sm:w-64 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-medium file:opacity-90" />
               )}
             </div>
           </div>

@@ -66,7 +66,6 @@ import { WeeklyHotAlbumsSection } from './WeeklyHotAlbumsSection';
 import { ListenTrendSection } from './ListenTrendSection';
 import { HeadfiTrendSection, isHeadfiTrendDetailOpen } from './HeadfiTrendSection';
 import { useSearchParams } from 'next/navigation';
-import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
 type HistoryRow = GearListenHistoryRow;
 
@@ -610,8 +609,6 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
     setAlbumFormData(albumToFormData(item));
   };
 
-  const handleAlbumImageUpload = createAlbumCoverUploadHandler(setAlbumFormData);
-
   const handleAlbumSave = async () => {
     if (!albumFormItem) return;
     const result = await saveAlbum({ formItem: albumFormItem, formData: albumFormData });
@@ -1017,7 +1014,6 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
               ? () => void handleDeleteFromModal()
               : undefined
           }
-          onImageUpload={handleAlbumImageUpload}
           isSaving={isSaving}
           isDeleting={isDeleting}
         />

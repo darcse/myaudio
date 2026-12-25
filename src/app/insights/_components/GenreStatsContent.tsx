@@ -36,7 +36,6 @@ import {
   type ListenPeriodFilter,
   type ListenPeriodMonth,
 } from '@/app/albums/stats/albumListenStats';
-import { createAlbumCoverUploadHandler } from '@/app/albums/albumCoverUpload';
 
 type HistoryRow = { album_id: number | null; listened_at: string | null };
 type GenreField = 'genre1' | 'genre2';
@@ -443,8 +442,6 @@ export function GenreStatsContent() {
     setAlbumFormItem(item);
     setAlbumFormData(albumToFormData(item));
   };
-
-  const handleAlbumImageUpload = createAlbumCoverUploadHandler(setAlbumFormData);
 
   const handleAlbumSave = async () => {
     if (!albumFormItem) return;
@@ -893,7 +890,6 @@ export function GenreStatsContent() {
               ? () => void handleDeleteFromModal()
               : undefined
           }
-          onImageUpload={handleAlbumImageUpload}
           isSaving={isSaving}
           isDeleting={isDeleting}
         />
