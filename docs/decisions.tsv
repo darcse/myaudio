@@ -79,3 +79,6 @@ D-077	2026-12-25	그래프 전체 맞춤(fit)의 0 나눗셈 방어는 넣지 �
 D-078	2026-12-25	그래프 계산에 태그·아티스트 이름의 null 방어를 넣지 않는다. DB에 null 값이 0건이다	antigravity 검수 T-249	거절	lib/constellation/graph.ts
 D-079	2026-12-25	그래프의 중복 계산·라벨 정렬 최적화는 하지 않는다. 약 350명 규모에서 영향이 작다	antigravity 검수 T-249	거절	constellationEngine.ts, lib/constellation
 D-080	2026-12-25	아티스트 찾기의 combobox·화살표 이동은 T-249 범위에 넣지 않는다. 라이트 캔버스의 밝은 색은 화면에서 읽혀 그대로 두고 패널의 점·대체 칸에만 테두리를 둔다	antigravity 검수 T-249	보류	ConstellationSearch.tsx, ConstellationPanel.tsx
+D-081	2026-12-25	T-250 다음 작업부터 코드 검수는 Antigravity 대신 Codex(6.2 sol)에게 맡긴다. Antigravity 검수가 늘 늦다. 검수 사고 수준은 따로 지시가 없으면 medium(Gemini는 Neon medium)	JW 지시	확정	TASK review 필드, HANDOFF.md
+D-082	2026-12-25	앨범 상세를 DB에서 따로 불러오는 중에 닫거나 다른 앨범을 열면 늦은 응답이 화면을 덮을 수 있는 문제(openAlbumById)는 원래 있던 것이고 목록에 없는 앨범에서만 생겨 T-250에서 고치지 않는다	antigravity 검수 T-250	보류	AlbumsLibraryContent.tsx
+D-083	2026-12-25	주소를 replaceState로 지운 직후 router.push하는 순서는 바꾸지 않는다. 이동이 실패할 때만 옛 값이 되살아나며 화면에서 무드 이동과 뒤로 가기가 정상이었다	antigravity 검수 T-250	거절	AlbumsLibraryContent.tsx

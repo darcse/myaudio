@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useState, useEffect, useCallback } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useMemo, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ChevronLeft, Music } from 'lucide-react';
 import type { Album } from '../types';
 import {
@@ -32,46 +32,40 @@ export function AlbumGenreboard({
   basePath = '/albums',
   iconsLeading = false,
 }: AlbumGenreboardProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const genreQuery = searchParams.get('genre') ?? '';
-  const [expandedGenre, setExpandedGenre] = useState<string | null>(null);
 
   const groups = useMemo(() => groupAlbumsByGenre1(library), [library]);
 
-  useEffect(() => {
-    if (viewMode !== 'genreboard') {
-      setExpandedGenre(null);
-      return;
-    }
+  const expandedGenre = useMemo(() => {
+    if (viewMode !== 'genreboard') return null;
     const raw = genreQuery.trim();
-    if (!raw) return;
+    if (!raw) return null;
     let decoded = raw;
     try {
       decoded = decodeURIComponent(raw);
     } catch {
       decoded = raw;
     }
-    const hit = groups.find((x) => x.genre.trim() === decoded.trim());
-    if (hit) setExpandedGenre(hit.genre);
+    return groups.find((x) => x.genre.trim() === decoded.trim())?.genre ?? null;
   }, [viewMode, groups, genreQuery]);
 
   const openGenre = useCallback(
     (genre: string) => {
-      setExpandedGenre(genre);
       const sp = new URLSearchParams(searchParams.toString());
       sp.set('genre', genre);
-      router.replace(`${basePath}?${sp.toString()}`);
+      window.history.replaceState(null, '', `${basePath}?${sp.toString()}`);
+      window.scrollTo(0, 0);
     },
-    [router, searchParams, basePath],
+    [searchParams, basePath],
   );
 
   const clearGenreQuery = useCallback(() => {
     const sp = new URLSearchParams(searchParams.toString());
     sp.delete('genre');
     const q = sp.toString();
-    router.replace(q ? `${basePath}?${q}` : basePath);
-  }, [router, searchParams, basePath]);
+    window.history.replaceState(null, '', q ? `${basePath}?${q}` : basePath);
+  }, [searchParams, basePath]);
 
   const expandedAlbums = useMemo(() => {
     if (!expandedGenre) return [];
@@ -92,10 +86,7 @@ export function AlbumGenreboard({
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <button
               type="button"
-              onClick={() => {
-                setExpandedGenre(null);
-                if (genreQuery.trim()) clearGenreQuery();
-              }}
+              onClick={clearGenreQuery}
               className="h-[38px] w-[38px] flex items-center justify-center rounded-lg shrink-0 transition-opacity hover:opacity-90"
               style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', color: 'var(--foreground)' }}
               aria-label="장르보드로 돌아가기"

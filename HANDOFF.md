@@ -7,21 +7,20 @@
 
 ## 현재 상태
 
-- **T-248(UX-027)·T-249(ALBUM-067) 구현·검수·커밋 완료**, 둘 다 JW 화면 확인 전이라 passes는 false다. 화면에서 확인하지 못한 항목은 T-249 result 끝에 있다
-- 다음 일: **BUG-027 앨범 상세가 안 닫히는 버그**(D-075). feature_list 항목과 TASK는 아직 없다. 아카이브 관련 기록 없음(2026-12-25 조회)
-- 태그 정리: JW가 music-studio와 따로 진행하고 결과를 알려준다. `album.tags`를 실제로 바꾸면 태그 검색·헤드폰 매칭에도 영향이 있으니 D-074를 다시 정하고 백업부터 받는다
+- 구현·검수·커밋 완료, JW 확인 전이라 passes는 false: **T-248(UX-027)**, **T-249(ALBUM-067)**, **T-250(BUG-027)**. 확인하지 못한 항목은 각 TASK result 끝에 있다(`docs/tasks/T-249.json`, `TASK.json`)
+- 다음 일: **Constellation 구조에 대한 music-studio의 의견 검토**(아래 다음 첫 액션)
 - 미커밋으로 남는 것: `.claude/`, `docs/prototype/artist-graph/index.html`(아래 주의사항)
 
-### BUG-027 원인(코드로 확인, 화면 재현은 안 함)
+### music-studio 의견 검토에 필요한 사실
 
-- `AlbumsLibraryContent.tsx`: `closeAlbumDetail`이 URL의 `album`·`view`를 지우지 않아, `viewingItem`이 비면 약 408행 effect가 `openAlbumById`를 다시 부른다. 수정 버튼(`handleEditClick`)도 같다. 진입 경로는 Head-fi 매칭·라이브러리·사용 통계의 `/albums?view=ID`
-- 삭제(`handleDeleteFromForm`·`handleDeleteFromModal`)도 URL을 지우지 않는다. `navigateToMood`는 `view`만 지우고 `album`은 남긴다. URL에 값이 남은 채 다른 앨범을 열면 원래 앨범으로 되돌아갈 수 있다(코드로만 확인)
-- 함께 고칠 것: `navigateToMood`가 physicalOwnedOnly를 보지 않아 RecordShelf의 무드 이동이 어긋남, `AlbumGenreboard.tsx`가 URL에 genre가 없어져도 펼침 유지, 목록 보기로 바꿔도 genre 잔류
+- music-studio(`/Users/yooyoo/vibe/my/music-studio`)는 태그 지침 `.agents/skills/album-tagging/SKILL.md`와 `scripts/query-tags.mjs`(조회), `scripts/update-album-tags.mjs`(변경, `--dry-run` 있음, Classic 태그는 변경 불가)를 가진다
+- 기준이 다르다: 그 지침은 `Live`·`Best`·시대 태그와 `Vocal`·`Melodic`을 권하고, 그래프(`src/lib/constellation/tags.ts`)는 앞의 것을 빼고 뒤의 것은 절반만 친다. 태그는 검색에도 쓰여서 그래프에서 뺀다고 앨범에서 지울 이유는 아니다
+- 정할 것: `album.tags`를 실제로 바꿀지, `tags.ts` 규칙만 고칠지(D-074는 DB를 바꾸지 않기로 했다). DB를 바꾸면 태그 검색·헤드폰 매칭에도 영향이 있고, 먼저 CSV 백업을 받는다
 
 ## 핵심 결정 (최근)
 
 - D-073·D-074 Constellation: 아티스트가 점, 공통 태그가 선. 태그는 DB를 바꾸지 않고 읽을 때만 정리한다. 메뉴는 옛 RecordShelf 자리
-- 검수는 Antigravity Neon(`--agent antigravity --model gemini-4-neon-high`)에게 맡긴다. 코덱스는 사용량이 부족해 쓰지 않는다(JW, 2026-12-25)
+- D-081 T-250 다음부터 코드 검수는 Codex(`--agent codex --model gpt-6.2-sol --effort medium`)에게 맡기고 사고 수준은 JW가 따로 말하지 않는 한 medium으로 한다(Gemini를 쓸 때도 Neon medium). Antigravity는 늘 느리다(JW, 2026-12-25). 사용량 부족으로 실패하면 JW에게 알린다
 - D-068·D-071 이미지 업로드 한도는 4MB이고 검사는 `src/lib/imageUploadFile.ts`를 화면·서버가 함께 쓴다(앨범 표지, 헤드파이 이미지, Works 표지). Works 표지는 용량만 검사한다. 배포 환경은 서버 액션이 던진 문구를 가리므로 사용자 안내는 화면에서 먼저 한다
 - D-067 앨범 상세·수정 창의 상태와 핸들러는 `src/app/albums/_hooks/useAlbumDetailEditor.ts`를 쓴다(인사이트 3곳·다이어리). 청취 통계·가사는 그대로, 홈·아티스트는 해당 화면을 고칠 때 옮긴다
 - 앨범 기간 필터는 2025년 이후를 연도별로 유지하고 묶지 않는다. 앨범 메뉴는 앨범이 있는 최신 연도로 연다(JW, 2026-12-25). D-054~D-057은 T-239 검수의 거절·보류
@@ -78,5 +77,5 @@
 
 ## 다음 첫 액션
 
-1. BUG-027: `feature_list/BUG.json` 항목 → `docs/tasks/T-249.json` 보관 → TASK T-250 → Cursor 구현 → Neon 검수 → 커밋·푸시. CONVENTIONS의 '화면 선택 상태는 URL이 유일한 기준'을 따른다
-2. UX-027·ALBUM-067의 passes는 JW 화면 확인 뒤에 바꾼다
+1. JW에게 music-studio의 의견(붙여넣기 또는 파일 경로)을 받는다. `docs/specs/constellation.md`, `src/lib/constellation/tags.ts`, `graph.ts`를 읽고 의견을 하나씩 코드·DB 조회로 확인해 반영·보류·거절로 나눠 JW에게 보여준다. 결정 전에는 코드와 DB를 바꾸지 않는다
+2. UX-027·ALBUM-067·BUG-027의 passes는 JW 확인 뒤에 바꾼다

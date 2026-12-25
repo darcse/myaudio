@@ -404,25 +404,55 @@ export function AlbumsLibraryContent({
   );
 
   const albumParam = searchParams.get('album') ?? searchParams.get('view');
+  const handledAlbumParamRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!albumParam || isLoading) return;
+    if (!albumParam) {
+      handledAlbumParamRef.current = null;
+      return;
+    }
+    if (isLoading || handledAlbumParamRef.current === albumParam) return;
+    handledAlbumParamRef.current = albumParam;
     const albumId = parseInt(albumParam, 10);
     if (!Number.isFinite(albumId)) return;
-    if (viewingItem?.id === albumId) return;
     void openAlbumById(albumId);
-  }, [albumParam, isLoading, openAlbumById, viewingItem?.id]);
+  }, [albumParam, isLoading, openAlbumById]);
+
+  const replaceQuery = (sp: URLSearchParams) => {
+    if (window.location.pathname !== albumsBasePath) return;
+    const q = sp.toString();
+    window.history.replaceState(null, '', q ? `${albumsBasePath}?${q}` : albumsBasePath);
+  };
+
+  const clearAlbumQuery = () => {
+    const sp = new URLSearchParams(window.location.search);
+    if (!sp.has('album') && !sp.has('view')) return;
+    sp.delete('album');
+    sp.delete('view');
+    replaceQuery(sp);
+  };
 
   const closeAlbumDetail = () => {
     setViewingItem(null);
+    clearAlbumQuery();
     void fetchLibrary(true);
   };
 
   const navigateToMood = (moodName: string) => {
     setViewingItem(null);
-    if (isClassicScope) return;
+    if (isClassicScope) {
+      clearAlbumQuery();
+      return;
+    }
+    if (physicalOwnedOnly) {
+      clearAlbumQuery();
+      router.push(`/albums?${new URLSearchParams({ mood: moodName }).toString()}`);
+      return;
+    }
     const sp = new URLSearchParams(searchParams.toString());
+    sp.delete('album');
     sp.delete('view');
+    sp.delete('genre');
     sp.set('mood', moodName);
     router.replace(`${albumsBasePath}?${sp.toString()}`);
     setLibraryViewMode('moodboard');
@@ -431,6 +461,10 @@ export function AlbumsLibraryContent({
   const handleLibraryViewModeChange = (mode: LibraryViewMode) => {
     if ((physicalOwnedOnly || isClassicScope) && mode === 'moodboard') return;
     setLibraryViewMode(mode);
+    const sp = new URLSearchParams(searchParams.toString());
+    if (mode !== 'genreboard') sp.delete('genre');
+    if (mode !== 'moodboard') sp.delete('mood');
+    if (sp.toString() !== searchParams.toString()) replaceQuery(sp);
   };
 
   const handleRefreshAlbumIntro = async () => {
@@ -460,6 +494,7 @@ export function AlbumsLibraryContent({
     }
     const item = viewingItem;
     setViewingItem(null);
+    clearAlbumQuery();
     setSelectedItem(item);
     setFormData(albumToFormData(item));
   };
@@ -498,6 +533,7 @@ export function AlbumsLibraryContent({
     if (!deleted) return;
     setSelectedItem(null);
     setViewingItem(null);
+    clearAlbumQuery();
     await fetchLibrary(true);
   };
 
@@ -546,6 +582,7 @@ export function AlbumsLibraryContent({
     const deleted = await deleteAlbum({ albumId: viewingItem.id });
     if (!deleted) return;
     setViewingItem(null);
+    clearAlbumQuery();
     await fetchLibrary(true);
   };
 
@@ -607,7 +644,7 @@ export function AlbumsLibraryContent({
               library={scopedLibrary}
               onAlbumClick={openAlbumDetail}
               viewMode={libraryViewMode}
-              onViewModeChange={setLibraryViewMode}
+              onViewModeChange={handleLibraryViewModeChange}
               isAuthenticated={isAuthenticated === true}
             />
           ) : !isClassicScope && libraryViewMode === 'genreboard' ? (
