@@ -1,0 +1,32 @@
+{
+  "id": "T-240",
+  "feature_id": "ALBUM-006",
+  "reason": "rework",
+  "origin": "harness-template 세션의 중복·죽은 코드 점검(2026-12-25), JW 결정(같은 날): 무드 추천과 월별 코멘트 생성을 삭제",
+  "review": "none",
+  "goal": "안 쓰는 코드를 지운다. 삭제만 하고 동작은 바꾸지 않는다.",
+  "context": "아카이브 조회 생략: 삭제만 하는 작업.\n\n확인한 사실(3eb5fb1 기준)\n- 무드 추천: 2026-10-24(61acc21)에 랜덤 추천으로 바꾸며 진입점만 없앴고 코드는 일부러 남겼다. JW가 이제 삭제하기로 했다.\n- 월별 코멘트: 2026-11-04(a18f0ac)에 Archive 월별 화면을 없애며 부르는 곳이 사라졌다. src/app/archive/lib/monthly-review-query.ts, monthly-comment.ts, src/app/archive/constants.ts는 이 API만 쓴다.\n- 아래 이름은 src·scripts에서 정의한 곳 말고 쓰는 곳이 없다(grep -w). 지우기 직전에 이름마다 다시 확인하고, 쓰는 곳이 나오면 지우지 말고 result에 적는다.\n\n삭제 대상\n1) 파일: src/app/albums/_components/MoodRecommendModal.tsx, src/app/api/mood-recommend/route.ts, src/app/api/monthly-review-comment/route.ts, src/app/archive/lib/monthly-review-query.ts, src/app/archive/lib/monthly-comment.ts, src/app/archive/constants.ts\n2) src/app/lyrics/actions.ts: addLyricsTrack, deleteLyricsTrack (updateAlbumTrackMeta는 사용 중이라 남긴다)\n3) 함수·상수: src/lib/headfiMatchScore.ts의 DAC_AMP_ONLY_CATEGORIES, WIRED_HP_IEM_CATEGORIES, formatGenres / src/app/albums/utils.ts의 getAlbumArtistNames, albumMatchesLibraryConditions, LOTTERY_CATALOG_TAGS / src/app/albums/constants.ts의 ARTIST_TYPE_OPTIONS, albumYearOptions / src/lib/headfiSoundScores.ts의 HEADFI_SOUND_SCORE_SELECT / src/lib/catalogLibraryCache.ts의 writeCatalogLibraryCache / src/lib/listenContextSnapshot.ts의 captureListenContextSnapshot / src/lib/listenHistoryGear.ts의 formatListenHistoryGearName / src/app/albums/stats/albumListenStats.ts의 buildGenreListenRankings / src/app/headfi/useHeadfiDacAmpMapLazyAnalysis.ts의 triggerHeadfiMatchCacheClear / src/app/albums/diary/albumDiary.ts의 formatDiaryGearLabel\n4) 타입: src/app/headfi/headfiComboUtils.ts의 ComboSourceMedia, ComboSourceLink, ComboDeviceLink / src/lib/headfiMatchScore.ts의 HeadfiMatchScoreMode / src/lib/listenHistoryGear.ts의 ListenHistoryGearOption / src/app/headfi/utils.ts의 HeadfiConnector\n5) 위 삭제 때문에 쓰는 곳이 없어진 import·비공개 함수·상수·타입·export와 빈 폴더. 삭제 전부터 안 쓰이던 다른 코드는 지우지 말고 result에 이름만 적는다.",
+  "scope": {
+    "in": [
+      "context의 삭제 대상 파일과 이름",
+      "그 삭제로 쓰는 곳이 없어진 코드"
+    ],
+    "out": [
+      "scripts/",
+      "DB 테이블과 데이터(monthly_review_comments는 mybooks와 공용)",
+      "파일 안에서만 쓰는 항목의 export 제거",
+      "남는 코드의 정리·이름 변경·리팩터링",
+      "폼 초기값 (다음 작업 B)",
+      "문서·feature_list·HANDOFF.md",
+      "package.json 의존성(안 쓰이게 된 것이 있으면 result에 적기만)"
+    ]
+  },
+  "done": [
+    "삭제 대상이 모두 지워지고 src·scripts에 그 이름과 /api/mood-recommend·/api/monthly-review-comment 참조가 없다(남긴 것은 이유가 result에 있다)",
+    "diff가 삭제와 그에 따른 import 정리뿐이다",
+    "updateAlbumTrackMeta와 /archive 경로의 리다이렉트가 그대로 있다",
+    "npx tsc --noEmit·npm run lint·npm run build:check 통과"
+  ],
+  "status": "done",
+  "result": "[변경 요약] 삭제만 수행, 동작 변경 없음. src 21파일, 1053줄 삭제(추가 0).\n- 파일 삭제 6개: albums/_components/MoodRecommendModal.tsx, api/mood-recommend/route.ts, api/monthly-review-comment/route.ts, archive/lib/monthly-review-query.ts, archive/lib/monthly-comment.ts, archive/constants.ts. 빈 폴더 api/mood-recommend, api/monthly-review-comment 제거. archive/lib는 headfiTrendData.ts가 남아 유지.\n- lyrics/actions.ts: addLyricsTrack, deleteLyricsTrack 삭제(updateAlbumTrackMeta 유지).\n- context 3)·4)의 함수·상수·타입 전부 삭제(지우기 직전 grep -w로 이름마다 확인, 정의 외 사용처 없음).\n[뒤따라 정리한 코드(삭제로 쓰는 곳이 없어진 것)]\n- src/lib/gemini.ts: recommendByMood(mood-recommend 전용), generateMonthlyReviewComment(monthly-review-comment 전용)\n- src/lib/weather.ts: getWeatherFromCurrentLocation(MoodRecommendModal 전용). getCurrentWeather·WeatherInfo는 사용 중이라 유지\n- src/app/albums/stats/albumListenStats.ts: 비공개 buildLabelListenRankings(buildGenreListenRankings 전용). LabelListenRankItem은 Genre2ListenRankItem이 써서 유지\n[남긴 것과 이유]\n- src/app/api/headfi-match-score/route.ts의 clearCacheForGearId 분기와 clearMatchCacheForGear: 유일한 호출자 triggerHeadfiMatchCacheClear가 지워져 이제 앱에서 부르지 않지만, API 핸들러 동작을 바꾸는 삭제라 goal(동작 불변) 기준으로 남김. 지울지 플래너 판단 필요.\n- ListenContextSnapshot 타입 export: 파일 안(ListenWeatherContext)에서만 쓰이나 export 제거는 scope.out.\n- 삭제 전부터 안 쓰이던 다른 코드: 새로 발견한 것 없음(전수 조사는 하지 않음).\n- package.json 의존성: 안 쓰이게 된 것 없음.\n[검사 결과]\n- npm run lint: 통과(0 errors, 기존 no-img-element 경고 3개).\n- npx tsc --noEmit: 실패 8건, 전부 생성 파일. .next/types/validator.ts(개발 서버 소유)와 .next-buildcheck/types/app/api/{mood-recommend,monthly-review-comment}/route.ts·validator.ts가 지운 라우트를 참조. src 쪽 오류 0건. tsconfig include에 .next/types·.next-buildcheck/types가 들어 있어서 생김.\n- npm run build:check: 컴파일 성공, 타입 검사 단계에서 .next/types/validator.ts:485(/api/monthly-review-comment) 때문에 실패. 이번 실행으로 .next-buildcheck/types/validator.ts는 갱신되어 참조가 사라졌고, .next/types/validator.ts는 개발 서버가 다시 생성하기 전까지 낡은 상태로 남음.\n- 해결: 개발 서버가 다시 컴파일해 .next/types를 갱신(필요하면 JW가 재시작)하고, 남은 .next-buildcheck/types/app/api/mood-recommend·monthly-review-comment 폴더를 지운 뒤 tsc·build:check를 다시 돌리면 통과할 것으로 예상. 워커 권한 밖(.next 접근 금지, 수정 허용 파일 밖)이라 하지 않음.\n[git diff --stat] 21 files changed, 1053 deletions(-) (src만, TASK.json 제외)\n[약한 부분·확인하지 못한 것] tsc·build:check가 생성 파일 문제를 치운 뒤에도 통과하는지는 확인 못 함. 브라우저 확인은 안 함. /archive 리다이렉트(src/app/archive/page.tsx)와 [year]/[month] 경로는 손대지 않음.\n[status blocked 이유] done의 'tsc·lint·build:check 통과'를 낡은 생성 파일 때문에 아직 만족하지 못함. 나머지 done 항목은 만족.\n\n플래너 확인(워커의 blocked 해소)\n- 막힌 원인은 개발 서버가 만든 .next/types/validator.ts가 지운 라우트를 가리키는 것뿐이다. .next를 건드리지 않고, .next를 뺀 임시 복사본에서 tsc·build:check를 실행해 둘 다 통과했다(exit 0).\n- 이 레포에서 바로 돌리는 npx tsc --noEmit은 개발 서버가 .next/types를 다시 만들 때까지 위 파일 때문에 실패할 수 있다.\n- headfi-match-score의 clearCacheForGearId 분기는 남긴다. 평점 저장 때의 캐시 삭제는 headfi/actions.ts가 맡고 있어 이번 삭제로 빠진 기능은 없다.\n- 문서: README, CONVENTIONS, docs/specs/headfi.md에서 두 기능 설명을 정리하고 ALBUM-006·UX-002에 폐기를 적었다."
+}

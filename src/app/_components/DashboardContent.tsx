@@ -12,7 +12,7 @@ import { fetchAllRows, selectCountOptions } from '@/lib/supabase/fetchAllRows';
 import { useAuthState } from '@/hooks/useAuthState';
 import { updateAlbumInDB } from '@/app/albums/actions';
 import type { Album, AlbumFormData } from '@/app/albums/types';
-import { albumToFormData } from '@/app/albums/utils';
+import { albumToFormData, emptyAlbumFormData } from '@/app/albums/utils';
 import { updateHeadfiInDB, uploadHeadfiFrGraphImage, uploadHeadfiDeviceImage } from '@/app/headfi/actions';
 import type { Headfi } from '@/app/headfi/types';
 import { emptyHeadfiFormData, headfiToFormData } from '@/app/headfi/utils';
@@ -112,45 +112,6 @@ const tileBadgeClass =
   'rounded-md px-1.5 py-0.5 text-[11px] font-bold tabular-nums';
 const tileBadgeStyle = { background: 'var(--badge-bg)', color: 'var(--accent)' } as const;
 
-const initialAlbumFormData: AlbumFormData = {
-  artist: '',
-  artist_type: '',
-  country: '',
-  album_name: '',
-  album_type: '',
-  year: ['2026'],
-  release_date: '',
-  genre1: '',
-  genre2: '',
-  tags: [],
-  classic_instrument: '',
-  composer: '',
-  composer_country: '',
-  composer_era: '',
-  composer_wiki_url: '',
-  composers: [{ name: '', country: '', era: '', wiki_url: '' }],
-  co_artists: [],
-  cover_image_url: '',
-  matching1: '',
-  matching2: '',
-  title_song_url: '',
-  wiki_url: '',
-  album_intro: '',
-  best_match_combo_id: '',
-  best_match_headphone_id: '',
-  mood_names: [],
-  owns_cd: false,
-  owns_lp: false,
-  owns_cassette: false,
-  tracks: [],
-};
-
-function albumFormDataFromItem(item: Album): AlbumFormData {
-  return albumToFormData(item, {
-    album_intro: item.album_intro ?? item.ai_recommended_headphone_reason ?? '',
-  });
-}
-
 export function DashboardContent({
   countsPromise,
   headfiCategoriesPromise,
@@ -171,7 +132,7 @@ export function DashboardContent({
   } | null>(null);
   const [matchedHeadphones, setMatchedHeadphones] = useState<MatchedHeadphone[]>([]);
   const [editingAlbum, setEditingAlbum] = useState<Album | null>(null);
-  const [albumFormData, setAlbumFormData] = useState<AlbumFormData>(initialAlbumFormData);
+  const [albumFormData, setAlbumFormData] = useState<AlbumFormData>(emptyAlbumFormData);
   const [editingHeadfi, setEditingHeadfi] = useState<Headfi | null>(null);
   const [headfiFormData, setHeadfiFormData] = useState(emptyHeadfiFormData);
   const [modalDataNeeded, setModalDataNeeded] = useState(false);
@@ -363,7 +324,7 @@ export function DashboardContent({
     const item = viewingAlbum;
     setViewingAlbum(null);
     setEditingAlbum(item);
-    setAlbumFormData(albumFormDataFromItem(item));
+    setAlbumFormData(albumToFormData(item));
   }, [viewingAlbum, isAuthenticated]);
 
   const handleHeadfiEditClick = useCallback(() => {

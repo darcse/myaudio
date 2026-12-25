@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useAlbumMutations } from '@/app/albums/_hooks/useAlbumMutations';
 import type { Album, AlbumFormData } from '@/app/albums/types';
-import { albumToFormData } from '@/app/albums/utils';
+import { albumToFormData, emptyAlbumFormData } from '@/app/albums/utils';
 import { useAlbumPlayer } from '@/contexts/AlbumPlayerContext';
 import { useAuthState } from '@/hooks/useAuthState';
 import { createClient } from '@/lib/supabase/client';
@@ -19,39 +19,6 @@ const AlbumForm = dynamic(() =>
   import('@/app/albums/_components/AlbumForm').then((m) => ({ default: m.AlbumForm })),
 );
 
-const emptyFormData: AlbumFormData = {
-  artist: '',
-  artist_type: '',
-  country: '',
-  album_name: '',
-  album_type: '',
-  year: [],
-  release_date: '',
-  genre1: '',
-  genre2: '',
-  tags: [],
-  classic_instrument: '',
-  composer: '',
-  composer_country: '',
-  composer_era: '',
-  composer_wiki_url: '',
-  composers: [{ name: '', country: '', era: '', wiki_url: '' }],
-  co_artists: [],
-  cover_image_url: '',
-  matching1: '',
-  matching2: '',
-  title_song_url: '',
-  wiki_url: '',
-  album_intro: '',
-  best_match_combo_id: '',
-  best_match_headphone_id: '',
-  mood_names: [],
-  owns_cd: false,
-  owns_lp: false,
-  owns_cassette: false,
-  tracks: [],
-};
-
 export function GlobalAlbumDetailHost() {
   const router = useRouter();
   const isAuthenticated = useAuthState();
@@ -60,7 +27,7 @@ export function GlobalAlbumDetailHost() {
     useAlbumMutations({ isAuthenticated });
   const [album, setAlbum] = useState<Album | null>(null);
   const [editing, setEditing] = useState(false);
-  const [formData, setFormData] = useState<AlbumFormData>(emptyFormData);
+  const [formData, setFormData] = useState<AlbumFormData>(emptyAlbumFormData);
   const [headfiOwnedHeadphones, setHeadfiOwnedHeadphones] = useState<
     { id: number; brand: string; model: string }[]
   >([]);
@@ -138,7 +105,7 @@ export function GlobalAlbumDetailHost() {
       toast.error('로그인이 필요합니다.');
       return;
     }
-    setFormData(albumToFormData(album, { album_intro: album.album_intro ?? '' }));
+    setFormData(albumToFormData(album));
     setEditing(true);
   };
 

@@ -24,6 +24,7 @@ import {
   ALL_PERIOD_YEAR_FILTER,
   albumFormModeFromGenre1,
   albumToFormData,
+  emptyAlbumFormData,
 } from '../utils';
 import { buildArtistNameAltMap } from '@/app/artists/utils';
 import { useAlbumPlayer } from '@/contexts/AlbumPlayerContext';
@@ -54,39 +55,6 @@ const MusicTasteModal = dynamic(
   () => import('./MusicTasteModal').then((m) => ({ default: m.MusicTasteModal })),
   { ssr: false },
 );
-
-const initialFormData: AlbumFormData = {
-  artist: '',
-  artist_type: '',
-  country: '',
-  album_name: '',
-  album_type: '',
-  year: ['2026'],
-  release_date: '',
-  genre1: '',
-  genre2: '',
-  tags: [],
-  classic_instrument: '',
-  composer: '',
-  composer_country: '',
-  composer_era: '',
-  composer_wiki_url: '',
-  composers: [{ name: '', country: '', era: '', wiki_url: '' }],
-  co_artists: [],
-  cover_image_url: '',
-  matching1: '',
-  matching2: '',
-  title_song_url: '',
-  wiki_url: '',
-  album_intro: '',
-  best_match_combo_id: '',
-  best_match_headphone_id: '',
-  mood_names: [],
-  owns_cd: false,
-  owns_lp: false,
-  owns_cassette: false,
-  tracks: [],
-};
 
 export function AlbumsLibraryContent({
   physicalOwnedOnly = false,
@@ -159,7 +127,7 @@ export function AlbumsLibraryContent({
   });
 
   const [selectedItem, setSelectedItem] = useState<SelectedAlbum | null>(null);
-  const [formData, setFormData] = useState<AlbumFormData>(initialFormData);
+  const [formData, setFormData] = useState<AlbumFormData>(emptyAlbumFormData);
   const [headfiOwnedHeadphones, setHeadfiOwnedHeadphones] = useState<
     { id: number; brand: string; model: string }[]
   >([]);
@@ -403,7 +371,7 @@ export function AlbumsLibraryContent({
       return;
     }
     setSelectedItem({ isManual: true });
-    setFormData({ ...initialFormData, ...classicFormDefaults });
+    setFormData({ ...emptyAlbumFormData, ...classicFormDefaults });
   };
 
   const openAlbumDetail = (item: Album) => {
@@ -494,11 +462,7 @@ export function AlbumsLibraryContent({
     const item = viewingItem;
     setViewingItem(null);
     setSelectedItem(item);
-    setFormData(
-      albumToFormData(item, {
-        album_intro: item.album_intro ?? item.ai_recommended_headphone_reason ?? '',
-      }),
-    );
+    setFormData(albumToFormData(item));
   };
 
   const handleImageUpload = createAlbumCoverUploadHandler(setFormData);

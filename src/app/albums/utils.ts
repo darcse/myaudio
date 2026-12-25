@@ -477,14 +477,47 @@ export function buildCoArtistComboOptions(rows: CoArtistComboRow[]): CoArtistCom
     .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
 
+export const emptyAlbumFormData: AlbumFormData = {
+  artist: '',
+  artist_type: '',
+  country: '',
+  album_name: '',
+  album_type: '',
+  year: [],
+  release_date: '',
+  genre1: '',
+  genre2: '',
+  tags: [],
+  classic_instrument: '',
+  composer: '',
+  composer_country: '',
+  composer_era: '',
+  composer_wiki_url: '',
+  composers: [{ name: '', country: '', era: '', wiki_url: '' }],
+  co_artists: [],
+  cover_image_url: '',
+  matching1: '',
+  matching2: '',
+  title_song_url: '',
+  wiki_url: '',
+  album_intro: '',
+  best_match_combo_id: '',
+  best_match_headphone_id: '',
+  mood_names: [],
+  owns_cd: false,
+  owns_lp: false,
+  owns_cassette: false,
+  tracks: [],
+};
+
 function formYearsFromAlbum(year: Album['year']): string[] {
-  if (year == null) return ['2026'];
-  if (Array.isArray(year)) return year.length > 0 ? [...year] : ['2026'];
+  if (year == null) return [];
+  if (Array.isArray(year)) return [...year];
   const s = String(year).trim();
-  return s ? [s] : ['2026'];
+  return s ? [s] : [];
 }
 
-export function albumToFormData(item: Album, overrides?: Partial<AlbumFormData>): AlbumFormData {
+export function albumToFormData(item: Album): AlbumFormData {
   return {
     artist: item.artist ?? '',
     artist_type: item.artist_type ?? '',
@@ -519,7 +552,6 @@ export function albumToFormData(item: Album, overrides?: Partial<AlbumFormData>)
     owns_cd: Boolean(item.owns_cd),
     owns_lp: Boolean(item.owns_lp),
     owns_cassette: Boolean(item.owns_cassette),
-    ...overrides,
   };
 }
 

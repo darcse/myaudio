@@ -15,7 +15,7 @@ import { AlbumDetailModal } from '@/app/albums/_components/AlbumDetailModal';
 import { AlbumForm } from '@/app/albums/_components/AlbumForm';
 import { useAlbumMutations } from '@/app/albums/_hooks/useAlbumMutations';
 import type { Album, AlbumFormData, SelectedAlbum } from '@/app/albums/types';
-import { albumToFormData } from '@/app/albums/utils';
+import { albumToFormData, emptyAlbumFormData } from '@/app/albums/utils';
 import { ArtistDetailModal } from '@/app/artists/_components/ArtistDetailModal';
 import { applyAlbumNameRetarget } from '@/app/artists/lib/updateArtistNames';
 import { applyAlbumProfileFieldsRetarget } from '@/app/artists/lib/updateArtistProfileFields';
@@ -55,39 +55,6 @@ function isLgUpViewport() {
 function genreDetailPath(label: string) {
   return `${GENRE_TAB_PATH}&genre=${encodeURIComponent(label)}`;
 }
-
-const initialAlbumFormData: AlbumFormData = {
-  artist: '',
-  artist_type: '',
-  country: '',
-  album_name: '',
-  album_type: '',
-  year: ['2026'],
-  release_date: '',
-  genre1: '',
-  genre2: '',
-  tags: [],
-  classic_instrument: '',
-  composer: '',
-  composer_country: '',
-  composer_era: '',
-  composer_wiki_url: '',
-  composers: [{ name: '', country: '', era: '', wiki_url: '' }],
-  co_artists: [],
-  cover_image_url: '',
-  matching1: '',
-  matching2: '',
-  title_song_url: '',
-  wiki_url: '',
-  album_intro: '',
-  best_match_combo_id: '',
-  best_match_headphone_id: '',
-  mood_names: [],
-  owns_cd: false,
-  owns_lp: false,
-  owns_cassette: false,
-  tracks: [],
-};
 
 function padDetailSlots<T>(items: T[]): Array<T | null> {
   return Array.from({ length: DETAIL_SLOT_COUNT }, (_, index) => items[index] ?? null);
@@ -313,7 +280,7 @@ export function GenreStatsContent() {
   const [viewingAlbum, setViewingAlbum] = useState<Album | null>(null);
   const [viewingArtistName, setViewingArtistName] = useState<string | null>(null);
   const [albumFormItem, setAlbumFormItem] = useState<SelectedAlbum | null>(null);
-  const [albumFormData, setAlbumFormData] = useState<AlbumFormData>(initialAlbumFormData);
+  const [albumFormData, setAlbumFormData] = useState<AlbumFormData>(emptyAlbumFormData);
   const [headfiOwnedHeadphones, setHeadfiOwnedHeadphones] = useState<
     { id: number; brand: string; model: string }[]
   >([]);
@@ -474,11 +441,7 @@ export function GenreStatsContent() {
     const item = viewingAlbum;
     setViewingAlbum(null);
     setAlbumFormItem(item);
-    setAlbumFormData(
-      albumToFormData(item, {
-        album_intro: item.album_intro ?? item.ai_recommended_headphone_reason ?? '',
-      }),
-    );
+    setAlbumFormData(albumToFormData(item));
   };
 
   const handleAlbumImageUpload = createAlbumCoverUploadHandler(setAlbumFormData);

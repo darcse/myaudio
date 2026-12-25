@@ -15,7 +15,7 @@ import { AlbumDetailModal } from '@/app/albums/_components/AlbumDetailModal';
 import { AlbumForm } from '@/app/albums/_components/AlbumForm';
 import { deleteAlbumFromDB, saveAlbumToDB, updateAlbumInDB } from '@/app/albums/actions';
 import type { Album, AlbumFormData, SelectedAlbum } from '@/app/albums/types';
-import { albumFormModeFromGenre1, albumToFormData } from '@/app/albums/utils';
+import { albumFormModeFromGenre1, albumToFormData, emptyAlbumFormData } from '@/app/albums/utils';
 import { useArtistFilters } from '../_hooks/useArtistFilters';
 import { ensureArtistRecord } from '../lib/ensureArtistRecord';
 import { updateArtistNames, applyAlbumNameRetarget } from '../lib/updateArtistNames';
@@ -73,39 +73,6 @@ function isLgUpViewport() {
   return typeof window !== 'undefined' && window.matchMedia(LG_UP_MQ).matches;
 }
 
-const initialAlbumFormData: AlbumFormData = {
-  artist: '',
-  artist_type: '',
-  country: '',
-  album_name: '',
-  album_type: '',
-  year: ['2026'],
-  release_date: '',
-  genre1: '',
-  genre2: '',
-  tags: [],
-  classic_instrument: '',
-  composer: '',
-  composer_country: '',
-  composer_era: '',
-  composer_wiki_url: '',
-  composers: [{ name: '', country: '', era: '', wiki_url: '' }],
-  co_artists: [],
-  cover_image_url: '',
-  matching1: '',
-  matching2: '',
-  title_song_url: '',
-  wiki_url: '',
-  album_intro: '',
-  best_match_combo_id: '',
-  best_match_headphone_id: '',
-  mood_names: [],
-  owns_cd: false,
-  owns_lp: false,
-  owns_cassette: false,
-  tracks: [],
-};
-
 function albumFormDataFromArtist(
   artist: ArtistSummary,
   role: ArtistLibraryRole = 'artist',
@@ -113,7 +80,7 @@ function albumFormDataFromArtist(
   if (role === 'composer') {
     const wiki = findComposerWikiUrl(artist.albums, artist.name) ?? '';
     return {
-      ...initialAlbumFormData,
+      ...emptyAlbumFormData,
       composer: artist.name,
       genre1: 'Classic',
       composer_country: artist.country ?? '',
@@ -131,7 +98,7 @@ function albumFormDataFromArtist(
     };
   }
   return {
-    ...initialAlbumFormData,
+    ...emptyAlbumFormData,
     artist: artist.name,
     artist_type: artist.artistType ?? '',
     country: artist.country ?? '',
@@ -179,7 +146,7 @@ export function ArtistsLibraryContent({
   const [artistProfileUrls, setArtistProfileUrls] = useState<Record<string, string | null>>({});
   const [artistNameAltByName, setArtistNameAltByName] = useState<Record<string, string | null>>({});
   const [albumFormItem, setAlbumFormItem] = useState<SelectedAlbum | null>(null);
-  const [albumFormData, setAlbumFormData] = useState<AlbumFormData>(initialAlbumFormData);
+  const [albumFormData, setAlbumFormData] = useState<AlbumFormData>(emptyAlbumFormData);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [headfiOwnedHeadphones, setHeadfiOwnedHeadphones] = useState<
@@ -916,11 +883,7 @@ export function ArtistsLibraryContent({
     const item = viewingAlbum;
     setViewingAlbum(null);
     setAlbumFormItem(item);
-    setAlbumFormData(
-      albumToFormData(item, {
-        album_intro: item.album_intro ?? item.ai_recommended_headphone_reason ?? '',
-      }),
-    );
+    setAlbumFormData(albumToFormData(item));
   };
 
   const handleAlbumImageUpload = createAlbumCoverUploadHandler(setAlbumFormData);
