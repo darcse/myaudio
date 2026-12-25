@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { ChangeEvent, Dispatch, SetStateAction } from 'react';
 import { toast } from 'sonner';
 import { uploadAlbumCoverImage } from './actions';
+import { validateAlbumCoverFile } from './albumCoverFile';
 import type { AlbumFormData } from './types';
 
 export function useAlbumCoverUpload(
@@ -24,6 +25,11 @@ export function useAlbumCoverUpload(
   return async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const invalidReason = validateAlbumCoverFile(file);
+    if (invalidReason) {
+      toast.error(invalidReason);
+      return;
+    }
     const generation = generationRef.current;
     const seq = ++latestSeqRef.current;
     const toastId = toast.loading('커버 이미지를 올리는 중…');

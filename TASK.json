@@ -1,34 +1,32 @@
 {
-  "id": "T-244",
-  "feature_id": "ALBUM-002",
-  "reason": "rework",
-  "origin": "harness-template 세션의 중복 코드 점검(2026-12-25), JW 결정(같은 날): 거의 같은 4곳만 통합",
+  "id": "T-245",
+  "feature_id": "BUG-025",
+  "reason": "bug",
+  "origin": "배포 화면 확인 중 발견(2026-12-25), JW 승인(같은 날): 한도 4MB, 올리기 전에 화면에서 한글로 안내",
   "review": "codex",
-  "goal": "네 화면에 복사돼 있는 앨범 상세·수정 창의 상태와 핸들러를 공용 훅 하나로 묶는다. 화면 동작은 바뀌지 않는다.",
-  "context": "대상 4곳: src/app/insights/_components/의 AlbumsTopContent, ArtistsTopContent, GenreStatsContent와 src/app/albums/diary/_components/AlbumDiaryContent.\n\n플래너가 확인한 사실(c033b3e 기준)\n- handleAlbumEditClick, handleAlbumSave, handleDeleteFromModal, handleRefreshAlbumIntro 네 함수가 네 파일에서 같다. 다른 것은 삭제 뒤 새로고침 한 줄뿐이다: AlbumsTop·ArtistsTop은 refreshScoreInputs(), GenreStats는 refreshHistory(), Diary는 fetchData(). 신규 저장(created) 뒤는 넷 다 fetchData()다.\n- 상태도 같다: viewingAlbum, albumFormItem, albumFormData, audioTags, viewingAlbum의 id·audio_tags가 바뀌면 audioTags를 맞추는 effect, useAlbumMutations 호출.\n- 순서가 중요하다. 저장: albums 목록 갱신, 상세 열기, audioTags, 폼 닫기. 삭제: 상세·폼 닫기, 목록에서 제거, 새로고침 대기. 신규: fetchData가 끝난 뒤 폼 닫기.\n- 이미 있는 훅은 src/app/albums/_hooks/useAlbumMutations.ts(DB 저장·캐시·토스트)다. 새 훅은 이것을 불러 쓰는 화면 상태 층이다.\n- T-243에서 AlbumForm은 신규 항목을 selectedItem 객체로 구별한다. 항목 객체를 렌더마다 새로 만들면 안 된다.\n\n구현 내용\n1) src/app/albums/_hooks/에 훅을 하나 만든다(이름은 역할이 드러나게, 예: useAlbumDetailEditor). 위 상태, audioTags effect, 네 핸들러를 옮기고 화면이 쓰는 값과 setter를 돌려준다.\n2) 화면마다 다른 것(isAuthenticated, 목록 setAlbums, 신규 저장 뒤 새로고침, 삭제 뒤 새로고침)은 인자로 받는다. 화면 이름으로 분기하지 않는다.\n3) 네 화면은 훅을 쓰게 바꾸고 남는 import·상태를 지운다. JSX의 모달·폼 배치와 각 화면만의 onAlbumPatch, 상세 열기, 필터는 그대로 둔다. 모달·폼 JSX까지 공용 컴포넌트로 묶지 않는다.\n4) 훅의 반환 함수나 인자 때문에 기존 effect·콜백의 실행 시점이 달라지지 않게 한다.",
+  "goal": "앨범 표지 한도를 4MB로 낮추고, 용량·확장자가 맞지 않는 파일은 서버로 보내기 전에 한글로 안내한다.",
+  "context": "플래너가 확인한 사실\n- 배포 화면(Vercel)에 5.5MB 본문을 보내면 함수에 닿기 전에 413 FUNCTION_PAYLOAD_TOO_LARGE가 온다. 화면에는 'An unexpected response was received from the server.'가 나온다. 4.2MB 본문은 통과했다. 한도는 약 4.5MB다.\n- 서버 검사는 src/app/albums/actions.ts의 uploadAlbumCoverImage(MAX_ALBUM_COVER_BYTES 5MB, ALBUM_COVER_IMAGE_EXT)에 있다. 프로덕션 Next.js는 서버 액션이 던진 오류 문구를 가리므로, 확장자 안내도 화면에서 먼저 검사해야 한글로 보인다.\n- 화면 쪽 업로드는 src/app/albums/albumCoverUpload.ts의 useAlbumCoverUpload 하나이고 AlbumForm만 쓴다.\n- actions.ts는 'use server' 파일이라 상수나 동기 함수를 export할 수 없다.\n\n구현 내용\n1) 한도(4 * 1024 * 1024)와 허용 확장자, 검사 함수를 src/app/albums/의 작은 새 파일 하나에 둔다. 맞지 않으면 한글 문구를, 맞으면 null을 돌려준다. 문구는 '커버 이미지는 4MB 이하만 업로드할 수 있습니다.'와 기존 확장자 문구다.\n2) useAlbumCoverUpload는 로딩 토스트와 순번 증가 전에 검사하고, 맞지 않으면 toast.error만 띄우고 끝낸다. 먼저 올리던 정상 파일의 결과는 이전과 같게 반영돼야 한다.\n3) actions.ts도 같은 함수로 검사한다. 서버 검사는 없애지 않는다.\n\n과거 사례: 아카이브 관련 기록 없음",
   "scope": {
     "in": [
-      "src/app/albums/_hooks/ (새 훅 파일 1개)",
-      "src/app/insights/_components/AlbumsTopContent.tsx",
-      "src/app/insights/_components/ArtistsTopContent.tsx",
-      "src/app/insights/_components/GenreStatsContent.tsx",
-      "src/app/albums/diary/_components/AlbumDiaryContent.tsx"
+      "src/app/albums/ 새 파일 1개(표지 파일 검사)",
+      "src/app/albums/albumCoverUpload.ts",
+      "src/app/albums/actions.ts의 uploadAlbumCoverImage와 관련 상수"
     ],
     "out": [
-      "AlbumStatsContent, AlbumTrackListContent, AlbumsLibraryContent, DashboardContent, ArtistsLibraryContent, GlobalAlbumDetailHost",
-      "useAlbumMutations, AlbumForm, AlbumDetailModal 수정",
-      "늦은 소개 결과가 닫은 상세 창을 다시 여는 기존 동작 변경",
-      "청취 기록 입력란 중복",
+      "이미지 자동 축소",
+      "next.config.ts의 bodySizeLimit",
+      "헤드파이 이미지, Works 오디오·표지 업로드",
       "문서·feature_list·HANDOFF.md"
     ]
   },
   "done": [
-    "네 화면에서 네 핸들러와 관련 상태·effect의 복사본이 없어지고 새 훅 하나만 쓴다",
-    "수정 저장, 신규 저장, 삭제, 소개 새로고침, 비로그인 수정 시도에서 호출 순서와 결과가 네 화면 모두 이전과 같다",
-    "삭제 뒤 새로고침이 화면별로 이전과 같은 함수(refreshScoreInputs·refreshHistory·fetchData)를 부른다",
+    "4MB를 넘는 표지와 허용하지 않는 확장자는 서버 요청 없이 한글 문구가 나온다",
+    "정확히 4MB인 파일과 그 이하는 이전과 같게 올라간다",
+    "잘못된 파일을 골라도 폼 값과 진행 중인 다른 업로드의 결과가 바뀌지 않는다",
+    "서버도 같은 한도와 확장자를 검사한다",
     "scope.in 밖의 파일이 바뀌지 않는다",
     "npx tsc --noEmit·npm run lint 통과"
   ],
   "status": "done",
-  "result": "변경 요약\n- 새 훅 src/app/albums/_hooks/useAlbumDetailEditor.ts(110줄): viewingAlbum·albumFormItem·albumFormData·audioTags 상태, audioTags 동기화 effect, useAlbumMutations 호출, handleAlbumEditClick·handleAlbumSave·handleDeleteFromModal·handleRefreshAlbumIntro를 옮겼다. 인자는 isAuthenticated, setAlbums, onCreated(신규 저장 뒤), onDeleted(삭제 뒤) 네 개이고 화면 이름 분기는 없다. 반환값은 상태 4개, setter 3개(setViewingAlbum·setAlbumFormItem·setAlbumFormData), isSaving·isDeleting·albumIntroLoading, 핸들러 4개.\n- 네 화면은 복사본 상태·effect·핸들러와 남는 import(useAlbumMutations, AlbumFormData·SelectedAlbum 타입, albumToFormData·emptyAlbumFormData)를 지우고 훅을 쓴다. 인자: AlbumsTop·ArtistsTop은 onCreated=fetchData·onDeleted=refreshScoreInputs, GenreStats는 fetchData·refreshHistory, Diary는 fetchData·fetchData.\n- 훅 호출 위치는 기존 audioTags effect 자리(헤드폰 조회 effect 다음, Top·GenreStats는 새로고침 useCallback 바로 뒤)라 화면의 effect 실행 순서는 이전과 같다. JSX의 모달·폼 배치, onAlbumPatch, closeAlbumModal, 상세 열기, 필터는 그대로다.\n- GenreStats·Diary의 openAlbum useCallback 의존 배열에 setViewingAlbum을 추가했다. 훅에서 받은 setter를 exhaustive-deps가 안정값으로 인식하지 못해 경고 2개가 새로 생겼기 때문이다(HEAD에는 없음). useState setter라 값이 바뀌지 않으므로 openAlbum 재생성 시점은 그대로(albums 변경 시)다.\n\n건너뛴 항목: 없음\n\n대조 결과(git show HEAD 기준)\n- 네 화면 모두 HEAD의 네 핸들러 블록(56줄)과 훅의 블록을 diff로 대조했다. 다른 줄은 두 줄뿐이다: 신규 저장 분기의 `await fetchData()` → `await onCreated()`, 삭제 분기 마지막 `await refreshScoreInputs()/refreshHistory()/fetchData()` → `await onDeleted()`. 이 두 줄을 인자 이름으로 바꾸면 네 화면 모두 훅과 완전히 같다. 순서·조건·인자 차이는 없다.\n- 상태 초기값(null, null, emptyAlbumFormData, [])과 audioTags effect 본문·의존값([viewingAlbum?.id, viewingAlbum?.audio_tags])도 같다.\n- 달라진 것: React 내부 hook 호출 순서(useAlbumMutations가 훅 안으로 들어감)와 openAlbum 의존 배열에 안정 setter 추가. 둘 다 실행 시점·결과에 영향 없다.\n\n실행 결과(레포 밖 /tmp/t244)\n- Node 25 타입 제거로 실제 useAlbumDetailEditor.ts를 불러오고, react(useState·useEffect를 마이크로태스크 배치로 흉내 내는 가짜), sonner, useAlbumMutations(결과를 지정하는 가짜), albums/utils를 가짜 모듈로 바꿔 실행했다. 이전 코드는 HEAD 파일에서 상태·useAlbumMutations·effect·핸들러 줄을 그대로 잘라 같은 하네스에서 돌렸다. 새 훅의 onCreated·onDeleted는 현재 화면 파일의 인자 이름을 읽어 연결했다.\n- 시나리오 10개 × 화면 4개 = 40건 모두 setState·setAlbums·toast·saveAlbum/deleteAlbum/refreshAlbumIntro·새로고침 시작/끝 호출 로그와 최종 상태가 이전과 같다(ALL SAME): updated(album 있음), updated(null), created(fetchData 끝난 뒤 폼 닫기), skipped, error, 삭제 성공(상세에서·폼에서), 삭제 실패, 소개 새로고침, 비로그인 수정 시도(toast.error만, 상태 변화 없음).\n- 삭제 뒤 새로고침: AlbumsTop·ArtistsTop refreshScoreInputs, GenreStats refreshHistory, Diary fetchData가 호출되는 것을 로그로 확인했다.\n\ntsc·lint(구현 후 동시 실행, 경고 수정 뒤 다시 동시 실행)\n- npx tsc --noEmit: 오류 없음\n- npm run lint: 0 errors, 3 warnings(모두 scope 밖 headfi/match-map의 기존 no-img-element 경고)\n\ngit diff --stat(추적 파일)\n- src 4 files changed, 99 insertions(+), 297 deletions(-) (AlbumDiaryContent 99, AlbumsTopContent 99, ArtistsTopContent 98, GenreStatsContent 100줄 변경). 새 파일 useAlbumDetailEditor.ts(미추적, 110줄). TASK.json은 착수 전부터 플래너 수정이 있었고 이번에는 status·result만 바꿨다.\n\n약한 부분·확인하지 못한 것\n- 실행 검증은 실제 React 렌더러가 아니라 가짜 useState·useEffect 하네스다. 이전·새 코드를 같은 하네스에서 비교했으므로 순서 비교는 유효하지만, React 18+ 배치 렌더 세부와 화면 렌더링은 확인하지 못했다.\n- 브라우저로 네 화면(Insights 앨범 Top·아티스트 Top·장르, 다이어리)의 상세·수정·삭제·소개 새로고침을 확인하지 않았다. JW 수동 확인이 필요하다.\n\n검수: 지적 0 / 반영 0 / 반박 0 (codex. HEAD와 현재 네 화면을 구문 단위로 대조해 훅을 펼치면 같은 코드임을 확인)\n플래너 확인: 훅과 이전 핸들러를 직접 대조, tsc 오류 0, lint 0 errors(기존 경고 3). 브라우저 확인은 하지 않았다."
+  "result": "변경 요약\n- src/app/albums/albumCoverFile.ts(새 파일): ALBUM_COVER_IMAGE_EXT, MAX_ALBUM_COVER_BYTES(4 * 1024 * 1024), getAlbumCoverExt(파일명 마지막 점 뒤 소문자), validateAlbumCoverFile({ name, size })를 둔다. 맞지 않으면 '커버 이미지는 4MB 이하만 업로드할 수 있습니다.' 또는 기존 확장자 문구를, 맞으면 null을 돌려준다. 'use client'·'use server' 없이 양쪽에서 import한다.\n- albumCoverUpload.ts: 파일이 있으면 순번 증가·로딩 토스트 전에 검사하고, 맞지 않으면 toast.error만 띄우고 return한다. generationRef·latestSeqRef·appliedSeqRef를 건드리지 않으므로 먼저 올리던 정상 파일의 결과 반영은 이전과 같다.\n- actions.ts: 파일 안의 상수 두 개를 지우고 uploadAlbumCoverImage에서 validateAlbumCoverFile로 검사한 뒤 throw한다(서버 검사 유지). 저장 경로용 확장자는 getAlbumCoverExt로 같은 규칙을 쓴다.\n\n검증\n- npx tsc --noEmit: No errors found\n- npm run lint: 0 errors, 3 warnings(src/app/headfi/match-map/_components 3개 파일의 @next/next/no-img-element, 이번 변경과 무관)\n- 임시 스크립트(node --experimental-strip-types, 실행 후 삭제): 4MB 정확히 a.jpg → null, 4MB+1 → 4MB 문구, A.PNG → null, 확장자 없음 'cover' → 확장자 문구, a.bmp → 확장자 문구\n\ngit diff --stat(추적 파일)\n- src/app/albums/actions.ts | 13 ++++---------\n- src/app/albums/albumCoverUpload.ts | 6 ++++++\n- TASK.json(플래너가 쓴 지시 + status·result)\n- 새 파일 src/app/albums/albumCoverFile.ts(untracked, 16줄)\n\n약한 부분·확인하지 못한 것\n- 실제 업로드·화면 토스트는 확인하지 않았다(브라우저·업로드 금지). 배포 환경에서 4MB 파일 본문이 Vercel 한도(약 4.5MB) 안에 드는지는 플래너 측정(4.2MB 통과)에 기댄다.\n- 잘못된 파일을 고른 뒤 같은 파일을 다시 고르면 input value가 그대로라 onChange가 다시 불리지 않는다. 기존 동작과 같고 scope 밖(AlbumForm)이라 손대지 않았다.\n- 확장자 검사는 파일명 기준이다(기존과 동일). MIME 내용은 보지 않는다.\n\n검수: 지적 2 / 반영 0 / 반박 2\n- 둘 다 기존 동작이라 보류했다(D-069, D-070). 새 회귀는 찾지 못했다."
 }

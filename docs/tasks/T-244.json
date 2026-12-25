@@ -1,0 +1,34 @@
+{
+  "id": "T-244",
+  "feature_id": "ALBUM-002",
+  "reason": "rework",
+  "origin": "harness-template 세션의 중복 코드 점검(2026-12-25), JW 결정(같은 날): 거의 같은 4곳만 통합",
+  "review": "codex",
+  "goal": "네 화면에 복사돼 있는 앨범 상세·수정 창의 상태와 핸들러를 공용 훅 하나로 묶는다. 화면 동작은 바뀌지 않는다.",
+  "context": "대상 4곳: src/app/insights/_components/의 AlbumsTopContent, ArtistsTopContent, GenreStatsContent와 src/app/albums/diary/_components/AlbumDiaryContent.\n\n플래너가 확인한 사실(c033b3e 기준)\n- handleAlbumEditClick, handleAlbumSave, handleDeleteFromModal, handleRefreshAlbumIntro 네 함수가 네 파일에서 같다. 다른 것은 삭제 뒤 새로고침 한 줄뿐이다: AlbumsTop·ArtistsTop은 refreshScoreInputs(), GenreStats는 refreshHistory(), Diary는 fetchData(). 신규 저장(created) 뒤는 넷 다 fetchData()다.\n- 상태도 같다: viewingAlbum, albumFormItem, albumFormData, audioTags, viewingAlbum의 id·audio_tags가 바뀌면 audioTags를 맞추는 effect, useAlbumMutations 호출.\n- 순서가 중요하다. 저장: albums 목록 갱신, 상세 열기, audioTags, 폼 닫기. 삭제: 상세·폼 닫기, 목록에서 제거, 새로고침 대기. 신규: fetchData가 끝난 뒤 폼 닫기.\n- 이미 있는 훅은 src/app/albums/_hooks/useAlbumMutations.ts(DB 저장·캐시·토스트)다. 새 훅은 이것을 불러 쓰는 화면 상태 층이다.\n- T-243에서 AlbumForm은 신규 항목을 selectedItem 객체로 구별한다. 항목 객체를 렌더마다 새로 만들면 안 된다.\n\n구현 내용\n1) src/app/albums/_hooks/에 훅을 하나 만든다(이름은 역할이 드러나게, 예: useAlbumDetailEditor). 위 상태, audioTags effect, 네 핸들러를 옮기고 화면이 쓰는 값과 setter를 돌려준다.\n2) 화면마다 다른 것(isAuthenticated, 목록 setAlbums, 신규 저장 뒤 새로고침, 삭제 뒤 새로고침)은 인자로 받는다. 화면 이름으로 분기하지 않는다.\n3) 네 화면은 훅을 쓰게 바꾸고 남는 import·상태를 지운다. JSX의 모달·폼 배치와 각 화면만의 onAlbumPatch, 상세 열기, 필터는 그대로 둔다. 모달·폼 JSX까지 공용 컴포넌트로 묶지 않는다.\n4) 훅의 반환 함수나 인자 때문에 기존 effect·콜백의 실행 시점이 달라지지 않게 한다.",
+  "scope": {
+    "in": [
+      "src/app/albums/_hooks/ (새 훅 파일 1개)",
+      "src/app/insights/_components/AlbumsTopContent.tsx",
+      "src/app/insights/_components/ArtistsTopContent.tsx",
+      "src/app/insights/_components/GenreStatsContent.tsx",
+      "src/app/albums/diary/_components/AlbumDiaryContent.tsx"
+    ],
+    "out": [
+      "AlbumStatsContent, AlbumTrackListContent, AlbumsLibraryContent, DashboardContent, ArtistsLibraryContent, GlobalAlbumDetailHost",
+      "useAlbumMutations, AlbumForm, AlbumDetailModal 수정",
+      "늦은 소개 결과가 닫은 상세 창을 다시 여는 기존 동작 변경",
+      "청취 기록 입력란 중복",
+      "문서·feature_list·HANDOFF.md"
+    ]
+  },
+  "done": [
+    "네 화면에서 네 핸들러와 관련 상태·effect의 복사본이 없어지고 새 훅 하나만 쓴다",
+    "수정 저장, 신규 저장, 삭제, 소개 새로고침, 비로그인 수정 시도에서 호출 순서와 결과가 네 화면 모두 이전과 같다",
+    "삭제 뒤 새로고침이 화면별로 이전과 같은 함수(refreshScoreInputs·refreshHistory·fetchData)를 부른다",
+    "scope.in 밖의 파일이 바뀌지 않는다",
+    "npx tsc --noEmit·npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약\n- 새 훅 src/app/albums/_hooks/useAlbumDetailEditor.ts(110줄): viewingAlbum·albumFormItem·albumFormData·audioTags 상태, audioTags 동기화 effect, useAlbumMutations 호출, handleAlbumEditClick·handleAlbumSave·handleDeleteFromModal·handleRefreshAlbumIntro를 옮겼다. 인자는 isAuthenticated, setAlbums, onCreated(신규 저장 뒤), onDeleted(삭제 뒤) 네 개이고 화면 이름 분기는 없다. 반환값은 상태 4개, setter 3개(setViewingAlbum·setAlbumFormItem·setAlbumFormData), isSaving·isDeleting·albumIntroLoading, 핸들러 4개.\n- 네 화면은 복사본 상태·effect·핸들러와 남는 import(useAlbumMutations, AlbumFormData·SelectedAlbum 타입, albumToFormData·emptyAlbumFormData)를 지우고 훅을 쓴다. 인자: AlbumsTop·ArtistsTop은 onCreated=fetchData·onDeleted=refreshScoreInputs, GenreStats는 fetchData·refreshHistory, Diary는 fetchData·fetchData.\n- 훅 호출 위치는 기존 audioTags effect 자리(헤드폰 조회 effect 다음, Top·GenreStats는 새로고침 useCallback 바로 뒤)라 화면의 effect 실행 순서는 이전과 같다. JSX의 모달·폼 배치, onAlbumPatch, closeAlbumModal, 상세 열기, 필터는 그대로다.\n- GenreStats·Diary의 openAlbum useCallback 의존 배열에 setViewingAlbum을 추가했다. 훅에서 받은 setter를 exhaustive-deps가 안정값으로 인식하지 못해 경고 2개가 새로 생겼기 때문이다(HEAD에는 없음). useState setter라 값이 바뀌지 않으므로 openAlbum 재생성 시점은 그대로(albums 변경 시)다.\n\n건너뛴 항목: 없음\n\n대조 결과(git show HEAD 기준)\n- 네 화면 모두 HEAD의 네 핸들러 블록(56줄)과 훅의 블록을 diff로 대조했다. 다른 줄은 두 줄뿐이다: 신규 저장 분기의 `await fetchData()` → `await onCreated()`, 삭제 분기 마지막 `await refreshScoreInputs()/refreshHistory()/fetchData()` → `await onDeleted()`. 이 두 줄을 인자 이름으로 바꾸면 네 화면 모두 훅과 완전히 같다. 순서·조건·인자 차이는 없다.\n- 상태 초기값(null, null, emptyAlbumFormData, [])과 audioTags effect 본문·의존값([viewingAlbum?.id, viewingAlbum?.audio_tags])도 같다.\n- 달라진 것: React 내부 hook 호출 순서(useAlbumMutations가 훅 안으로 들어감)와 openAlbum 의존 배열에 안정 setter 추가. 둘 다 실행 시점·결과에 영향 없다.\n\n실행 결과(레포 밖 /tmp/t244)\n- Node 25 타입 제거로 실제 useAlbumDetailEditor.ts를 불러오고, react(useState·useEffect를 마이크로태스크 배치로 흉내 내는 가짜), sonner, useAlbumMutations(결과를 지정하는 가짜), albums/utils를 가짜 모듈로 바꿔 실행했다. 이전 코드는 HEAD 파일에서 상태·useAlbumMutations·effect·핸들러 줄을 그대로 잘라 같은 하네스에서 돌렸다. 새 훅의 onCreated·onDeleted는 현재 화면 파일의 인자 이름을 읽어 연결했다.\n- 시나리오 10개 × 화면 4개 = 40건 모두 setState·setAlbums·toast·saveAlbum/deleteAlbum/refreshAlbumIntro·새로고침 시작/끝 호출 로그와 최종 상태가 이전과 같다(ALL SAME): updated(album 있음), updated(null), created(fetchData 끝난 뒤 폼 닫기), skipped, error, 삭제 성공(상세에서·폼에서), 삭제 실패, 소개 새로고침, 비로그인 수정 시도(toast.error만, 상태 변화 없음).\n- 삭제 뒤 새로고침: AlbumsTop·ArtistsTop refreshScoreInputs, GenreStats refreshHistory, Diary fetchData가 호출되는 것을 로그로 확인했다.\n\ntsc·lint(구현 후 동시 실행, 경고 수정 뒤 다시 동시 실행)\n- npx tsc --noEmit: 오류 없음\n- npm run lint: 0 errors, 3 warnings(모두 scope 밖 headfi/match-map의 기존 no-img-element 경고)\n\ngit diff --stat(추적 파일)\n- src 4 files changed, 99 insertions(+), 297 deletions(-) (AlbumDiaryContent 99, AlbumsTopContent 99, ArtistsTopContent 98, GenreStatsContent 100줄 변경). 새 파일 useAlbumDetailEditor.ts(미추적, 110줄). TASK.json은 착수 전부터 플래너 수정이 있었고 이번에는 status·result만 바꿨다.\n\n약한 부분·확인하지 못한 것\n- 실행 검증은 실제 React 렌더러가 아니라 가짜 useState·useEffect 하네스다. 이전·새 코드를 같은 하네스에서 비교했으므로 순서 비교는 유효하지만, React 18+ 배치 렌더 세부와 화면 렌더링은 확인하지 못했다.\n- 브라우저로 네 화면(Insights 앨범 Top·아티스트 Top·장르, 다이어리)의 상세·수정·삭제·소개 새로고침을 확인하지 않았다. JW 수동 확인이 필요하다.\n\n검수: 지적 0 / 반영 0 / 반박 0 (codex. HEAD와 현재 네 화면을 구문 단위로 대조해 훅을 펼치면 같은 코드임을 확인)\n플래너 확인: 훅과 이전 핸들러를 직접 대조, tsc 오류 0, lint 0 errors(기존 경고 3). 브라우저 확인은 하지 않았다."
+}

@@ -66,3 +66,6 @@ D-064	2026-12-25	D-061의 애플뮤직 가져오기 문제는 T-242에서 고쳤
 D-065	2026-12-25	D-063의 재생바 앨범 상세 덮어쓰기와 표지 업로드의 같은 문제는 T-243에서 고쳤다. 표지 업로드는 앨범 폼 안에서 처리한다	JW 결정	확정	GlobalAlbumDetailHost.tsx, albumCoverUpload.ts, BUG-024
 D-066	2026-12-25	애플뮤직 가져오기 중단이 useEffect 정리라 폼이 사라진 직후 아주 짧은 틈에 온 결과는 적용될 수 있다. T-243 범위 밖이라 다음에 이 부분을 고칠 때 useLayoutEffect로 옮긴다	codex 검수 T-243	보류	AlbumForm.tsx
 D-067	2026-12-25	D-060 갱신: 거의 같은 4곳(AlbumsTop·ArtistsTop·GenreStats·Diary)만 useAlbumDetailEditor로 묶었다(T-244). 청취 통계·가사는 그대로 두고 홈·아티스트는 해당 화면을 고칠 때 정리한다	JW 결정	확정	useAlbumDetailEditor.ts, DashboardContent.tsx, ArtistsLibraryContent.tsx
+D-068	2026-12-25	앨범 표지 한도를 5MB에서 4MB로 낮추고 올리기 전에 화면에서 한글로 안내한다. Vercel이 약 4.5MB에서 요청을 먼저 막는다	JW 승인 (배포 화면 확인 중 발견)	확정	albumCoverFile.ts, BUG-025
+D-069	2026-12-25	파일 이름이 점 없이 jpg·png뿐이면 확장자 검사를 통과한다. 기존 서버 판정과 같고 실제로 드물어 그대로 둔다	codex 검수 T-245	보류	albumCoverFile.ts
+D-070	2026-12-25	잘못된 표지를 고른 뒤 같은 파일을 다시 고르면 안내가 다시 나오지 않는다. 기존 동작이고 T-245 범위 밖이라 AlbumForm 파일 입력을 고칠 때 함께 본다	codex 검수 T-245	보류	AlbumForm.tsx
