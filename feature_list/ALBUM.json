@@ -1093,7 +1093,7 @@
             "엣지 케이스: Rammstein·Nine Inch Nails·Marilyn Manson은 다른 무리와 이어지지 않고 따로 있는지 확인",
             "엣지 케이스: 장르2나 태그가 없는 아티스트를 골라도 오류 없이 패널이 열리는지 확인"
         ],
-        "passes": false
+        "passes": true
     },
     {
         "id": "ALBUM-069",
@@ -1108,6 +1108,6 @@
             "Queen을 고르면 Brian May에 관계 문구와 공통 태그가 함께 나오는지, Exodus를 고르면 Slayer가 '멤버 · Gary Holt'로 나오는지 확인",
             "엣지 케이스: 관계가 없는 아티스트(ILLIT)를 고르면 금색 선과 문구가 나오지 않는지 확인"
         ],
-        "passes": false
+        "passes": true
     }
 ]
