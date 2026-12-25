@@ -1,6 +1,8 @@
 'use client';
 
+import { toast } from 'sonner';
 import { SavingLabel } from '@/components/AsyncMutationUi';
+import { validateUploadImageSize } from '@/lib/imageUploadFile';
 import { genre1Options } from '../constants';
 import type { SelectedLyrics } from '../types';
 
@@ -124,6 +126,12 @@ export function LyricsForm({
                 accept="image/*"
                 onChange={(e) => {
                   const f = e.target.files?.[0] ?? null;
+                  const invalidReason = f ? validateUploadImageSize(f, '커버 이미지는') : null;
+                  if (invalidReason) {
+                    toast.error(invalidReason);
+                    e.target.value = '';
+                    return;
+                  }
                   setCoverFile(f);
                 }}
                 className="input-apple p-2 w-full sm:w-64 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-medium file:opacity-90"

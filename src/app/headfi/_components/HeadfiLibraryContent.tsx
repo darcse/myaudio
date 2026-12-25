@@ -24,6 +24,7 @@ import { fetchSmallTableRows, selectCountOptions } from '@/lib/supabase/fetchAll
 import { useAuthState } from '@/hooks/useAuthState';
 import { invalidateCatalogLibraryCache } from '@/lib/catalogLibraryCache';
 import { getClientErrorMessage } from '@/lib/supabase-error';
+import { validateUploadImageFile } from '@/lib/imageUploadFile';
 import type {
   Headfi,
   HeadfiAccessory,
@@ -438,6 +439,12 @@ export function HeadfiLibraryContent() {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const invalidReason = validateUploadImageFile(file, '기기 이미지는');
+    if (invalidReason) {
+      toast.error(invalidReason);
+      e.target.value = '';
+      return;
+    }
     try {
       const url = await uploadHeadfiDeviceImage(file);
       setFormData((prev) => ({ ...prev, image_url: url }));
@@ -451,6 +458,12 @@ export function HeadfiLibraryContent() {
   const handleFrGraphFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const invalidReason = validateUploadImageFile(file, 'FR 그래프는');
+    if (invalidReason) {
+      toast.error(invalidReason);
+      e.target.value = '';
+      return;
+    }
     try {
       const formData = new FormData();
       formData.append('file', file);

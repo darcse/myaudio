@@ -21,6 +21,7 @@ import { traitColumnsFromForm, wiredListeningScoreColumns } from './listeningEva
 import { buildSpecDetailFromForm, showsTopologyForCategory } from './dacAmpSpec';
 import { normalizeHeadfiConnector } from './utils';
 import { HEADFI_SALE_ACCESSORY_CATEGORY, isHeadfiSaleAccessoryCategory } from '@/lib/headfiMatchScore';
+import { getUploadFileExt, validateUploadImageFile } from '@/lib/imageUploadFile';
 
 function optionalFiniteNumber(raw: string | undefined): number | null {
   if (raw === undefined || raw === null || String(raw).trim() === '') return null;
@@ -329,25 +330,16 @@ export async function updateHeadfiInDB(id: number, data: HeadfiFormData) {
   return result;
 }
 
-const FR_GRAPH_IMAGE_EXT = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif']);
-const DEVICE_IMAGE_EXT = FR_GRAPH_IMAGE_EXT;
-const MAX_HEADFI_IMAGE_BYTES = 5 * 1024 * 1024;
-
-function assertHeadfiImageFile(file: File, label: string): string {
-  if (file.size > MAX_HEADFI_IMAGE_BYTES) {
-    throw new Error(`${label}은(는) 5MB 이하만 업로드할 수 있습니다.`);
-  }
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-  if (!DEVICE_IMAGE_EXT.has(ext)) {
-    throw new Error(`${label}은(는) png, jpg, jpeg, webp, gif만 업로드할 수 있습니다.`);
-  }
-  return ext;
+function assertHeadfiImageFile(file: File, subject: string): string {
+  const invalidReason = validateUploadImageFile(file, subject);
+  if (invalidReason) throw new Error(invalidReason);
+  return getUploadFileExt(file.name);
 }
 
 export async function uploadHeadfiFrGraphImage(file: File) {
   const user = await getCurrentUser();
   if (!user) throw new Error('Unauthorized');
-  const ext = assertHeadfiImageFile(file, 'FR 그래프');
+  const ext = assertHeadfiImageFile(file, 'FR 그래프는');
   const supabase = await createClient();
   const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
   const { data, error } = await supabase.storage.from('headfi-fr').upload(path, file, {
@@ -364,7 +356,7 @@ const HEADFI_DEVICE_IMAGE_BUCKET = 'lyrics-covers';
 export async function uploadHeadfiDeviceImage(file: File) {
   const user = await getCurrentUser();
   if (!user) throw new Error('Unauthorized');
-  const ext = assertHeadfiImageFile(file, '기기 이미지');
+  const ext = assertHeadfiImageFile(file, '기기 이미지는');
   const supabase = await createClient();
   const path = `${user.id}/headfi-device/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
   const { data, error } = await supabase.storage.from(HEADFI_DEVICE_IMAGE_BUCKET).upload(path, file, {

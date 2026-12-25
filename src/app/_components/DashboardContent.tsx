@@ -17,6 +17,7 @@ import { updateHeadfiInDB, uploadHeadfiFrGraphImage, uploadHeadfiDeviceImage } f
 import type { Headfi } from '@/app/headfi/types';
 import { emptyHeadfiFormData, headfiToFormData } from '@/app/headfi/utils';
 import { getClientErrorMessage } from '@/lib/supabase-error';
+import { validateUploadImageFile } from '@/lib/imageUploadFile';
 import {
   fetchMatchedHeadphonesForGear,
   type MatchedHeadphone,
@@ -341,6 +342,12 @@ export function DashboardContent({
   const handleHeadfiImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const invalidReason = validateUploadImageFile(file, '기기 이미지는');
+    if (invalidReason) {
+      toast.error(invalidReason);
+      e.target.value = '';
+      return;
+    }
     try {
       const url = await uploadHeadfiDeviceImage(file);
       setHeadfiFormData((prev) => ({ ...prev, image_url: url }));
@@ -354,6 +361,12 @@ export function DashboardContent({
   const handleHeadfiFrGraphFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const invalidReason = validateUploadImageFile(file, 'FR 그래프는');
+    if (invalidReason) {
+      toast.error(invalidReason);
+      e.target.value = '';
+      return;
+    }
     try {
       const url = await uploadHeadfiFrGraphImage(file);
       setHeadfiFormData((prev) => ({ ...prev, fr_graph_url: url }));

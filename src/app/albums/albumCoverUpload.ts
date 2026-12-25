@@ -3,8 +3,8 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ChangeEvent, Dispatch, SetStateAction } from 'react';
 import { toast } from 'sonner';
+import { validateUploadImageFile } from '@/lib/imageUploadFile';
 import { uploadAlbumCoverImage } from './actions';
-import { validateAlbumCoverFile } from './albumCoverFile';
 import type { AlbumFormData } from './types';
 
 export function useAlbumCoverUpload(
@@ -25,7 +25,7 @@ export function useAlbumCoverUpload(
   return async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const invalidReason = validateAlbumCoverFile(file);
+    const invalidReason = validateUploadImageFile(file, '커버 이미지는');
     if (invalidReason) {
       toast.error(invalidReason);
       return;

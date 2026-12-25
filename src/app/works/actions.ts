@@ -2,6 +2,7 @@
 
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { toSupabaseErrorMessage } from '@/lib/supabase-error';
+import { validateUploadImageSize } from '@/lib/imageUploadFile';
 import type { LyricsFormData } from './types';
 
 function mapLyricsData(data: LyricsFormData) {
@@ -104,6 +105,8 @@ export async function uploadAudioFile(file: File) {
 export async function uploadCoverImage(file: File) {
   const user = await getCurrentUser();
   if (!user) throw new Error('Unauthorized');
+  const invalidReason = validateUploadImageSize(file, '커버 이미지는');
+  if (invalidReason) throw new Error(invalidReason);
   const supabase = await createClient();
   const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
   const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;

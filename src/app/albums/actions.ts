@@ -18,7 +18,7 @@ import {
   sanitizeCoArtistsForSave,
   sanitizeComposersForSave,
 } from './utils';
-import { getAlbumCoverExt, validateAlbumCoverFile } from './albumCoverFile';
+import { getUploadFileExt, validateUploadImageFile } from '@/lib/imageUploadFile';
 
 const formatReleaseDate = (dateStr: string) => {
   if (!dateStr) return null;
@@ -107,9 +107,9 @@ function assertAlbumCoverNotDataUrl(coverUrl: string | null | undefined) {
 export async function uploadAlbumCoverImage(file: File) {
   const user = await getCurrentUser();
   if (!user) throw new Error('Unauthorized');
-  const invalidReason = validateAlbumCoverFile(file);
+  const invalidReason = validateUploadImageFile(file, '커버 이미지는');
   if (invalidReason) throw new Error(invalidReason);
-  const ext = getAlbumCoverExt(file.name);
+  const ext = getUploadFileExt(file.name);
   const supabase = await createClient();
   const path = `${user.id}/album-cover/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
   const { data, error } = await supabase.storage.from(ALBUM_COVER_BUCKET).upload(path, file, {

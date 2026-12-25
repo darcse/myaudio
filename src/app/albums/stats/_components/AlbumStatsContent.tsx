@@ -19,6 +19,7 @@ import {
   type ListenStatsSnapshot,
 } from '@/lib/listenStatsCache';
 import { getClientErrorMessage } from '@/lib/supabase-error';
+import { validateUploadImageFile } from '@/lib/imageUploadFile';
 import { AlbumDetailModal } from '@/app/albums/_components/AlbumDetailModal';
 import { AlbumForm } from '@/app/albums/_components/AlbumForm';
 import { AlbumPageHeader, AlbumSubHeader } from '@/app/albums/_components/AlbumPageHeader';
@@ -703,6 +704,12 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
   const handleHeadfiImageUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const invalidReason = validateUploadImageFile(file, '기기 이미지는');
+    if (invalidReason) {
+      toast.error(invalidReason);
+      e.target.value = '';
+      return;
+    }
     try {
       const url = await uploadHeadfiDeviceImage(file);
       setHeadfiFormData((prev) => ({ ...prev, image_url: url }));
@@ -716,6 +723,12 @@ export function AlbumStatsContent({ embedded = false, fixedTab }: AlbumStatsCont
   const handleHeadfiFrGraphFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const invalidReason = validateUploadImageFile(file, 'FR 그래프는');
+    if (invalidReason) {
+      toast.error(invalidReason);
+      e.target.value = '';
+      return;
+    }
     try {
       const url = await uploadHeadfiFrGraphImage(file);
       setHeadfiFormData((prev) => ({ ...prev, fr_graph_url: url }));
