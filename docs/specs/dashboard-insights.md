@@ -17,6 +17,7 @@
   - 16~30위: 접힘 기본('16 – 30위 더 보기 (N)' / '접기', 접을 때 버튼이 화면 밖이면 버튼 위치로 스크롤). lg 2열 / 그 미만 1열이며 순위·44px 이미지·이름·보조 줄·점수만 두고, 위쪽 구분선과 hover `--badge-bg`를 쓴다.
   - Favorite은 이름 옆 작은 하트(`--favorite-heart`, 접근 가능한 이름 'Favorite')이며 이름이 잘려도 남는다. 항목 어디를 클릭해도 상세 모달을 연다. 키보드·보조 기술은 항목 이름(실제 `<button>`)에 초점을 받아 Enter·Space로 같은 모달을 열며, 항목 자체에는 role=button을 두지 않는다. 앨범 항목의 아티스트 이름은 별도 버튼으로 전파를 막고 아티스트 모달만 연다. 빈 이미지는 No Cover·No Image(16~30위는 빈 칸)이다. 등장 애니메이션(`hof-rise`)은 `prefers-reduced-motion`이면 끈다.
 - Library 탭(Albums 다음): 장르별·국가별은 recharts 막대 차트(막대에 개수·비율 라벨, 차트 아래 목록 없음), 취향 점수 분포와 실물 소장 현황(소장 있음/없음)은 도넛 차트+범례 아래 3카드(점수 분포는 All Time S·SS·SSS 앨범 수, 소장 현황은 CD·LP·카세트 보유 수)로 보여준다. 연대별 통계는 두지 않는다. 플레이리스트(`album_type` 플레이리스트 또는 `genre1` Playlist)는 모든 항목에서 제외하고 Classic은 점수 분포·등급 카드를 뺀 항목에 포함한다. 국가는 `album.country` 기준이다. 점수 분포와 등급 카드는 채점 대상 앨범만 세며 로그인 상태에서만 보이고, 점수 계산은 `buildAlbumTasteScoreTotals`를 호출만 한다.
+- RecordShelf 탭(Library 다음, D-073): 앨범 목록 화면(`AlbumsLibraryContent`의 `physicalOwnedOnly`)을 제목·바깥 여백 없이 그린다. 주소를 바꿀 때는 `/insights`에 현재 쿼리를 복사해 `tab=recordshelf`를 유지한다. 옛 주소 `/recordshelf`는 쿼리를 유지한 채 이 탭으로 넘긴다. `/insights`가 보호 경로라 로그인해야 보인다.
 - 레이아웃을 수정한 뒤 화면이 이상하면 먼저 강력 새로고침으로 캐시를 확인한다. 개발 중 화면은 이전 스타일을 캐시할 수 있다.
 
 ## 대시보드 ↔ Insights 공용 집계

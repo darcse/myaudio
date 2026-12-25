@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { BarChart3 } from 'lucide-react';
 import { SELECTED_BUTTON_STYLE } from '@/lib/toggleStyles';
 
-export type InsightsTabId = 'ranking' | 'trend' | 'usage' | 'genre' | 'albums' | 'artists' | 'library';
+export type InsightsTabId = 'ranking' | 'trend' | 'usage' | 'genre' | 'albums' | 'artists' | 'library' | 'recordshelf';
 
 const TABS: { id: InsightsTabId; label: string }[] = [
   { id: 'ranking', label: 'Ranking' },
@@ -12,6 +12,7 @@ const TABS: { id: InsightsTabId; label: string }[] = [
   { id: 'artists', label: 'Artists' },
   { id: 'albums', label: 'Albums' },
   { id: 'library', label: 'Library' },
+  { id: 'recordshelf', label: 'RecordShelf' },
   { id: 'usage', label: 'Usage' },
   { id: 'trend', label: 'Timeline' },
 ];

@@ -395,5 +395,20 @@
             "엣지 케이스: 긴 곡 제목은 말줄임되고 n / 전체는 잘리지 않는지 확인"
         ],
         "passes": true
+    },
+    {
+        "id": "UX-027",
+        "category": "ux",
+        "title": "RecordShelf를 Insights 하위 탭으로 이동",
+        "description": "상단 메뉴의 RecordShelf를 빼고 Insights의 RecordShelf 탭으로 옮긴다. 화면 기능은 그대로 두고 옛 주소는 새 탭으로 넘긴다.",
+        "steps": [
+            "Insights에서 RecordShelf 탭을 누르면 실물 음반 목록이 나오고 상단 메뉴에는 RecordShelf가 없는지 확인",
+            "장르보드로 바꿔 장르를 열고 돌아와도 RecordShelf 탭에 남는지 확인",
+            "앨범을 눌러 상세를 열고 닫거나 수정·저장해도 RecordShelf 탭에 남는지 확인",
+            "옛 주소 /recordshelf로 들어가면 Insights의 RecordShelf 탭으로 넘어가는지 확인",
+            "엣지 케이스: 매체 필터 결과가 없을 때 빈 상태 안내가 나오는지 확인",
+            "엣지 케이스: 로그아웃 상태로 들어가면 로그인 화면으로 가는지 확인"
+        ],
+        "passes": false
     }
 ]

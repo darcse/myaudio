@@ -71,3 +71,7 @@ D-069	2026-12-25	파일 이름이 점 없이 jpg·png뿐이면 확장자 검사�
 D-070	2026-12-25	잘못된 표지를 고른 뒤 같은 파일을 다시 고르면 안내가 다시 나오지 않는다. 기존 동작이고 T-245 범위 밖이라 AlbumForm 파일 입력을 고칠 때 함께 본다	codex 검수 T-245	보류	AlbumForm.tsx
 D-071	2026-12-25	헤드파이 기기 사진·FR 그래프와 Works 표지도 한도를 4MB로 맞추고 올리기 전에 화면에서 한글로 안내한다(D-068과 같은 기준)	JW 결정	확정	BUG-026, T-246
 D-072	2026-12-25	Works 오디오 업로드는 그대로 둔다. 배포 화면에서는 약 4.5MB가 넘는 파일이 실패하며, 필요해지면 브라우저에서 저장소로 바로 올리는 방식을 검토한다	JW 결정	보류	src/app/works/actions.ts uploadAudioFile
+D-073	2026-12-25	아티스트 그래프 메뉴 Constellation(/constellation)을 상단 메뉴의 RecordShelf 자리에 넣고 RecordShelf는 Insights 하위 탭으로 옮긴다. /insights는 로그인이 필요해 비로그인은 RecordShelf를 볼 수 없게 된다	JW 결정(메뉴 위치·이름)	확정	UX-027, T-248, T-249
+D-074	2026-12-25	그래프는 아티스트를 점으로, 공통 태그를 선으로 한다. 태그는 DB를 바꾸지 않고 그래프가 읽을 때만 정리한다(제외·합침·절반 가중). 외톨이는 약한 연결로 늘 잇고 보기는 연결·장르·무드·색 4개, 클래식은 뺀다. 원을 누르면 앨범 상세와 재생까지 잇는다. 시안은 docs/prototype/artist-graph	JW 결정(HTML 샘플 확인)	확정	T-249
+D-075	2026-12-25	주소에 album·view·mood·genre가 남아 화면과 어긋나는 문제 3건(상세가 닫혀도 다시 열림, RecordShelf 무드 이동, 장르보드 펼침)은 이동 전부터 있던 동작이라 BUG-027로 따로 고친다	antigravity 검수 T-248, JW 지시	보류	BUG-027, AlbumsLibraryContent.tsx, AlbumGenreboard.tsx
+D-076	2026-12-25	Insights 탭 로딩 화면이 제목·여백을 겹쳐 그리는 것은 모든 탭이 같은 구조라 RecordShelf 탭만 따로 고치지 않는다	antigravity 검수 T-248	보류	insights/page.tsx, RouteSkeleton.tsx

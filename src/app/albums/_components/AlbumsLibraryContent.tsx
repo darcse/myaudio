@@ -76,7 +76,7 @@ export function AlbumsLibraryContent({
   const mountedRef = useRef(true);
   const fetchRequestIdRef = useRef(0);
   const isClassicScope = !physicalOwnedOnly && catalogScope === 'classic';
-  const albumsBasePath = physicalOwnedOnly ? '/recordshelf' : catalogAlbumsPath(catalogScope);
+  const albumsBasePath = physicalOwnedOnly ? '/insights' : catalogAlbumsPath(catalogScope);
   const showScoreFilter = isAuthenticated === true && !physicalOwnedOnly && !isClassicScope;
   const scopedLibrary = useMemo(() => {
     if (physicalOwnedOnly) return library;
@@ -550,20 +550,23 @@ export function AlbumsLibraryContent({
   };
 
   return (
-    <div className="relative min-h-screen max-w-6xl mx-auto px-4 sm:px-6 py-8" style={{ color: 'var(--foreground)' }}>
-      <AlbumPageHeader
-        title={physicalOwnedOnly ? 'RecordShelf' : 'Albums'}
-        tabs={!physicalOwnedOnly ? <CatalogTabBar scope={catalogScope} /> : undefined}
-        statusSlot={
-          !physicalOwnedOnly ? <CatalogLibraryRefreshingHint visible={isRefreshing} /> : undefined
-        }
-        showAlbumNav={!physicalOwnedOnly}
-        isAuthenticated={isAuthenticated}
-        showRegister={!physicalOwnedOnly}
-        onRandomClick={physicalOwnedOnly ? undefined : () => setRandomLotteryOpen(true)}
-        onRegisterClick={physicalOwnedOnly ? undefined : handleRegisterClick}
-        registerAriaLabel="새 앨범 등록"
-      />
+    <div
+      className={physicalOwnedOnly ? 'relative' : 'relative min-h-screen max-w-6xl mx-auto px-4 sm:px-6 py-8'}
+      style={{ color: 'var(--foreground)' }}
+    >
+      {!physicalOwnedOnly ? (
+        <AlbumPageHeader
+          title="Albums"
+          tabs={<CatalogTabBar scope={catalogScope} />}
+          statusSlot={<CatalogLibraryRefreshingHint visible={isRefreshing} />}
+          showAlbumNav
+          isAuthenticated={isAuthenticated}
+          showRegister
+          onRandomClick={() => setRandomLotteryOpen(true)}
+          onRegisterClick={handleRegisterClick}
+          registerAriaLabel="새 앨범 등록"
+        />
+      ) : null}
 
       {selectedItem && (
         <AlbumForm

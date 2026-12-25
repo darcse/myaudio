@@ -1,0 +1,31 @@
+{
+  "id": "T-247",
+  "feature_id": "UX-026",
+  "reason": "spec-change",
+  "origin": "JW 요청 2026-12-25: 앨범명이 강조되어 이상함. 곡 제목(강조) - 앨범명 - 아티스트명 순서로",
+  "review": "none",
+  "goal": "유튜브 뮤직 재생바의 글 순서를 곡 제목(강조) → 앨범명 → 아티스트명으로 바꾼다.",
+  "context": "읽을 스펙: docs/specs/player.md의 '화면' 절(플래너가 새 순서로 이미 고쳤다).\n\n확인한 사실\n- 대상은 src/components/GlobalAlbumPlayer.tsx의 current가 있을 때 그리는 정보 블록 하나다. 지금은 앨범명 버튼(text-sm font-semibold) → 아티스트 버튼(text-xs) → 곡 제목 + trackLabel(text-xs) 순서다.\n- 이 블록은 하단 띠와 확장 모달이 함께 쓴다. 두 곳 모두 새 순서로 나오게 하고 expanded로 나누지 않는다.\n\n구현 내용\n1) 첫 줄: 곡 제목을 text-sm font-semibold, color var(--foreground)로 보여주고 옆에 trackLabel을 지금처럼 작고 흐리게(text-xs, 보통 굵기, tabular-nums) 둔다. 곡 제목이 길면 제목만 말줄임되고 trackLabel은 잘리지 않게 한다. 곡 제목은 지금처럼 누를 수 없는 글이다.\n2) 곡 제목이 아직 없으면(불러오는 중·오류) 첫 줄에 trackLabel만 지금처럼 작은 글씨로 보여준다. 앨범명을 대신 강조하지 않는다.\n3) 둘째 줄: 앨범명 버튼. text-xs로 낮추고 클릭 동작(확장 닫기 + openAlbumDetail)은 그대로다.\n4) 셋째 줄: 아티스트 버튼. 클릭 동작과 빈 값의 '—' 표시는 그대로다.\n5) 앨범명이 아티스트보다 약하게 보이지 않게 흐림 정도를 맞춘다(앨범명 opacity-80, 아티스트 opacity-70, hover 시 100).\n\n아카이브 조회 생략: 한 파일의 글 순서·강조만 바꾸는 작은 표시 작업",
+  "scope": {
+    "in": [
+      "src/components/GlobalAlbumPlayer.tsx의 앨범명·아티스트·곡 제목 표시 부분"
+    ],
+    "out": [
+      "재생 로직·상태·effect",
+      "컨트롤·진행 바·트랙 목록·우측 버튼",
+      "재생바 크기와 배치",
+      "Works 플레이어",
+      "문서·feature_list·HANDOFF.md"
+    ]
+  },
+  "done": [
+    "하단 띠와 확장 모달 모두 곡 제목(강조) → 앨범명 → 아티스트명 순서로 나온다",
+    "긴 곡 제목은 말줄임되고 n / 전체 표시는 잘리지 않는다",
+    "곡 제목이 없을 때 n / 전체 또는 —만 첫 줄에 나온다",
+    "앨범명·아티스트 클릭 동작이 그대로다",
+    "scope.in 밖의 파일이 바뀌지 않는다",
+    "npx tsc --noEmit·npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약 (src/components/GlobalAlbumPlayer.tsx, current 정보 블록만)\n- 첫 줄: 곡 제목 span(text-sm font-semibold, color var(--foreground), min-w-0 truncate) + trackLabel span(text-xs font-normal tabular-nums opacity-60, shrink-0)을 flex items-baseline 한 줄로. 긴 제목만 말줄임되고 n / 전체는 잘리지 않는다. 제목은 누를 수 없는 글(p/span).\n- 제목이 없으면 첫 줄에 기존처럼 text-[11px] tabular-nums opacity-60 trackLabel(n / 전체 또는 —)만.\n- 둘째 줄: 앨범명 버튼 text-xs opacity-80 hover:opacity-100 hover:underline, 기존 color 인라인 스타일 제거. onClick(확장 닫기 + openAlbumDetail) 그대로.\n- 셋째 줄: 아티스트 버튼·빈 값 '—' 그대로(opacity-70).\n- expanded 분기 없이 띠·확장 모달 공통.\n\n검증\n- npx tsc --noEmit: 오류 없음\n- npm run lint: 0 errors, 3 warnings(기존 headfi/match-map no-img-element, 이번 변경과 무관)\n\ngit diff --stat (GlobalAlbumPlayer.tsx만 워커 변경)\n- src/components/GlobalAlbumPlayer.tsx | 21 +++++++++---------\n- TASK.json·docs/specs/player.md·feature_list/UX.json은 플래너의 기존 미커밋 변경(TASK.json은 이번 status·result 포함)\n\n아직 약한 부분·확인하지 못한 것\n- 브라우저 확인 안 함(띠·확장 모달의 실제 줄 배치, 긴 제목 말줄임, 모바일 폭). 확장 모달은 부모 gap-2에 각 줄 mt-0.5가 더해져 기존과 같은 간격 체계다."
+}

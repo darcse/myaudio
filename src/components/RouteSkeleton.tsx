@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react';
 
 type RouteSkeletonVariant =
   | 'catalog'
-  | 'catalogPlain'
   | 'artists'
   | 'cardGrid'
   | 'rows'
@@ -147,7 +146,7 @@ export function RouteSkeleton({
         </div>
       ) : null}
 
-      {variant === 'catalog' || variant === 'catalogPlain' ? <CatalogGrid /> : null}
+      {variant === 'catalog' ? <CatalogGrid /> : null}
       {variant === 'cardGrid' ? <CardGrid /> : null}
       {variant === 'artists' ? (
         <>
@@ -175,10 +174,6 @@ export function ArtistsPageSkeleton() {
 
 export function ClassicPageSkeleton() {
   return <RouteSkeleton variant="catalog" showTabs />;
-}
-
-export function RecordShelfPageSkeleton() {
-  return <RouteSkeleton title="RecordShelf" variant="catalogPlain" showTabs={false} />;
 }
 
 export function HeadfiPageSkeleton() {
