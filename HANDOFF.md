@@ -7,7 +7,7 @@
 
 ## 현재 상태
 
-- **T-251(ALBUM-068)·T-252(ALBUM-069)** Constellation 연결 개선과 인맥 연결: 배포 완료, JW 화면 확인 통과(2026-12-25). 진행 중인 작업은 없다
+- **T-253(ALBUM-068)** Constellation 연결 계산 개선: 구현·검수·커밋 완료, JW 화면 확인 대기. steps가 바뀌어 passes를 false로 되돌렸다. T-252(ALBUM-069)는 통과 상태다
 - 관계를 추가할 때는 `src/lib/constellation/relations.ts`에 한 줄 넣는다. 이름은 DB의 `album.artist`와 정확히 같아야 하며(다르면 오류 없이 빠진다) 넣기 전에 DB와 대조한다
 
 - 미커밋으로 남는 것: `.claude/`, `docs/prototype/artist-graph/index.html`(아래 주의사항)
@@ -17,6 +17,7 @@
 - D-073·D-074 Constellation: 아티스트가 점, 공통 태그가 선. 태그는 DB를 바꾸지 않고 읽을 때만 정리한다. 메뉴는 옛 RecordShelf 자리
 - D-089·D-090 Constellation 인맥 연결: 늘 금색 선(A안), 데이터는 코드 파일, 겹치는 쌍은 선 하나. 심야는 금색과 강조색이 같아 고른 원의 태그 선을 본문색으로 그린다
 - D-084~D-086 Constellation 연결: music-studio 의견을 검토해 genre2 편입, 앨범 비중, 동점 기준, 넓은 태그 5개 제외를 반영했고 후보는 4개로 뒀다. 관계 연결은 T-252에서 더했다
+- D-091~D-093 Constellation 연결(T-253): Dance는 넓은 태그, Dance Pop과 겹치면 뺀다. genre1이 같으면 순서만 1.3배, 강한 연결은 곱하기 전 유사도 0.2 이상. 약한 연결은 곱하지 않은 점수로 고른다. 이 때문에 ILLIT의 강한 태그 연결은 츄 하나다(LE SSERAFIM 0.19, VIVIZ 0.14, aespa 0.12가 하한선 아래)
 - D-081 T-250 다음부터 코드 검수는 Codex(`--agent codex --model gpt-6.2-sol --effort medium`)에게 맡기고 사고 수준은 JW가 따로 말하지 않는 한 medium으로 한다(Gemini를 쓸 때도 Neon medium). Antigravity는 늘 느리다(JW, 2026-12-25). 사용량 부족으로 실패하면 JW에게 알린다
 - D-068·D-071 이미지 업로드 한도는 4MB이고 검사는 `src/lib/imageUploadFile.ts`를 화면·서버가 함께 쓴다(앨범 표지, 헤드파이 이미지, Works 표지). Works 표지는 용량만 검사한다. 배포 환경은 서버 액션이 던진 문구를 가리므로 사용자 안내는 화면에서 먼저 한다
 - D-067 앨범 상세·수정 창의 상태와 핸들러는 `src/app/albums/_hooks/useAlbumDetailEditor.ts`를 쓴다(인사이트 3곳·다이어리). 청취 통계·가사는 그대로, 홈·아티스트는 해당 화면을 고칠 때 옮긴다
@@ -74,4 +75,5 @@
 
 ## 다음 첫 액션
 
-1. 정해진 다음 작업은 없다. JW에게 묻는다. 후보는 아티스트 노트 연동 재개(D-016, 헤르메스 draft 노트 작업이 끝났는지 먼저 확인)다
+1. JW가 `/constellation`에서 `feature_list/ALBUM.json` ALBUM-068 steps를 확인하면 passes를 true로 바꾼다
+2. 그다음 작업은 정해지지 않았다. JW에게 묻는다. 후보는 아티스트 노트 연동 재개(D-016, 헤르메스 draft 노트 작업이 끝났는지 먼저 확인)다

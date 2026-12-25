@@ -128,6 +128,7 @@ export function buildConstellationNodes(
         ...tidyTags((item.album.tags ?? []).map((tag) => tag.trim()).filter(Boolean)),
         ...tidyTags((item.album.genre2 ?? '').split('/').map((part) => part.trim()).filter(Boolean)),
       ]);
+      if (features.has('Dance Pop')) features.delete('Dance');
       features.forEach((tag) => tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1));
     }
     const tagShares: Record<string, number> = {};
@@ -165,13 +166,14 @@ export function buildConstellationNodes(
 
 interface LinkCandidate {
   other: number;
+  rawScore: number;
   score: number;
   reasons: string[];
 }
 
 type LinkInputNode = Pick<ConstellationNode, 'tags' | 'tagShares' | 'genre1' | 'genre2' | 'mood' | 'listens'>;
 
-// 공통 태그를 드문 것일수록 크게 쳐서 가까운 상대를 고른다. 태그 2개 이상이면 강한 연결
+// 공통 태그를 드문 것일수록 크게 쳐서 가까운 상대를 고른다. 태그 2개 이상이고 원래 점수 0.2 이상이면 강한 연결
 export function buildLinks(
   nodes: readonly LinkInputNode[],
   softTagList: readonly string[] = SOFT_TAGS,
@@ -182,7 +184,9 @@ export function buildLinks(
   const inverseFrequency = (tag: string) =>
     Math.log(nodes.length / (documentFrequency.get(tag) ?? 1)) * (softTags.has(tag) ? 0.5 : 1);
   const isStrong = (candidate: LinkCandidate) =>
-    candidate.reasons.length > 1 && candidate.reasons.some((tag) => !softTags.has(tag));
+    candidate.reasons.length > 1 &&
+    candidate.reasons.some((tag) => !softTags.has(tag)) &&
+    candidate.rawScore >= 0.2;
   const weight = (node: LinkInputNode, tag: string) => inverseFrequency(tag) * (node.tagShares[tag] ?? 0);
   const norms = nodes.map(
     (node) => Math.sqrt(node.tags.reduce((sum, tag) => sum + weight(node, tag) ** 2, 0)) || 1,
@@ -199,11 +203,12 @@ export function buildLinks(
     for (let j = i + 1; j < nodes.length; j++) {
       const reasons = nodes[j].tags.filter((tag) => ownTags.has(tag));
       if (!reasons.length) continue;
-      const score =
+      const rawScore =
         reasons.reduce((sum, tag) => sum + weight(nodes[i], tag) * weight(nodes[j], tag), 0) / norms[i] / norms[j];
+      const score = sameValue(nodes[i].genre1, nodes[j].genre1) ? rawScore * 1.3 : rawScore;
       reasons.sort((a, b) => inverseFrequency(b) - inverseFrequency(a));
-      candidates[i].push({ other: j, score, reasons });
-      candidates[j].push({ other: i, score, reasons });
+      candidates[i].push({ other: j, rawScore, score, reasons });
+      candidates[j].push({ other: i, rawScore, score, reasons });
     }
   }
 
@@ -242,7 +247,7 @@ export function buildLinks(
     const closeness = (candidate: LinkCandidate) => {
       const other = nodes[candidate.other];
       const boost = !softTags.size ? 1 : other.genre2 === self.genre2 ? 2.5 : other.genre1 === self.genre1 ? 1.7 : 1;
-      return candidate.score * boost;
+      return candidate.rawScore * boost;
     };
     const nearest = [...candidates[index]]
       .sort((a, b) => closeness(b) - closeness(a) || a.other - b.other)
@@ -258,7 +263,7 @@ export function buildLinks(
       .filter((item) => item.other !== index && item.node.genre2 === genre2)
       .sort((a, b) => b.node.listens - a.node.listens || a.other - b.other)
       .slice(0, 2)
-      .forEach((item) => addLink(index, { other: item.other, score: 0.1, reasons: [genre2] }, true));
+      .forEach((item) => addLink(index, { other: item.other, rawScore: 0.1, score: 0.1, reasons: [genre2] }, true));
   });
 
   return [...links.values()];

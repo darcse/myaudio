@@ -38,7 +38,7 @@ const MERGED_TAGS: Record<string, string[]> = {
 export const SOFT_TAGS: readonly string[] = [
   'Melodic', 'Dreamy', 'Vocal', 'Guitar', 'Band Sound', 'Acoustic', 'Piano', 'Synth', 'Technical', 'Theatrical', 'Raw', 'Retro',
   'Bright', 'Cute', 'Heavy', 'Groove', 'Atmospheric', 'Minimal', 'Melancholic', 'Instrumental', 'Storytelling', 'Youth',
-  'Vocal Harmony', 'Organ',
+  'Vocal Harmony', 'Organ', 'Dance',
 ];
 
 export function tidyTags(tags: readonly string[]): string[] {
