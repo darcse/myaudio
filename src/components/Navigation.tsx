@@ -27,6 +27,7 @@ const navItems: NavItem[] = [
     prefetchCatalog: true,
   },
   { name: 'Lyrics', path: '/lyrics' },
+  { name: 'Constellation', path: '/constellation', prefetchCatalog: true },
   { name: 'Head-fi', path: '/headfi' },
   { name: 'Works', path: '/works' },
   { name: 'Insights', path: '/insights' },

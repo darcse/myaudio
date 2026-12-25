@@ -55,6 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener('change', sync);
   }, []);
   const hideFooterOnDesktop = pathname === '/artists' || pathname === '/classic/artists';
+  const hideFooter = pathname === '/constellation';
 
   return (
     <LyricsPlayerProvider>
@@ -62,9 +63,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Navigation />
         <MainWithPlayerInset>
           {children}
-          <div className={hideFooterOnDesktop ? 'lg:hidden' : undefined}>
-            <Footer />
-          </div>
+          {hideFooter ? null : (
+            <div className={hideFooterOnDesktop ? 'lg:hidden' : undefined}>
+              <Footer />
+            </div>
+          )}
         </MainWithPlayerInset>
         <GlobalLyricsPlayer />
         <AlbumPlayerLazyMounts />

@@ -7,23 +7,21 @@
 
 ## 현재 상태
 
-- **심야 청음실 디자인 개편 5단계 모두 완료**(UX-017~UX-021). 시안과 인계서는 `docs/prototype/night-listening/`(이미지를 뺀 HTML 소스 + README). 원본은 JW 맥의 `~/Downloads/MyAudio-Concepts/MyAudio-Night-Handoff`
-- 1단계(T-225, UX-017) 완료·JW 확인: 심야 팔레트(`data-palette="night"`)와 앨범 상세 모달
-- 2단계(T-226·T-227·T-228, UX-018) 완료·JW 확인: 상단 메뉴와 홈
-- 3단계(T-229, UX-019) 완료·에고 라이트 확인(JW 승인): 앨범 목록 카드·탭·선택 버튼. Classic·RecordShelf 포함
-- 4단계(T-230, UX-020) 완료·JW 확인: 아티스트 상세 히어로와 목록. Classic·Insights 아티스트 모달 포함
-- 5단계(T-231·T-232, UX-021) 완료·JW 확인: 나머지 화면 색 점검과 선택 버튼 통일
-- **Insights Artists·Albums 개편 완료**(T-233, UX-022): 선택형 시안 `docs/prototype/insights-rank/index.html`에서 JW가 조합을 고르고 에고 라이트로 확인(JW 승인)
-- **Insights 랭킹 탭 개편 완료**: Weekly Hot(T-234, UX-023)과 청취 랭킹(T-237, UX-025). 홈 빈 표지 비침 수정(T-235, BUG-020), 순위 항목 버튼 중첩 정리(T-236, UX-024)도 완료. 모두 에고 라이트로 확인(JW 승인). 진행 중인 TASK 없음
-- **Insights 랭킹 재방문 개선 구현 완료**(T-238, STATS-008): 로컬 측정과 JW 확인까지 끝났다. 측정은 `docs/reports/perf-measure-261223.md`
-- **T-238 배포 화면 재측정 완료**(2026-12-25): 랭킹 재방문 중앙값 0.15초. 첫 이동의 간헐 지연은 남아 있다. `docs/reports/perf-measure-261223.md` 끝 절
-- **중복·죽은 코드 정리(T-239~T-244)와 표지 용량 한도(T-245) 배포 완료**: BUG-021~BUG-025는 JW 지시로 모두 통과 처리했다(2026-12-25). 진행 중인 TASK 없음
-- **이미지 업로드 4MB 한도 확대**(T-246, BUG-026): 헤드파이 기기 사진·FR 그래프와 Works 표지. 완료·JW 확인. 초과 파일 차단은 배포 화면에서 에고 라이트로 확인(JW 승인). 진행 중인 TASK 없음
-- **재생바 글 순서 변경**(T-247, UX-026): 완료·JW 확인. 진행 중인 TASK 없음
-- 미커밋 변경: 없음(.claude/는 커밋 대상 아님). 미푸시 커밋이 있는지 `git status -sb`로 확인한다
+- **T-248(UX-027)·T-249(ALBUM-067) 구현·검수·커밋 완료**, 둘 다 JW 화면 확인 전이라 passes는 false다. 화면에서 확인하지 못한 항목은 T-249 result 끝에 있다
+- 다음 일: **BUG-027 앨범 상세가 안 닫히는 버그**(D-075). feature_list 항목과 TASK는 아직 없다. 아카이브 관련 기록 없음(2026-12-25 조회)
+- 태그 정리: JW가 music-studio와 따로 진행하고 결과를 알려준다. `album.tags`를 실제로 바꾸면 태그 검색·헤드폰 매칭에도 영향이 있으니 D-074를 다시 정하고 백업부터 받는다
+- 미커밋으로 남는 것: `.claude/`, `docs/prototype/artist-graph/index.html`(아래 주의사항)
+
+### BUG-027 원인(코드로 확인, 화면 재현은 안 함)
+
+- `AlbumsLibraryContent.tsx`: `closeAlbumDetail`이 URL의 `album`·`view`를 지우지 않아, `viewingItem`이 비면 약 408행 effect가 `openAlbumById`를 다시 부른다. 수정 버튼(`handleEditClick`)도 같다. 진입 경로는 Head-fi 매칭·라이브러리·사용 통계의 `/albums?view=ID`
+- 삭제(`handleDeleteFromForm`·`handleDeleteFromModal`)도 URL을 지우지 않는다. `navigateToMood`는 `view`만 지우고 `album`은 남긴다. URL에 값이 남은 채 다른 앨범을 열면 원래 앨범으로 되돌아갈 수 있다(코드로만 확인)
+- 함께 고칠 것: `navigateToMood`가 physicalOwnedOnly를 보지 않아 RecordShelf의 무드 이동이 어긋남, `AlbumGenreboard.tsx`가 URL에 genre가 없어져도 펼침 유지, 목록 보기로 바꿔도 genre 잔류
 
 ## 핵심 결정 (최근)
 
+- D-073·D-074 Constellation: 아티스트가 점, 공통 태그가 선. 태그는 DB를 바꾸지 않고 읽을 때만 정리한다. 메뉴는 옛 RecordShelf 자리
+- 검수는 Antigravity Neon(`--agent antigravity --model gemini-4-neon-high`)에게 맡긴다. 코덱스는 사용량이 부족해 쓰지 않는다(JW, 2026-12-25)
 - D-068·D-071 이미지 업로드 한도는 4MB이고 검사는 `src/lib/imageUploadFile.ts`를 화면·서버가 함께 쓴다(앨범 표지, 헤드파이 이미지, Works 표지). Works 표지는 용량만 검사한다. 배포 환경은 서버 액션이 던진 문구를 가리므로 사용자 안내는 화면에서 먼저 한다
 - D-067 앨범 상세·수정 창의 상태와 핸들러는 `src/app/albums/_hooks/useAlbumDetailEditor.ts`를 쓴다(인사이트 3곳·다이어리). 청취 통계·가사는 그대로, 홈·아티스트는 해당 화면을 고칠 때 옮긴다
 - 앨범 기간 필터는 2025년 이후를 연도별로 유지하고 묶지 않는다. 앨범 메뉴는 앨범이 있는 최신 연도로 연다(JW, 2026-12-25). D-054~D-057은 T-239 검수의 거절·보류
@@ -48,6 +46,8 @@
 
 ## 주의사항
 
+- **`docs/prototype/artist-graph/index.html`은 절대 커밋하지 않는다**(저장소가 공개이고 비공개 청취 횟수가 들어 있다. gitignore에 없으니 파일을 명시해 add한다). 그 폴더에서는 `source/tags.mjs`만 커밋한다
+- 에고 라이트로 그래프를 캡처할 때 화면이 멈춰 있으면 15초에 끊긴다. `pre.js`의 `wake()`를 쓴다. 왼쪽 아래 '연결' 버튼은 개발 표시에 가리므로 `evaluate`로 누른다
 - `AlbumForm`에서 폼이 바뀌었는지는 `formTarget`(수정은 앨범 id, 신규는 selectedItem 객체)으로 판단한다. 신규 항목 객체를 렌더마다 새로 만들면 업로드·가져오기가 버려진다
 - 라우트를 지운 뒤 `npx tsc --noEmit`이 `.next/types/validator.ts`에서만 실패하면 낡은 생성 파일 때문이다. 개발 서버의 `.next`는 지우지 말고, `.next`를 뺀 임시 복사본에서 tsc·build:check를 돌린다(T-240)
 - Vercel 하루 배포 한도에 2026-12-23 한 번 걸렸다(`1fc4536` 배포 실패). 푸시는 기능 단위로 묶고, 푸시 뒤 `gh api repos/{owner}/{repo}/commits/{sha}/status`로 배포 성공을 확인한다
@@ -62,14 +62,14 @@
 - TASK.json은 워커가 갱신하므로 쓰기 전에 항상 다시 읽는다(수정됨 오류가 반복됐다)
 - `feature_list/UX.json`은 4칸 들여쓰기가 섞여 있다. python json.dump로 통째로 다시 쓰지 말고 `"passes"` 문자열만 바꾼다
 - 한 줄 수정이 아니면 직접 구현하지 않는다. TASK.json을 쓰고 Cursor 워커(`--agent cursor --worktree current --keep-open`)에 넘긴다. TASK.json은 먼저 쓴 뒤에 워커를 띄운다. 같은 feature 후속은 직전 워커에 `send`
-- 검수는 TASK의 review(codex, `--model gpt-6.3-astra`로 사용). 반박·보류 지적은 같은 커밋에 `docs/decisions.tsv`로 남긴다(회고 등급 standard)
+- 반박·보류 지적은 같은 커밋에 `docs/decisions.tsv`로 남긴다(회고 등급 standard)
 - 브라우저 확인은 건마다 JW 승인 후 에고 라이트로. 개발 서버는 JW가 띄운다
 - 파이썬 heredoc에 한글이 들어가면 인코딩 오류가 난 적이 있다. 스크립트는 파일로 쓰고(`# -*- coding: utf-8 -*-`) 실행한다
 - Supabase MCP는 delete가 들어간 SQL을 Orca에서 자동 거절 → JW가 SQL Editor에서 실행. 프로젝트 id는 egxhkexlowgnexwstmru(My Library)
 - artist_notes는 로그인 사용자에게만 보인다(D-015). 적재는 ~/.hermes의 artist_upsert.py로만 한다
 - 배치 스크립트(scripts/headfi-*.ts)는 T-188·T-189 이후 실행 검증을 못 했다. 다음에 --dry-run부터 확인
 - 간헐 지연은 서버 쪽 원인으로 남아 있다(D-023). ALBUM-055의 passes: false는 폐기 항목
-- 이 프로젝트 개발 서버는 2026-12-22 기준 `localhost:3001`이다(3000은 다른 프로젝트). 포트는 바뀔 수 있으니 확인한다
+- 이 프로젝트 개발 서버는 2026-12-25 기준 `localhost:3000`이다. 포트는 바뀔 수 있으니 확인한다
 - 에고 라이트로 비로그인 화면을 볼 때는 `127.0.0.1` 주소를 쓰면 로그아웃하지 않아도 된다. 앨범 모달은 열기만 해도 애플뮤직 주소를 찾아 저장하므로 점검 때는 `/api/apple-music-album` 응답을 막는다. 로그인 홈은 추천 리시버가 없는 오늘의 앨범이면 AI 추천을 자동 생성하므로 GET이 아닌 요청도 막는다
 - 에고 라이트 탭을 여러 개 동시에 띄우면 Supabase 조회가 10~20초대로 늦어져 시간 초과가 난다. 앨범 화면은 2개 이하로 돌린다. 뒤에 있는 탭은 색 전환 효과가 멈춰 이전 색이 측정되므로 transition을 끄고 잰다
 - 에고 라이트 탭 2개로 `/insights`를 동시에 열었을 때 한쪽이 DB 요청 없이 "로딩 중..."에 멈춘 적이 1회 있다(`useAuthState`가 null). 탭 하나로는 재현되지 않았고 원인은 미확인이다
@@ -78,4 +78,5 @@
 
 ## 다음 첫 액션
 
-1. 정해진 다음 작업이 없다. JW에게 묻는다. Works 오디오 업로드는 그대로 두기로 했다(D-072)
+1. BUG-027: `feature_list/BUG.json` 항목 → `docs/tasks/T-249.json` 보관 → TASK T-250 → Cursor 구현 → Neon 검수 → 커밋·푸시. CONVENTIONS의 '화면 선택 상태는 URL이 유일한 기준'을 따른다
+2. UX-027·ALBUM-067의 passes는 JW 화면 확인 뒤에 바꾼다

@@ -43,6 +43,7 @@ myaudio/
 │   │   ├── classic/                    # Classic 카탈로그 (/classic → /classic/albums 리다이렉트, /classic/albums, /classic/artists)
 │   │   ├── artists/                    # Pop & Rock 아티스트 관리 (URL 기준 선택, Favorite 토글(_components/ArtistFavoriteToggle.tsx, lib/setArtistFavorite.ts), GPT 바이오, 외부 링크, 아티스트 빠칭코; role=composer는 /classic/artists로 리다이렉트)
 │   │   ├── lyrics/                     # 가사 번역 노트 (AI 번역, 원문·발음·번역, 유튜브 연동, 트랙리스트 편집)
+│   │   ├── constellation/              # 아티스트 그래프 (캔버스 엔진·패널·검색은 _components, 계산은 lib/constellation)
 │   │   ├── recordshelf/                # 옛 주소. Insights의 RecordShelf 탭으로 넘긴다
 │   │   ├── headfi/                     # 헤드파이 기기 목록, 조합 관리(/combos), 앨범 매칭(/match), 포지션맵·매칭맵(/map), 판매관리, 액세서리 관리
 │   │   ├── works/                      # 가사·음원 라이브러리 및 전역 HTML5 연속 오디오 플레이어
@@ -129,7 +130,7 @@ myaudio는 Supabase PostgreSQL 인스턴스를 공유하며 다음 테이블 및
     *   **상단 2열 (보유 기기 / 이번 주)**: 카테고리별 보유 기기 수 그리드와 롤링 7일 **Weekly Hot**(핫 아티스트 1명, 핫 앨범 TOP3, 7일 청취 요약) 노출.
     *   **하단 영역 (최근 청취 앨범 / 최근 등록 앨범 / 최근 구매 기기)**: 최근 청취 앨범 6장을 왼쪽 두 행에 걸쳐 타일(1:1 커버, 제목·아티스트, 마지막 청취일 + 청취 횟수 배지, lg 3열×2행·모바일 2열×3행, 다이어리 바로가기)로 보여 주고, 오른쪽에 최근 등록 앨범 2장(등록일 상대 표기)과 구매일 최신순 기기 2개(구매일 상대 표기)를 둔다. 이달의 리시버 카드는 제거되었고 리시버 사용 순위는 Insights에서 본다.
 *   **랜덤 앨범 추천 (`ALBUM-037`)**: 상단 랜덤 추천 버튼은 모달만 열고 자동 추첨하지 않는다. 기간(발매 연도), 장르1(DB 실제 값 및 개수 표기), 앨범 타입 칩(`전체` / `정규` / `EP` / `정규+EP`), `All Time` 토글(`전체` / `All Time`, 켜면 기간 무시)을 선택한 뒤 추천 버튼으로 조건에 맞는 앨범 한 장을 빠칭코 방식 커버 애니메이션 후 확정하고 다시 추첨할 수 있다. 조건에 맞는 앨범이 없으면 버튼을 비활성화한다. 기분 추천 진입점은 제거되었다(`/api/mood-recommend`와 관련 코드는 유지).
-*   **GNB 인터랙션 & 테마 토글**: 상단 메뉴는 `Pop & Rock`(`/albums`), `Classic`(`/classic/albums`), `Lyrics`, `Head-fi`, `Works`, `Insights`로 구성. 라이트/다크/자동(System) 모드 지원, 다크 전용 팔레트 2종(와인·로즈 / 인디고·앰버)을 `PaletteToggle`로 `매일 교대`(서울 날짜 기준 하루씩, 기본) / 와인 고정 / 인디고 고정 중 선택(라이트는 항상 와인·로즈, 설정은 브라우저 localStorage), 부드러운 상단 스크롤 `BackToTop`, GNB 새로고침 버튼 비동기 스핀 애니메이션(`animate-spin`, `aria-busy`).
+*   **GNB 인터랙션 & 테마 토글**: 상단 메뉴는 `Pop & Rock`(`/albums`), `Classic`(`/classic/albums`), `Lyrics`, `Constellation`, `Head-fi`, `Works`, `Insights`로 구성. 라이트/다크/자동(System) 모드 지원, 다크 전용 팔레트 2종(와인·로즈 / 인디고·앰버)을 `PaletteToggle`로 `매일 교대`(서울 날짜 기준 하루씩, 기본) / 와인 고정 / 인디고 고정 중 선택(라이트는 항상 와인·로즈, 설정은 브라우저 localStorage), 부드러운 상단 스크롤 `BackToTop`, GNB 새로고침 버튼 비동기 스핀 애니메이션(`animate-spin`, `aria-busy`).
 *   **인라인 확인 모달 전면 표준화**: 브라우저 기본 `window.confirm` 대화상자로 인한 모달 중첩 오류를 방지하기 위해, 전 도메인(앨범, 헤드파이 기기/액세서리/판매/세팅, 청취 이력, 가사, 포지션맵 등)에서 **커스텀 인라인 확인 UI**로 전면 전환.
 *   **PWA(Progressive Web App)**: 모바일/데스크탑 웹 홈 화면 추가 기능(Headphones 아이콘, Manifest 지원).
 
@@ -268,6 +269,11 @@ myaudio는 Supabase PostgreSQL 인스턴스를 공유하며 다음 테이블 및
 *   **앨범 탭 (`albums`, `STATS-004`)**: 장르 탭 다음에 위치하며 화면 제목은 `Hall of Fame`이다. 로그인 상태에서 취향 점수(점수 대상 앨범만: 타입 Album·EP·Single, Classic 제외) 높은 순 TOP15를 보여준다. 동점은 청취 횟수 많은 순 → 발매일 오래된 순 → 앨범명 가나다순이며 공동 순위는 두지 않는다. 1~3위는 순서대로 한 줄 3개의 큰 카드(1위만 accent 테두리·글로우, 점수 큰 숫자, 장르2 옆에 실물 매체 배지), `4 – 15` 구분선 아래 4~15위는 한 줄 4개의 컴팩트 카드(순위 숫자 없음, 좌측 점수 링 + 우측 `연도·장르1` / `장르2` / 실물 매체 세 줄)로 표시한다. 카드가 순서대로 떠오르는 등장 모션(`prefers-reduced-motion`이면 생략)이 있고, 카드는 앨범 모달, 아티스트명은 아티스트 모달을 연다. 비로그인에서는 안내만 표시한다.
 *   **아티스트 모달**: Insights에서 여는 아티스트 모달의 아티스트명을 클릭하면 아티스트 메뉴의 해당 아티스트로 이동한다.
 *   **아카이브 탭 (`archive`)**: 연도별 월 활동(앨범 청취, 기기 구매, 가사 등록) 집계 카드 및 날짜별 상세 타임라인 스크롤, AI 월간 종합 리뷰 코멘트 제공.
+
+### 4.11. 아티스트 그래프 (Constellation, `/constellation`, `ALBUM-067`)
+*   **아티스트 그래프**: Pop & Rock 아티스트를 원으로, 공통 태그를 선으로 잇는다. 원 크기는 청취 횟수, 색은 표지 대표색이며 연결·장르·무드·색 보기로 다시 모은다.
+*   **패널 & 재생 연동**: 원을 누르거나 검색하면 이어진 아티스트와 공통 태그, 앨범이 나오고 앨범 상세와 재생으로 이어진다.
+*   **태그 정리**: `album.tags`는 바꾸지 않고 읽을 때만 정리한다(`src/lib/constellation/tags.ts`). 상세 규칙은 `docs/specs/constellation.md`.
 
 ---
 

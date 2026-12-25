@@ -75,3 +75,7 @@ D-073	2026-12-25	아티스트 그래프 메뉴 Constellation(/constellation)을 
 D-074	2026-12-25	그래프는 아티스트를 점으로, 공통 태그를 선으로 한다. 태그는 DB를 바꾸지 않고 그래프가 읽을 때만 정리한다(제외·합침·절반 가중). 외톨이는 약한 연결로 늘 잇고 보기는 연결·장르·무드·색 4개, 클래식은 뺀다. 원을 누르면 앨범 상세와 재생까지 잇는다. 시안은 docs/prototype/artist-graph	JW 결정(HTML 샘플 확인)	확정	T-249
 D-075	2026-12-25	주소에 album·view·mood·genre가 남아 화면과 어긋나는 문제 3건(상세가 닫혀도 다시 열림, RecordShelf 무드 이동, 장르보드 펼침)은 이동 전부터 있던 동작이라 BUG-027로 따로 고친다	antigravity 검수 T-248, JW 지시	보류	BUG-027, AlbumsLibraryContent.tsx, AlbumGenreboard.tsx
 D-076	2026-12-25	Insights 탭 로딩 화면이 제목·여백을 겹쳐 그리는 것은 모든 탭이 같은 구조라 RecordShelf 탭만 따로 고치지 않는다	antigravity 검수 T-248	보류	insights/page.tsx, RouteSkeleton.tsx
+D-077	2026-12-25	그래프 전체 맞춤(fit)의 0 나눗셈 방어는 넣지 않는다. 컨테이너 최소 높이가 360px라 도달하지 않는다	antigravity 검수 T-249	거절	constellationEngine.ts
+D-078	2026-12-25	그래프 계산에 태그·아티스트 이름의 null 방어를 넣지 않는다. DB에 null 값이 0건이다	antigravity 검수 T-249	거절	lib/constellation/graph.ts
+D-079	2026-12-25	그래프의 중복 계산·라벨 정렬 최적화는 하지 않는다. 약 350명 규모에서 영향이 작다	antigravity 검수 T-249	거절	constellationEngine.ts, lib/constellation
+D-080	2026-12-25	아티스트 찾기의 combobox·화살표 이동은 T-249 범위에 넣지 않는다. 라이트 캔버스의 밝은 색은 화면에서 읽혀 그대로 두고 패널의 점·대체 칸에만 테두리를 둔다	antigravity 검수 T-249	보류	ConstellationSearch.tsx, ConstellationPanel.tsx

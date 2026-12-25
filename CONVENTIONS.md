@@ -21,6 +21,7 @@
 | 앨범 플레이어·애플뮤직·재생바·앨범 삭제 | `docs/specs/player.md` |
 | 헤드파이 기기·청음 평가·청취 이력 | `docs/specs/headfi.md` |
 | 대시보드·Insights | `docs/specs/dashboard-insights.md` |
+| Constellation(아티스트 그래프) | `docs/specs/constellation.md` |
 | 스타일·테마·반응형 | `docs/specs/ui.md` |
 
 해당 화면·기능을 수정하는 작업은 표의 스펙 파일을 반드시 읽는다. 플래너는 TASK.json context에 읽을 스펙 파일을 적는다.
