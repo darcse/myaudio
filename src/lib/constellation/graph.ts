@@ -2,6 +2,7 @@ import type { Album } from '@/app/albums/types';
 import { isVariousArtistName } from '@/app/albums/utils';
 import { filterAlbumsByScope } from '@/lib/catalogScope';
 import { liftColor, mostColorful, validHexColors } from './colors';
+import { ARTIST_RELATIONS, type ArtistRelation } from './relations';
 import { SOFT_TAGS, tidyTags } from './tags';
 
 const FALLBACK_NODE_COLOR = '#7d8a93';
@@ -33,6 +34,7 @@ export interface ConstellationLink {
   score: number;
   reasons: string[];
   weak: boolean;
+  relation: string | null;
 }
 
 export interface ConstellationNeighbor {
@@ -210,7 +212,8 @@ export function buildLinks(
     const source = Math.min(index, candidate.other);
     const target = Math.max(index, candidate.other);
     const key = `${source}-${target}`;
-    if (!links.has(key)) links.set(key, { source, target, score: candidate.score, reasons: candidate.reasons, weak });
+    if (!links.has(key))
+      links.set(key, { source, target, score: candidate.score, reasons: candidate.reasons, weak, relation: null });
   };
 
   candidates.forEach((list, index) =>
@@ -261,6 +264,36 @@ export function buildLinks(
   return [...links.values()];
 }
 
+// 이름이 정확히 같은 원끼리만 잇는다. 이미 선이 있으면 관계 문구만 붙이고 강한 연결로 올린다
+export function mergeRelationLinks(
+  nodes: readonly Pick<ConstellationNode, 'name'>[],
+  links: readonly ConstellationLink[],
+  relations: readonly ArtistRelation[],
+): ConstellationLink[] {
+  const indexByName = new Map(nodes.map((node, index) => [node.name, index]));
+  const merged = links.map((link) => ({ ...link }));
+  const linkByKey = new Map(merged.map((link) => [`${link.source}-${link.target}`, link]));
+  for (const relation of relations) {
+    const from = indexByName.get(relation.from);
+    const to = indexByName.get(relation.to);
+    if (from === undefined || to === undefined || from === to) continue;
+    const source = Math.min(from, to);
+    const target = Math.max(from, to);
+    const key = `${source}-${target}`;
+    const existing = linkByKey.get(key);
+    if (existing) {
+      if (existing.relation !== null) continue;
+      existing.relation = relation.label;
+      existing.weak = false;
+      continue;
+    }
+    const link: ConstellationLink = { source, target, score: 0, reasons: [], weak: false, relation: relation.label };
+    merged.push(link);
+    linkByKey.set(key, link);
+  }
+  return merged;
+}
+
 export function buildNeighbors(nodeCount: number, links: readonly ConstellationLink[]): ConstellationNeighbor[][] {
   const neighbors: ConstellationNeighbor[][] = Array.from({ length: nodeCount }, () => []);
   links.forEach((link) => {
@@ -268,7 +301,12 @@ export function buildNeighbors(nodeCount: number, links: readonly ConstellationL
     neighbors[link.target].push({ index: link.source, link });
   });
   neighbors.forEach((list) =>
-    list.sort((a, b) => Number(a.link.weak) - Number(b.link.weak) || b.link.score - a.link.score),
+    list.sort(
+      (a, b) =>
+        Number(b.link.relation !== null) - Number(a.link.relation !== null) ||
+        Number(a.link.weak) - Number(b.link.weak) ||
+        b.link.score - a.link.score,
+    ),
   );
   return neighbors;
 }
@@ -279,6 +317,6 @@ export function buildConstellationGraph(
   artistsMeta: readonly ArtistMeta[],
 ): ConstellationGraph {
   const nodes = buildConstellationNodes(albums, listenHistory, artistsMeta);
-  const links = buildLinks(nodes);
+  const links = mergeRelationLinks(nodes, buildLinks(nodes), ARTIST_RELATIONS);
   return { nodes, links, neighbors: buildNeighbors(nodes.length, links) };
 }

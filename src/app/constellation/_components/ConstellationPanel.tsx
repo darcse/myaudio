@@ -157,13 +157,20 @@ export function ConstellationPanel({ node, nodes, neighbors, onSelect, onClose }
                 />
                 <span className="min-w-0 text-[14px]">
                   {other.name}
-                  <span
-                    className="block text-[12px]"
-                    style={{ color: link.weak ? 'var(--muted)' : 'var(--accent)' }}
-                  >
-                    {link.weak ? '약한 연결 · ' : ''}
-                    {link.reasons.join(', ')}
-                  </span>
+                  {link.relation ? (
+                    <span className="block text-[12px] font-semibold" style={{ color: 'var(--gold)' }}>
+                      {link.relation}
+                    </span>
+                  ) : null}
+                  {link.reasons.length ? (
+                    <span
+                      className="block text-[12px]"
+                      style={{ color: link.weak ? 'var(--muted)' : 'var(--accent)' }}
+                    >
+                      {link.weak ? '약한 연결 · ' : ''}
+                      {link.reasons.join(', ')}
+                    </span>
+                  ) : null}
                 </span>
               </button>
             </li>

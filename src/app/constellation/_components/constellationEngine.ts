@@ -13,6 +13,7 @@ export interface ConstellationTheme {
   foreground: string;
   muted: string;
   accent: string;
+  gold: string;
   ring: string;
   halo: string;
   fontFamily: string;
@@ -30,6 +31,7 @@ export function readConstellationTheme(): ConstellationTheme {
     foreground: read('--foreground'),
     muted: read('--muted'),
     accent: read('--accent'),
+    gold: read('--gold'),
     ring: dark ? 'rgba(255,255,255,.28)' : 'rgba(0,0,0,.2)',
     halo,
     fontFamily: getComputedStyle(document.body).fontFamily,
@@ -353,7 +355,9 @@ export class ConstellationEngine {
     });
     context.globalCompositeOperation = 'source-over';
 
+    const hitAccent = theme.gold === theme.accent ? theme.foreground : theme.accent;
     for (const link of this.links) {
+      if (link.relation !== null) continue;
       const hit = focused != null && (link.source === focused || link.target === focused);
       if (!hit && (focused != null || this.view !== 'link')) continue;
       const a = this.nodes[link.source];
@@ -361,7 +365,7 @@ export class ConstellationEngine {
       if (hit) context.globalAlpha = 0.9;
       else if (link.weak) context.globalAlpha = theme.dark ? 0.13 : 0.2;
       else context.globalAlpha = theme.dark ? 0.26 : 0.34;
-      context.strokeStyle = hit && !link.weak ? theme.accent : theme.muted;
+      context.strokeStyle = hit && !link.weak ? hitAccent : theme.muted;
       context.lineWidth = hit ? 1.6 : 1;
       context.setLineDash(link.weak ? [3, 4] : []);
       context.beginPath();
@@ -370,6 +374,20 @@ export class ConstellationEngine {
       context.stroke();
     }
     context.setLineDash([]);
+    context.strokeStyle = theme.gold;
+    context.lineWidth = 2;
+    for (const link of this.links) {
+      if (link.relation === null) continue;
+      const hit = focused != null && (link.source === focused || link.target === focused);
+      if (!hit && (focused != null || this.view !== 'link')) continue;
+      const a = this.nodes[link.source];
+      const b = this.nodes[link.target];
+      context.globalAlpha = hit ? 0.95 : 0.8;
+      context.beginPath();
+      context.moveTo(toScreenX(a.x), toScreenY(a.y));
+      context.lineTo(toScreenX(b.x), toScreenY(b.y));
+      context.stroke();
+    }
 
     this.nodes.forEach((node, index) => {
       const x = toScreenX(node.x);

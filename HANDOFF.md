@@ -7,22 +7,17 @@
 
 ## 현재 상태
 
-- **T-251(ALBUM-068)** Constellation 연결 개선: 배포 완료. 에고 라이트(로컬 개발 서버, 로그인, 1440px)로 ILLIT·大森靖子·椎名林檎·윤하의 연결 목록과 쓸 태그가 없는 Erich Kunzel의 패널을 확인했다. 선이 늘어난 화면이 읽기 괜찮은지는 JW의 답이 남아 passes는 false다
-- 다음 일: **인맥 연결(2차)**. JW가 새 세션에서 하기로 했다(2026-12-25)
-
-### 인맥 연결에 필요한 사실
-
-- 출처는 music-studio 의견이다. 앨범 태그가 아니라 별도 관계 데이터로 관리하자는 제안이고, 예로 든 관계는 大森靖子 ↔ ZOCX / THE PINK MINDS(프로듀스), 椎名林檎 ↔ 東京事変(솔로·밴드)다. 관계의 사실 여부는 아직 확인하지 않았다
-- 제안한 모양은 `ConstellationLink`에 `kind: 'tag' | 'relation'`과 라벨을 두는 것이다. D-086에 따라 아직 만들지 않았고, `buildConstellationGraph`에서 태그 연결과 합치면 된다
-- `buildLinks`는 두 아티스트 사이에 선을 하나만 둔다. 大森靖子–ZOCX, 椎名林檎–東京事変은 이미 태그로 이어져 있어, 같은 쌍에 관계가 겹칠 때 어떻게 보일지 정해야 한다
-- 정할 것: 관계 데이터를 둘 곳(DB 테이블 또는 코드 파일), 관계 종류, 입력 방법, 선 모양과 패널 문구, 그래프에 없는 아티스트의 처리
+- **T-252(ALBUM-069)** Constellation 인맥 연결: 구현·Codex 검수(지적 0) 완료. 화면은 아무도 아직 보지 않아 passes는 false다
+- **T-251(ALBUM-068)** 배포 완료. 선이 늘어난 화면이 읽기 괜찮은지 JW의 답이 남아 passes는 false다. 인맥 선이 더해진 화면으로 함께 확인한다
+- 관계를 추가할 때는 `src/lib/constellation/relations.ts`에 한 줄 넣는다. 이름은 DB의 `album.artist`와 정확히 같아야 하며(다르면 오류 없이 빠진다) 넣기 전에 DB와 대조한다
 
 - 미커밋으로 남는 것: `.claude/`, `docs/prototype/artist-graph/index.html`(아래 주의사항)
 
 ## 핵심 결정 (최근)
 
 - D-073·D-074 Constellation: 아티스트가 점, 공통 태그가 선. 태그는 DB를 바꾸지 않고 읽을 때만 정리한다. 메뉴는 옛 RecordShelf 자리
-- D-084~D-086 Constellation 연결: music-studio 의견을 검토해 genre2 편입, 앨범 비중, 동점 기준, 넓은 태그 5개 제외를 반영했고 후보는 4개로 뒀다. 솔로·밴드·프로듀스 같은 관계 연결은 2차이며 관계 데이터가 정해지면 `buildConstellationGraph`에서 합친다
+- D-089·D-090 Constellation 인맥 연결: 늘 금색 선(A안), 데이터는 코드 파일, 겹치는 쌍은 선 하나. 심야는 금색과 강조색이 같아 고른 원의 태그 선을 본문색으로 그린다
+- D-084~D-086 Constellation 연결: music-studio 의견을 검토해 genre2 편입, 앨범 비중, 동점 기준, 넓은 태그 5개 제외를 반영했고 후보는 4개로 뒀다. 관계 연결은 T-252에서 더했다
 - D-081 T-250 다음부터 코드 검수는 Codex(`--agent codex --model gpt-6.2-sol --effort medium`)에게 맡기고 사고 수준은 JW가 따로 말하지 않는 한 medium으로 한다(Gemini를 쓸 때도 Neon medium). Antigravity는 늘 느리다(JW, 2026-12-25). 사용량 부족으로 실패하면 JW에게 알린다
 - D-068·D-071 이미지 업로드 한도는 4MB이고 검사는 `src/lib/imageUploadFile.ts`를 화면·서버가 함께 쓴다(앨범 표지, 헤드파이 이미지, Works 표지). Works 표지는 용량만 검사한다. 배포 환경은 서버 액션이 던진 문구를 가리므로 사용자 안내는 화면에서 먼저 한다
 - D-067 앨범 상세·수정 창의 상태와 핸들러는 `src/app/albums/_hooks/useAlbumDetailEditor.ts`를 쓴다(인사이트 3곳·다이어리). 청취 통계·가사는 그대로, 홈·아티스트는 해당 화면을 고칠 때 옮긴다
@@ -80,5 +75,5 @@
 
 ## 다음 첫 액션
 
-1. ALBUM-068: JW가 통과라고 했는지 확인하고, 했으면 passes를 true로 바꿔 커밋한다. 선이 빽빽하다고 하면 `graph.ts`의 강한 연결 후보 수(`slice(0, 4)`)를 3으로 줄이는 안이 있다(슈게이즈 무리가 더 쪼개진다)
-2. 인맥 연결: `docs/specs/constellation.md`와 `src/lib/constellation/graph.ts`를 읽고, 위 "정할 것"을 JW에게 번호로 묻는다. 정해지면 새 feature와 TASK.json(T-252)을 쓴다
+1. ALBUM-068·069: JW가 화면을 보고 통과라고 했는지 확인하고, 했으면 passes를 true로 바꿔 커밋한다. 선이 빽빽하다고 하면 `graph.ts`의 강한 연결 후보 수(`slice(0, 4)`)를 3으로 줄이는 안이 있다(슈게이즈 무리가 더 쪼개진다)
+2. 정해진 다음 작업은 없다. JW에게 묻는다

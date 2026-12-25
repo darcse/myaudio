@@ -87,3 +87,5 @@ D-085	2026-12-25	SOFT_TAGS를 6개 정도로 더 줄이지 않고(외톨이 23�
 D-086	2026-12-25	외톨이 구제 방식은 genre2를 넣은 뒤 차이가 없어 바꾸지 않는다. 솔로·밴드·프로듀스 같은 관계 연결은 2차에서 관계 데이터가 정해지면 buildConstellationGraph에서 합치고, 쓰는 곳이 없는 kind 필드를 미리 만들지 않는다	music-studio 의견, JW 결정	보류	lib/constellation/graph.ts
 D-087	2026-12-25	아티스트의 대표 무드·장르가 동률일 때 앨범 입력 순서로 정해지는 것은 고치지 않는다. 앨범은 늘 created_at 순으로 불러오고 시각이 겹치는 앨범이 0건이며, 캐시 수정도 자리를 바꾸지 않는다	codex 검수 T-251	거절	lib/constellation/graph.ts
 D-088	2026-12-25	tagShares에 __proto__ 같은 이름의 방어를 넣지 않는다. 음악 태그·장르에 없는 이름이고 DB에도 0건이다	codex 검수 T-251	거절	lib/constellation/graph.ts
+D-089	2026-12-25	Constellation 인맥 연결은 늘 금색 선으로 보인다(A안). 관계는 DB가 아니라 코드 파일 relations.ts에 두고 태그 연결 계산과 별도로 합친다. 이미 태그로 이어진 쌍은 선을 하나만 두고 패널에 관계 문구와 공통 태그를 함께 보이며, 인맥을 맨 위에 둔다. 그래프에 없는 아티스트의 관계는 건너뛴다	JW 결정(HTML 비교 샘플 확인)	확정	T-252, ALBUM-069, lib/constellation
+D-090	2026-12-25	금색(--gold)과 강조색(--accent)이 같은 심야 테마에서는 고른 원의 강한 태그 선을 본문색으로 그려 인맥 선과 구분한다. 색 토큰 값은 바꾸지 않는다	플래너 판단(T-252 작성 중 확인)	확정	T-252, constellationEngine.ts
