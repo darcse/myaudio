@@ -672,10 +672,19 @@ export function GlobalAlbumPlayer() {
                   : 'min-w-0 flex-1'
               }
             >
+              {currentTitle ? (
+                <p className="flex min-w-0 items-baseline py-0.5 leading-tight">
+                  <span className="min-w-0 truncate text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
+                    {currentTitle}
+                  </span>
+                  <span className="ml-1.5 shrink-0 text-xs font-normal tabular-nums opacity-60">{trackLabel}</span>
+                </p>
+              ) : (
+                <p className="text-[11px] tabular-nums opacity-60">{trackLabel}</p>
+              )}
               <button
                 type="button"
-                className="block max-w-full truncate py-0.5 text-left text-sm font-semibold leading-tight hover:underline"
-                style={{ color: 'var(--foreground)' }}
+                className="mt-0.5 block max-w-full truncate py-0.5 text-left text-xs leading-tight opacity-80 hover:underline hover:opacity-100"
                 onClick={() => {
                   if (expanded) setExpanded(false);
                   openAlbumDetail(current.id);
@@ -697,14 +706,6 @@ export function GlobalAlbumPlayer() {
                 </button>
               ) : (
                 <p className="mt-0.5 truncate text-xs leading-tight opacity-70">—</p>
-              )}
-              {currentTitle ? (
-                <p className="mt-0.5 truncate text-xs leading-tight opacity-80">
-                  {currentTitle}
-                  <span className="ml-1.5 tabular-nums opacity-60">{trackLabel}</span>
-                </p>
-              ) : (
-                <p className="mt-0.5 text-[11px] tabular-nums opacity-60">{trackLabel}</p>
               )}
               {gestureHint && !expanded && !fatalError ? (
                 <p className="mt-1 text-[11px] leading-tight opacity-70">재생 버튼을 눌러 시작하세요</p>
