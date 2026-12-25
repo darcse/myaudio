@@ -7,7 +7,16 @@
 
 ## 현재 상태
 
-- 구현·검수·커밋 완료, **JW 화면 확인 대기: T-251(ALBUM-068)** Constellation 연결 개선. `ALBUM-068`의 passes는 JW 확인 뒤에 바꾼다
+- **T-251(ALBUM-068)** Constellation 연결 개선: 배포 완료. 에고 라이트(로컬 개발 서버, 로그인, 1440px)로 ILLIT·大森靖子·椎名林檎·윤하의 연결 목록과 쓸 태그가 없는 Erich Kunzel의 패널을 확인했다. 선이 늘어난 화면이 읽기 괜찮은지는 JW의 답이 남아 passes는 false다
+- 다음 일: **인맥 연결(2차)**. JW가 새 세션에서 하기로 했다(2026-12-25)
+
+### 인맥 연결에 필요한 사실
+
+- 출처는 music-studio 의견이다. 앨범 태그가 아니라 별도 관계 데이터로 관리하자는 제안이고, 예로 든 관계는 大森靖子 ↔ ZOCX / THE PINK MINDS(프로듀스), 椎名林檎 ↔ 東京事変(솔로·밴드)다. 관계의 사실 여부는 아직 확인하지 않았다
+- 제안한 모양은 `ConstellationLink`에 `kind: 'tag' | 'relation'`과 라벨을 두는 것이다. D-086에 따라 아직 만들지 않았고, `buildConstellationGraph`에서 태그 연결과 합치면 된다
+- `buildLinks`는 두 아티스트 사이에 선을 하나만 둔다. 大森靖子–ZOCX, 椎名林檎–東京事変은 이미 태그로 이어져 있어, 같은 쌍에 관계가 겹칠 때 어떻게 보일지 정해야 한다
+- 정할 것: 관계 데이터를 둘 곳(DB 테이블 또는 코드 파일), 관계 종류, 입력 방법, 선 모양과 패널 문구, 그래프에 없는 아티스트의 처리
+
 - 미커밋으로 남는 것: `.claude/`, `docs/prototype/artist-graph/index.html`(아래 주의사항)
 
 ## 핵심 결정 (최근)
@@ -71,5 +80,5 @@
 
 ## 다음 첫 액션
 
-1. JW에게 `/constellation` 확인 결과(`feature_list/ALBUM.json`의 ALBUM-068 steps)를 받는다. 통과면 passes를 true로 바꿔 커밋한다. 선이 너무 빽빽하다고 하면 `graph.ts`의 강한 연결 후보 수(`slice(0, 4)`)를 3으로 줄이는 안이 있다(슈게이즈 무리가 더 쪼개진다)
-2. music-studio가 관계 데이터를 정해 오면 2차(관계 연결)를 새 feature로 시작한다
+1. ALBUM-068: JW가 통과라고 했는지 확인하고, 했으면 passes를 true로 바꿔 커밋한다. 선이 빽빽하다고 하면 `graph.ts`의 강한 연결 후보 수(`slice(0, 4)`)를 3으로 줄이는 안이 있다(슈게이즈 무리가 더 쪼개진다)
+2. 인맥 연결: `docs/specs/constellation.md`와 `src/lib/constellation/graph.ts`를 읽고, 위 "정할 것"을 JW에게 번호로 묻는다. 정해지면 새 feature와 TASK.json(T-252)을 쓴다
