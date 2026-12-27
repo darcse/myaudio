@@ -30,6 +30,8 @@ export interface ArtistTasteScoreEntry {
   displayScore: number;
   albumCount: number;
   listenCount: number;
+  totalAlbumCount: number;
+  totalListenCount: number;
   averageScore: number;
   isFavorite: boolean;
   fallbackCoverUrl: string | null;
@@ -76,6 +78,8 @@ export function buildArtistTasteScoreRanking(
     {
       scores: number[];
       listenCount: number;
+      totalAlbumCount: number;
+      totalListenCount: number;
       fallbackCoverUrl: string | null;
       coverScore: number;
       countries: string[];
@@ -96,6 +100,8 @@ export function buildArtistTasteScoreRanking(
       groups.set(name, {
         scores: [albumScore],
         listenCount,
+        totalAlbumCount: 0,
+        totalListenCount: 0,
         fallbackCoverUrl: coverUrl,
         coverScore: coverUrl ? albumScore : -1,
         countries: [album.country ?? ''],
@@ -111,6 +117,13 @@ export function buildArtistTasteScoreRanking(
       existing.fallbackCoverUrl = coverUrl;
       existing.coverScore = albumScore;
     }
+  }
+
+  for (const album of library) {
+    const group = groups.get(album.artist?.trim() ?? '');
+    if (!group) continue;
+    group.totalAlbumCount += 1;
+    group.totalListenCount += inputs.listenDatesByAlbum.get(album.id)?.length ?? 0;
   }
 
   const entries: ArtistTasteScoreEntry[] = [];
@@ -135,6 +148,8 @@ export function buildArtistTasteScoreRanking(
       displayScore: Math.round(score),
       albumCount,
       listenCount: group.listenCount,
+      totalAlbumCount: group.totalAlbumCount,
+      totalListenCount: group.totalListenCount,
       averageScore: roundToTenth(averageScore),
       isFavorite: inputs.favoriteArtists.has(name),
       fallbackCoverUrl: group.fallbackCoverUrl,

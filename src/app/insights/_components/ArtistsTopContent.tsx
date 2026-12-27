@@ -55,7 +55,7 @@ function artistSubtitle(item: RankedArtist): string {
 }
 
 function artistCounts(item: RankedArtist): string {
-  return `앨범 ${item.albumCount}장 · 청취 ${item.listenCount}회`;
+  return `앨범 ${item.totalAlbumCount}장 · 청취 ${item.totalListenCount}회`;
 }
 
 function ArtistFirstPlace({
@@ -287,6 +287,7 @@ export function ArtistsTopContent() {
                     <RunnerUpItem
                       key={item.name}
                       {...artistItemProps(item, index + 1, setViewingArtistName)}
+                      info={artistCounts(item)}
                       withDivider={index > 0}
                     />
                   ))

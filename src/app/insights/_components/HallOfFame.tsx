@@ -217,6 +217,7 @@ interface RankItemProps {
 }
 
 interface RunnerUpItemProps extends RankItemProps {
+  info?: string;
   withDivider: boolean;
 }
 
@@ -231,6 +232,7 @@ export function RunnerUpItem({
   subtitle,
   score,
   onActivate,
+  info,
   withDivider,
 }: RunnerUpItemProps) {
   return (
@@ -250,17 +252,20 @@ export function RunnerUpItem({
         imageClassName={imageClassName}
       />
       <div className="min-w-0">
-        <span className="block text-xs tabular-nums opacity-60">{rank}위</span>
+        <div className="mb-1 flex items-baseline justify-between gap-2">
+          <span className="text-xs tabular-nums opacity-60">{rank}위</span>
+          <span className="text-2xl font-bold leading-none tabular-nums">{score}</span>
+        </div>
         <RankName
           name={name}
           isFavorite={isFavorite}
           lines={2}
-          className="mt-0.5 text-[17px] font-semibold leading-[1.25]"
+          className="text-[17px] font-semibold leading-[1.25]"
           onActivate={onActivate}
         />
         <div className="mt-0.5 truncate text-xs opacity-60">{subtitle}</div>
-        <p className="mb-[7px] mt-2.5 text-2xl font-bold leading-none tabular-nums">{score}</p>
-        <ScoreMeter score={score} size="small" />
+        {info ? <p className="truncate text-xs opacity-60">{info}</p> : null}
+        <ScoreMeter score={score} size="small" className="mt-[9px]" />
       </div>
     </div>
   );

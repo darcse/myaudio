@@ -1,0 +1,31 @@
+{
+  "id": "T-256",
+  "feature_id": "STATS-006",
+  "reason": "spec-change",
+  "origin": "JW 요청(지금 점수 체계는 앨범이 적어야 유리하다). 2026-12-27 A안 확정",
+  "review": "codex",
+  "goal": "아티스트 점수의 기본 점수를 항상 5장 기준으로 평균 내어, 앨범이 3~4장인 아티스트가 유리하지 않게 한다.",
+  "context": "읽을 파일: src/lib/artistTasteScore.ts, src/app/insights/_components/ArtistsTopContent.tsx의 ArtistFirstPlace.\n원인(플래너 확인): averageScore를 topScores.length로 나눠서 5장 미만이면 있는 앨범만으로 평균을 낸다.\n설계 결정:\n1) artistTasteScore.ts에 export 상수 ARTIST_TASTE_SCORE_FILL_SCORE = 70을 두고, 상위 점수가 ARTIST_TASTE_SCORE_TOP_ALBUMS(5)장보다 적으면 모자란 자리마다 min(70, 가진 앨범 점수의 평균)을 더한 뒤 5로 나눈다. (JW 추가 확정: 70점으로만 채우면 평균이 70점보다 낮은 3~4장 아티스트의 점수가 오른다.) averageScore 필드도 이 값이다.\n2) ArtistFirstPlace의 averageLabel은 앨범이 5장 미만이면 '평균' 대신 '5장 기준 평균'으로 쓴다(상수 ARTIST_TASTE_SCORE_TOP_ALBUMS 사용). 5장 이상은 '상위 5장 평균' 그대로다.\n3) 앨범 수 가점(3장 +2, 5장 +4, 8장 +5), 청취 가점, 최소 3장 조건, 상한 100, 정렬은 그대로다. JW가 5장 이상 +4를 말했으나 이미 있는 값이다.\n기대값 예: 앨범 점수 90·89·86, 청취 58회 → 평균 81, 점수 85. 98·90·83·73, 청취 115회 → 평균 82.8, 점수 87.8. 60·60·60, 청취 0회 → 평균 60, 점수 62(전과 같음).\n과거 사례: [미해결·제안] 점수 상수가 music-studio에 복제되어 한쪽을 바꾸면 다른 쪽도 고쳐야 한다 (출처 [[myaudio]]). music-studio는 이 작업 범위 밖이며 플래너가 JW에게 따로 묻는다.",
+  "scope": {
+    "in": [
+      "src/lib/artistTasteScore.ts",
+      "src/app/insights/_components/ArtistsTopContent.tsx(averageLabel만)"
+    ],
+    "out": [
+      "앨범 취향 점수(albumTasteScore*.ts)",
+      "가점 구간표·최소 앨범 수·정렬·제외 규칙",
+      "화면 배치·스타일",
+      "문서·feature_list·decisions.tsv·HANDOFF.md(플래너가 처리)",
+      "다른 레포(music-studio)"
+    ]
+  },
+  "done": [
+    "앨범 3·4장 아티스트의 평균이 모자란 자리를 min(70, 본인 평균)으로 채운 5장 평균이고, 전보다 점수가 오르는 아티스트가 없다",
+    "앨범 5장 이상 아티스트의 점수는 전과 같다",
+    "앨범 3장 미만은 전처럼 순위에서 빠진다",
+    "1위가 5장 미만이면 '5장 기준 평균 N'으로 표시된다",
+    "npx tsc --noEmit, npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약:\n- src/lib/artistTasteScore.ts: export 상수 ARTIST_TASTE_SCORE_FILL_SCORE = 70을 추가했다. 상위 점수가 5장보다 적으면 모자란 자리마다 Math.min(ARTIST_TASTE_SCORE_FILL_SCORE, 가진 앨범 점수의 평균)을 더하고 항상 ARTIST_TASTE_SCORE_TOP_ALBUMS(5)로 나눈다. 본인 평균이 70점 이하면 전과 같은 평균이고, 70점을 넘으면 전보다 낮아진다. 5장 이상은 채움 값이 0이고 분모가 5라 전과 같다. 가점·최소 3장 조건·상한·정렬은 그대로다.\n- src/app/insights/_components/ArtistsTopContent.tsx: ArtistFirstPlace의 averageLabel을 5장 미만일 때 `${ARTIST_TASTE_SCORE_TOP_ALBUMS}장 기준 평균`으로 바꿨다.\n건너뛴 항목: 없음.\n검증: npx tsc --noEmit 통과. npm run lint 통과(오류 0, 경고 3건은 모두 이번 작업과 무관한 headfi/match-map의 @next/next/no-img-element).\n기대값 손계산: 90·89·86 + 70·70 = 405 / 5 = 81, +2 +2 = 85. 98·90·83·73 + 70 = 414 / 5 = 82.8, +2 +3 = 87.8. 60·60·60 + 60·60 = 300 / 5 = 60, +2 = 62.\ngit diff --stat: artistTasteScore.ts 7줄, ArtistsTopContent.tsx 2줄, 2 files changed, 7 insertions(+), 2 deletions(-).\n확인하지 못한 것: 브라우저 화면 확인은 하지 않았다.\n플래너 확인: 실제 데이터로 함수를 실행해 대상 81명의 순서·점수·평균이 music-studio(sync-gear.mjs, 같은 식으로 수정)와 모두 같음을 확인했다. 전보다 오른 아티스트 0명, 5장 이상 점수 변화 0명.\n검수: 지적 3 / 반영 1 / 반박 2\n- 반영: STATS-006 확인 항목의 점수 링 문구를 현재 화면에 맞춤(feature_list/STATS.json). 정수·소수 표시 차이는 기존 표시 방식이라 그대로 둠\n- 반박·보류: D-105, D-106"
+}
