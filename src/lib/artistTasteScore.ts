@@ -8,6 +8,8 @@ export const ARTIST_TASTE_SCORE_MIN_ALBUMS = 3;
 
 export const ARTIST_TASTE_SCORE_TOP_ALBUMS = 5;
 
+export const ARTIST_TASTE_SCORE_FILL_SCORE = 70;
+
 export const ARTIST_TASTE_SCORE_OWNED_TIERS: readonly { min: number; points: number }[] = [
   { min: 8, points: 5 },
   { min: 5, points: 4 },
@@ -118,7 +120,10 @@ export function buildArtistTasteScoreRanking(
     const topScores = [...group.scores]
       .sort((a, b) => b - a)
       .slice(0, ARTIST_TASTE_SCORE_TOP_ALBUMS);
-    const averageScore = topScores.reduce((sum, score) => sum + score, 0) / topScores.length;
+    const topTotal = topScores.reduce((sum, score) => sum + score, 0);
+    const fillScore = Math.min(ARTIST_TASTE_SCORE_FILL_SCORE, topTotal / topScores.length);
+    const fillTotal = (ARTIST_TASTE_SCORE_TOP_ALBUMS - topScores.length) * fillScore;
+    const averageScore = (topTotal + fillTotal) / ARTIST_TASTE_SCORE_TOP_ALBUMS;
     const raw =
       averageScore +
       pointsForTier(albumCount, ARTIST_TASTE_SCORE_OWNED_TIERS) +

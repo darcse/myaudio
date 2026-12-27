@@ -67,7 +67,7 @@ function ArtistFirstPlace({
 }) {
   const averageLabel =
     item.albumCount < ARTIST_TASTE_SCORE_TOP_ALBUMS
-      ? '평균'
+      ? `${ARTIST_TASTE_SCORE_TOP_ALBUMS}장 기준 평균`
       : `상위 ${ARTIST_TASTE_SCORE_TOP_ALBUMS}장 평균`;
 
   return (

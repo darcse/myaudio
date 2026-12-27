@@ -1,32 +1,31 @@
 {
-  "id": "T-255",
-  "feature_id": "ALBUM-070",
-  "reason": "new",
-  "origin": "JW 요청(myinspo 그래프처럼 가만히 두면 살짝 움직이는 연출)",
+  "id": "T-256",
+  "feature_id": "STATS-006",
+  "reason": "spec-change",
+  "origin": "JW 요청(지금 점수 체계는 앨범이 적어야 유리하다). 2026-12-27 A안 확정",
   "review": "codex",
-  "goal": "Constellation을 가만히 두면 원과 선이 함께 천천히 살짝 떠다니게 한다.",
-  "context": "읽을 문서: docs/specs/constellation.md, feature_list/ALBUM.json ALBUM-070. 결정: D-101. 아카이브 관련 기록 없음(플래너 조회).\n플래너가 확인한 사실:\n- 지금 엔진은 보기 전환·선택·조작 때만 그리고 멈춘다. 참고한 연출은 원마다 위상이 다른 sin(t*0.0005)·cos(t*0.0004)로 약 2px 떠다니는 것이다.\n- 배치에서 원 사이 최소 간격은 월드 좌표 6이다. 한 원의 움직임이 축마다 2를 넘지 않으면 두 원이 마주 와도 겹치지 않는다.\n- 화면에는 원 350개, 선 849개가 있다. drawLabel은 먼저 그린 이름표와 겹치면 생략하므로, 움직인 좌표로 겹침을 판정하면 이름표가 깜빡인다.\n설계 결정(constellationEngine.ts):\n1) node.x·node.y(배치·전환 애니메이션 좌표)는 지금 그대로 두고, 그릴 때만 오프셋을 더한다. 오프셋은 월드 좌표로 x = sin(t*0.0005 + phase)*2, y = cos(t*0.0004 + phase*1.7)*2 이고 phase는 index * 2.4다. t는 performance.now()다. 전환 애니메이션 중에도 같은 오프셋을 더해 끝날 때 튀지 않게 한다. 동작 줄이기면 0이다.\n2) 광원·태그 선·인맥 선·원·이름표가 모두 같은 프레임의 같은 오프셋을 쓴다. 군집 이름(clusters)은 움직이지 않는다. 4개 보기 모두에 적용한다.\n3) 이름표의 겹침 판정과 화면 밖 판정은 오프셋이 없는 좌표로 하고, 글자만 오프셋을 더한 곳에 그린다.\n4) pick은 마지막으로 그린 위치(오프셋 포함)로 고른다.\n5) 떠다니는 반복은 기존 this.frame과 따로 핸들을 둔다. requestDraw·animateTo·stopFrame의 동작과 조작 중 그리기 속도를 늦추지 않기 위해서다. 반복은 초당 30번 이하로 그리고, 최근에 다른 이유로 그렸으면 그 프레임은 건너뛴다. 전환 애니메이션이나 끌기 중에 한 프레임에 두 번 그리지 않는다.\n6) 노드가 없거나, document.hidden이거나, 동작 줄이기면 반복을 예약하지 않는다. visibilitychange와 motionQuery change를 들어 다시 시작하거나 멈춘다. 동작 줄이기로 바뀌면 오프셋 0으로 한 번 다시 그린다. destroy에서 리스너와 반복을 모두 정리하고, 그 뒤에 다시 예약되지 않는다.\n7) 매 프레임 되풀이되는 비용을 줄인다: 이름표 순서 정렬과 measureText 결과는 바뀔 때만 다시 계산해도 된다(글꼴·크기·글자가 키). 그 이상의 구조 변경은 하지 않는다.\n8) 주석은 이름표 판정에 오프셋을 빼는 이유 한 줄만 더한다.",
+  "goal": "아티스트 점수의 기본 점수를 항상 5장 기준으로 평균 내어, 앨범이 3~4장인 아티스트가 유리하지 않게 한다.",
+  "context": "읽을 파일: src/lib/artistTasteScore.ts, src/app/insights/_components/ArtistsTopContent.tsx의 ArtistFirstPlace.\n원인(플래너 확인): averageScore를 topScores.length로 나눠서 5장 미만이면 있는 앨범만으로 평균을 낸다.\n설계 결정:\n1) artistTasteScore.ts에 export 상수 ARTIST_TASTE_SCORE_FILL_SCORE = 70을 두고, 상위 점수가 ARTIST_TASTE_SCORE_TOP_ALBUMS(5)장보다 적으면 모자란 자리마다 min(70, 가진 앨범 점수의 평균)을 더한 뒤 5로 나눈다. (JW 추가 확정: 70점으로만 채우면 평균이 70점보다 낮은 3~4장 아티스트의 점수가 오른다.) averageScore 필드도 이 값이다.\n2) ArtistFirstPlace의 averageLabel은 앨범이 5장 미만이면 '평균' 대신 '5장 기준 평균'으로 쓴다(상수 ARTIST_TASTE_SCORE_TOP_ALBUMS 사용). 5장 이상은 '상위 5장 평균' 그대로다.\n3) 앨범 수 가점(3장 +2, 5장 +4, 8장 +5), 청취 가점, 최소 3장 조건, 상한 100, 정렬은 그대로다. JW가 5장 이상 +4를 말했으나 이미 있는 값이다.\n기대값 예: 앨범 점수 90·89·86, 청취 58회 → 평균 81, 점수 85. 98·90·83·73, 청취 115회 → 평균 82.8, 점수 87.8. 60·60·60, 청취 0회 → 평균 60, 점수 62(전과 같음).\n과거 사례: [미해결·제안] 점수 상수가 music-studio에 복제되어 한쪽을 바꾸면 다른 쪽도 고쳐야 한다 (출처 [[myaudio]]). music-studio는 이 작업 범위 밖이며 플래너가 JW에게 따로 묻는다.",
   "scope": {
     "in": [
-      "src/app/constellation/_components/constellationEngine.ts"
+      "src/lib/artistTasteScore.ts",
+      "src/app/insights/_components/ArtistsTopContent.tsx(averageLabel만)"
     ],
     "out": [
-      "ConstellationCanvas.tsx·패널·검색 등 다른 컴포넌트",
-      "src/lib/constellation(연결·배치 계산)",
-      "색·굵기·글자 크기 등 다른 표시",
-      "새 패키지, 문서·feature_list·decisions.tsv·HANDOFF.md"
+      "앨범 취향 점수(albumTasteScore*.ts)",
+      "가점 구간표·최소 앨범 수·정렬·제외 규칙",
+      "화면 배치·스타일",
+      "문서·feature_list·decisions.tsv·HANDOFF.md(플래너가 처리)",
+      "다른 레포(music-studio)"
     ]
   },
   "done": [
-    "가만히 두면 원·광원·선·이름표가 함께 축마다 최대 2(월드 좌표)만큼 움직인다",
-    "전환 애니메이션의 시작과 끝, 끌기·확대·선택에서 위치가 튀지 않는다",
-    "이름표가 움직임 때문에 나타났다 사라지지 않는다",
-    "동작 줄이기에서는 떠다니지 않고 반복 그리기도 없다. 설정을 도중에 바꿔도 따른다",
-    "다른 탭으로 가면 반복이 멈추고 돌아오면 다시 시작한다",
-    "떠다니는 반복은 초당 30번 이하이고 끌기·전환 애니메이션은 전처럼 매 프레임 그린다",
-    "destroy 뒤에 남는 리스너·프레임이 없다",
-    "npm test, npx tsc --noEmit, npm run lint 통과"
+    "앨범 3·4장 아티스트의 평균이 모자란 자리를 min(70, 본인 평균)으로 채운 5장 평균이고, 전보다 점수가 오르는 아티스트가 없다",
+    "앨범 5장 이상 아티스트의 점수는 전과 같다",
+    "앨범 3장 미만은 전처럼 순위에서 빠진다",
+    "1위가 5장 미만이면 '5장 기준 평균 N'으로 표시된다",
+    "npx tsc --noEmit, npm run lint 통과"
   ],
   "status": "done",
-  "result": "변경 요약(constellationEngine.ts만):\n- 그릴 때마다 노드별 오프셋을 driftX·driftY(Float64Array)에 계산한다. x = sin(t*0.0005 + index*2.4)*2, y = cos(t*0.0004 + index*2.4*1.7)*2, 동작 줄이기면 0. node.x·node.y는 그대로 두고 광원·태그 선·인맥 선·원·이름표에만 더한다. 군집 이름은 오프셋 없음. 4개 보기 공통.\n- draw(time)는 rAF 타임스탬프를 받는다(requestDraw·animateTo·떠다니는 반복). 동기 호출(zoomBy·resize·setTheme)은 performance.now(). 오프셋이 시간만의 함수라 전환·끌기·확대·선택 전후로 위치가 이어진다.\n- 이름표: 겹침·화면 밖 판정은 오프셋 없는 좌표, 글자만 오프셋*k만큼 옮겨 그린다(drawLabel에 dx·dy 인자). 주석 한 줄 추가.\n- pick은 마지막으로 그린 driftX·driftY를 더한 위치로 고른다.\n- 떠다니는 반복은 별도 핸들 driftFrame. 매 rAF마다 this.frame이 대기 중이 아니고 마지막 그리기(lastDrawAt)로부터 DRIFT_INTERVAL(1000/30)-1ms 이상 지났을 때만 그린다. 그래서 끌기·전환 애니메이션은 기존 this.frame으로 매 프레임 그리고, 같은 프레임에 두 번 그리지 않는다.\n- scheduleDrift는 destroyed·노드 없음·document.hidden·동작 줄이기면 예약하지 않는다. setGraph 끝에서 시작. visibilitychange(숨김이면 취소, 보이면 재개)와 motionQuery change(동작 줄이기로 바뀌면 취소 후 draw로 오프셋 0, 해제면 재개)를 듣는다. destroy에서 destroyed=true, stopDrift, 두 리스너 제거.\n- 이름표 순서 정렬은 labelOrder로 캐시(setGraph 또는 focused가 바뀔 때만 재정렬). measureText 폭은 `font\\ntext` 키 Map 캐시.\n\n검증: npx tsc --noEmit 통과, npm run lint 0 errors(기존 headfi img 경고 3건만), npm test 6/6 통과. 브라우저 확인·전체 데이터 시뮬레이션은 하지 않음.\n\ngit diff --stat: src/app/constellation/_components/constellationEngine.ts | 133 (+108 −25)\n\n약한 부분·확인하지 못한 것:\n- 실제 화면의 움직임 느낌, 이름표 깜빡임 없음, 30fps 이하 여부, 탭 전환 재개는 브라우저로 확인하지 않았다.\n- 30fps 판정에 1ms 여유를 둬서 60·120Hz에서는 정확히 30번이지만, 100Hz처럼 간격이 맞지 않는 화면에서는 25번 정도로 떨어진다. 프레임 타이밍이 흔들리면 순간적으로 30번을 조금 넘을 수 있다.\n- setGraph 직후 첫 draw 전까지(한 프레임) driftX·driftY가 0이라 pick이 최대 2(월드)만큼 다른 위치로 고를 수 있다. 다음 프레임에 바로 갱신된다.\n- measureText 캐시는 비우지 않는다. 키가 이름·군집 이름×글자 크기라 수백~천여 개로 제한된다. 글꼴(fontFamily)이 바뀌면 옛 키가 남는다.\n- 노드 350개 기준 초당 30번 전체 다시 그리기의 CPU 부담은 측정하지 않았다.\n플래너 수정(검수 반영 뒤 최종 코드. 위 요약의 driftX·driftY 배열과 measureText 폭 캐시는 없어졌다): 위상과 오프셋을 노드에 두고 setGraph에서 이름으로 이어받는다. 이름표 폭은 매번 잰다.\n검수: 지적 6 / 반영 3 / 반박 3 (codex gpt-6.2-sol medium)\n- 반영: 늦게 불러온 글꼴 때문에 낡는 이름표 폭 캐시 제거, 아티스트 순서가 바뀔 때 원이 튀는 것(이름으로 위상 유지), 보기 전환 직후 첫 프레임의 클릭 위치(오프셋 이어받기). 모두 constellationEngine.ts.\n- 반박: 91Hz 화면에서 1초에 31회(D-102), 동작 줄이기 전환이나 크기 변경이 겹칠 때 한 프레임에 두 번 그리는 것 2건(D-103).\n플래너 확인: tsc·lint·npm test 6개·build:check 통과. 모의 캔버스로 순서를 바꿔도 이동 0px, destroy 뒤 남는 프레임 0. 에고 라이트(1600x1000, 배율 2)로 떠다닐 때 초당 30회, 한 번 그리기 중간값 약 2ms, 6초 동안 이름표 114개 유지, 원 선택·끌기·확대 정상, 동작 줄이기와 숨김(흉내)에서 그리기 0회를 확인했다. 장르·무드·색 보기는 플래너 수정 전 코드로 쟀다. 움직임은 JW가 확인했다. 모바일 기기의 부담은 재지 않았다."
+  "result": "변경 요약:\n- src/lib/artistTasteScore.ts: export 상수 ARTIST_TASTE_SCORE_FILL_SCORE = 70을 추가했다. 상위 점수가 5장보다 적으면 모자란 자리마다 Math.min(ARTIST_TASTE_SCORE_FILL_SCORE, 가진 앨범 점수의 평균)을 더하고 항상 ARTIST_TASTE_SCORE_TOP_ALBUMS(5)로 나눈다. 본인 평균이 70점 이하면 전과 같은 평균이고, 70점을 넘으면 전보다 낮아진다. 5장 이상은 채움 값이 0이고 분모가 5라 전과 같다. 가점·최소 3장 조건·상한·정렬은 그대로다.\n- src/app/insights/_components/ArtistsTopContent.tsx: ArtistFirstPlace의 averageLabel을 5장 미만일 때 `${ARTIST_TASTE_SCORE_TOP_ALBUMS}장 기준 평균`으로 바꿨다.\n건너뛴 항목: 없음.\n검증: npx tsc --noEmit 통과. npm run lint 통과(오류 0, 경고 3건은 모두 이번 작업과 무관한 headfi/match-map의 @next/next/no-img-element).\n기대값 손계산: 90·89·86 + 70·70 = 405 / 5 = 81, +2 +2 = 85. 98·90·83·73 + 70 = 414 / 5 = 82.8, +2 +3 = 87.8. 60·60·60 + 60·60 = 300 / 5 = 60, +2 = 62.\ngit diff --stat: artistTasteScore.ts 7줄, ArtistsTopContent.tsx 2줄, 2 files changed, 7 insertions(+), 2 deletions(-).\n확인하지 못한 것: 브라우저 화면 확인은 하지 않았다.\n플래너 확인: 실제 데이터로 함수를 실행해 대상 81명의 순서·점수·평균이 music-studio(sync-gear.mjs, 같은 식으로 수정)와 모두 같음을 확인했다. 전보다 오른 아티스트 0명, 5장 이상 점수 변화 0명.\n검수: 지적 3 / 반영 1 / 반박 2\n- 반영: STATS-006 확인 항목의 점수 링 문구를 현재 화면에 맞춤(feature_list/STATS.json). 정수·소수 표시 차이는 기존 표시 방식이라 그대로 둠\n- 반박·보류: D-105, D-106"
 }
