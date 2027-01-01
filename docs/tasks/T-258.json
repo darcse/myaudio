@@ -1,0 +1,29 @@
+{
+  "id": "T-258",
+  "feature_id": "STATS-004",
+  "reason": "spec-change",
+  "origin": "JW 요청(2027-01-01): 인사이트 앨범에도 아티스트처럼 청취 횟수를 전부 표시",
+  "implementer": "planner",
+  "review": "none",
+  "goal": "Insights Albums 순위 2~15위에도 청취 횟수를 표시한다.",
+  "context": "읽을 스펙: docs/specs/dashboard-insights.md. 1위에만 '청취 N회'가 있고 RankedAlbum.listenCount는 이미 계산돼 있다. 2·3위는 RunnerUpItem의 info, 4~15위는 기존 info 맨 앞에 넣는다(한 줄 말줄임이라 뒤에 두면 잘릴 수 있다). 16~30위는 Artists와 같이 표시하지 않는다.\n아카이브 조회 생략: 이미 계산된 값을 화면에 더 보여주는 작은 표시 변경이다.",
+  "scope": {
+    "in": [
+      "src/app/insights/_components/AlbumsTopContent.tsx",
+      "플래너 문서(스펙·feature_list·HANDOFF)"
+    ],
+    "out": [
+      "점수·정렬",
+      "Artists 탭",
+      "16~30위 목록",
+      "HallOfFame.tsx"
+    ]
+  },
+  "done": [
+    "Albums 1~15위에 '청취 N회'가 보인다",
+    "점수와 순서가 바뀌지 않는다",
+    "npx tsc --noEmit, npm run lint 통과"
+  ],
+  "status": "done",
+  "result": "변경 요약: AlbumsTopContent.tsx에서 2·3위에 '청취 N회' 정보 줄을 추가하고, 4~15위 정보 줄 맨 앞에 '청취 N회'를 넣었다. 점수·정렬 코드는 그대로다.\n건너뛴 항목: 16~30위는 Artists와 같이 표시하지 않는다.\n검증: npx tsc --noEmit 통과. npm run lint 오류 0(범위 밖 match-map 파일의 기존 경고 3건).\ngit diff --stat: AlbumsTopContent.tsx 2줄 추가(문서 제외).\n확인하지 못한 것: 브라우저 화면. 4~15위에서 소장 매체가 많은 앨범은 줄 끝의 매체 표시가 잘릴 수 있다."
+}

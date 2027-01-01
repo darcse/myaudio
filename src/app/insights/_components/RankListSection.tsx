@@ -11,6 +11,7 @@ export interface RankListRowView {
   name: string;
   isFavorite?: boolean;
   subtitle: ReactNode;
+  info: string;
   score: number;
   onActivate: () => void;
 }
@@ -35,7 +36,10 @@ function RankListRow({ row }: { row: RankListRowView }) {
           className="font-semibold"
           onActivate={row.onActivate}
         />
-        <div className="truncate text-xs opacity-60">{row.subtitle}</div>
+        <div className="flex min-w-0 whitespace-pre text-xs opacity-60">
+          <div className="min-w-0 truncate">{row.subtitle}</div>
+          <span className="shrink-0">{` · ${row.info}`}</span>
+        </div>
       </div>
       <span className="text-right text-base font-bold tabular-nums">{row.score}</span>
     </div>

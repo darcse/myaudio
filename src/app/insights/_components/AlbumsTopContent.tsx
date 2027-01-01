@@ -365,6 +365,7 @@ export function AlbumsTopContent() {
                   imageUrl,
                   name,
                   subtitle,
+                  info: `청취 ${item.listenCount}회`,
                   score,
                   onActivate,
                 };

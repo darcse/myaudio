@@ -318,6 +318,7 @@ export function ArtistsTopContent() {
                 name: item.name,
                 isFavorite: item.isFavorite,
                 subtitle: artistSubtitle(item) || '-',
+                info: artistCounts(item),
                 score: item.displayScore,
                 onActivate: () => setViewingArtistName(item.name),
               })}
