@@ -1,32 +1,29 @@
 {
-  "id": "T-257",
-  "feature_id": "STATS-006",
+  "id": "T-258",
+  "feature_id": "STATS-004",
   "reason": "spec-change",
-  "origin": "JW 요청(송소희 청취 합계가 안 맞는다). 2026-12-27 1번안(표시만 전체) 확정, 2·3위 청취 횟수와 점수 위치 추가 요청",
+  "origin": "JW 요청(2027-01-01): 인사이트 앨범에도 아티스트처럼 청취 횟수를 전부 표시",
+  "implementer": "planner",
   "review": "none",
-  "goal": "Insights Artists 순위에 표시하는 앨범 수·청취 횟수를 점수 제외 앨범까지 포함한 전체 값으로 바꾸고, 2·3위에도 이 정보를 보여주며 점수는 오른쪽 위에 둔다.",
-  "context": "읽을 파일: src/lib/artistTasteScore.ts, src/app/insights/_components/ArtistsTopContent.tsx, src/app/insights/_components/HallOfFame.tsx.\n원인(플래너 확인): buildArtistTasteScoreRanking이 점수 제외 앨범(플레이리스트·Classic은 totals에 없음, Compilation 등은 isArtistTasteScoreExcludedAlbum)을 건너뛰면서 앨범 수·청취 횟수도 같이 뺀다. 송소희는 6장·174회인데 4장·115회로 나온다.\n설계 결정:\n1) ArtistTasteScoreEntry에 totalAlbumCount, totalListenCount를 추가한다. artist.trim()이 같은 library의 모든 앨범을 제외 규칙과 무관하게 센 값이다(공동 아티스트는 세지 않는다). 기존 albumCount·listenCount는 점수 계산용으로 그대로 둔다. 가점, 최소 3장, 점수, 동점 정렬(listenCount)은 바뀌지 않는다.\n2) ArtistsTopContent의 artistCounts만 새 두 값을 쓴다. ArtistFirstPlace의 averageLabel은 점수 대상 장수(albumCount) 기준 그대로 둔다.\n3) RunnerUpItem(2·3위)은 MidRankItem처럼 순위와 점수를 한 줄에 두고 점수를 오른쪽 끝에 둔다. 점수 크기는 지금의 text-2xl을 유지한다. 이름·보조 줄 아래에 선택 prop info를 MidRankItem의 info와 같은 모양으로 넣고 그 아래 작은 눈금을 둔다. \n4) Artists 2·3위에 info={artistCounts(item)}을 넘긴다. RunnerUpItem은 Albums 탭과 함께 쓰므로 점수 위치는 Albums 2·3위도 같이 바뀐다(두 화면 구성을 같게 두는 D-044). Albums에는 info를 넘기지 않으며 빈 줄이 생기지 않아야 한다.\nmusic-studio의 복제 식은 점수 규칙이 그대로라 고치지 않는다.\n아카이브 조회 생략: 원인과 수정 위치가 확인된 표시 변경이고 점수 규칙은 바뀌지 않는다.",
+  "goal": "Insights Albums 순위 2~15위에도 청취 횟수를 표시한다.",
+  "context": "읽을 스펙: docs/specs/dashboard-insights.md. 1위에만 '청취 N회'가 있고 RankedAlbum.listenCount는 이미 계산돼 있다. 2·3위는 RunnerUpItem의 info, 4~15위는 기존 info 맨 앞에 넣는다(한 줄 말줄임이라 뒤에 두면 잘릴 수 있다). 16~30위는 Artists와 같이 표시하지 않는다.\n아카이브 조회 생략: 이미 계산된 값을 화면에 더 보여주는 작은 표시 변경이다.",
   "scope": {
     "in": [
-      "src/lib/artistTasteScore.ts",
-      "src/app/insights/_components/ArtistsTopContent.tsx",
-      "src/app/insights/_components/HallOfFame.tsx(RunnerUpItem만)"
+      "src/app/insights/_components/AlbumsTopContent.tsx",
+      "플래너 문서(스펙·feature_list·HANDOFF)"
     ],
     "out": [
-      "점수·가점·제외 규칙·정렬",
-      "AlbumsTopContent.tsx, 1위와 4위 이하의 배치",
-      "문서·feature_list·decisions.tsv·HANDOFF.md(플래너가 처리)",
-      "다른 레포(music-studio)"
+      "점수·정렬",
+      "Artists 탭",
+      "16~30위 목록",
+      "HallOfFame.tsx"
     ]
   },
   "done": [
-    "송소희가 앨범 6장 · 청취 174회로 계산된다(2026-12-27 DB 기준)",
-    "모든 아티스트의 점수·평균·순서가 전과 같다",
-    "Artists 2·3위에 '앨범 N장 · 청취 N회'가 보인다",
-    "2·3위 점수가 순위와 같은 줄 오른쪽 끝에 있고 이름이 길어도 겹치지 않는다",
-    "Albums 2·3위에 빈 정보 줄이 생기지 않는다",
+    "Albums 1~15위에 '청취 N회'가 보인다",
+    "점수와 순서가 바뀌지 않는다",
     "npx tsc --noEmit, npm run lint 통과"
   ],
   "status": "done",
-  "result": "변경 요약:\n- artistTasteScore.ts: ArtistTasteScoreEntry에 totalAlbumCount·totalListenCount를 추가했다. artist.trim()이 같은 library의 모든 앨범을 제외 규칙과 무관하게 집계하며, 기존 albumCount·listenCount와 점수·가점·최소 장수·정렬은 그대로다.\n- ArtistsTopContent.tsx: artistCounts가 totalAlbumCount·totalListenCount를 쓰고, 2·3위 RunnerUpItem에 info={artistCounts(item)}를 넘긴다. averageLabel은 albumCount 기준 그대로다.\n- HallOfFame.tsx(RunnerUpItem): 순위와 점수(text-2xl)를 MidRankItem처럼 한 줄 양끝에 두고, 보조 줄 아래에 선택 prop info를 값이 있을 때만 그린 뒤 작은 눈금을 둔다. 이름은 점수 아래 별도 줄이라 길어도 겹치지 않는다.\n건너뛴 항목: 없음.\n검증: npx tsc --noEmit 통과. npm run lint 통과(오류 0, 범위 밖 match-map 파일의 기존 no-img-element 경고 3건).\ngit diff --stat: ArtistsTopContent.tsx 3, HallOfFame.tsx 13, artistTasteScore.ts 15 — 3 files changed, 26 insertions(+), 5 deletions(-).\n확인하지 못한 것: 송소희 앨범 6장 · 청취 174회와 점수·평균·순서 동일 여부는 DB를 조회하지 않았으므로 플래너가 확인한다. 화면 배치(2·3위 점수 위치, 긴 이름, Albums 2·3위)는 브라우저로 확인하지 않았다.\n플래너 확인: diff에서 점수·가점·정렬 코드가 바뀌지 않았음을 확인했다. 같은 기준의 DB 합계는 송소희 6장·174회, Perfume 6장·3회, 자우림 6장·4회, 코요태 15장·13회다. 검수는 JW 의견(작은 표시 수정)에 따라 결과를 받기 전에 중단하고 review를 none으로 바꿨다. Albums 2·3위도 점수 위치가 같이 바뀐다."
+  "result": "변경 요약: AlbumsTopContent.tsx에서 2·3위에 '청취 N회' 정보 줄을 추가하고, 4~15위 정보 줄 맨 앞에 '청취 N회'를 넣었다. 점수·정렬 코드는 그대로다.\n건너뛴 항목: 16~30위는 Artists와 같이 표시하지 않는다.\n검증: npx tsc --noEmit 통과. npm run lint 오류 0(범위 밖 match-map 파일의 기존 경고 3건).\ngit diff --stat: AlbumsTopContent.tsx 2줄 추가(문서 제외).\n확인하지 못한 것: 브라우저 화면. 4~15위에서 소장 매체가 많은 앨범은 줄 끝의 매체 표시가 잘릴 수 있다."
 }

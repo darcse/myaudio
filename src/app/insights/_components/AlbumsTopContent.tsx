@@ -325,6 +325,7 @@ export function AlbumsTopContent() {
                     <RunnerUpItem
                       key={item.album.id}
                       {...albumItemProps(item, index + 1, setViewingAlbum, setViewingArtistName)}
+                      info={`청취 ${item.listenCount}회`}
                       withDivider={index > 0}
                     />
                   ))
@@ -339,6 +340,7 @@ export function AlbumsTopContent() {
                     key={item.album.id}
                     {...albumItemProps(item, index + 3, setViewingAlbum, setViewingArtistName)}
                     info={joinDot([
+                      `청취 ${item.listenCount}회`,
                       item.album.genre2?.trim() || item.album.genre1,
                       ownedMedia(item.album),
                     ])}
