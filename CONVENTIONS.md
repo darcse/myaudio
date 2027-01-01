@@ -55,6 +55,7 @@ stacks/tailwind.md, stacks/supabase.md, stacks/ai-api.md, stacks/vercel.md
 
 ## DB 테이블
 mylibrary / mybooks와 동일한 Supabase 인스턴스를 공유한다.
+아이폰 앱(`~/vibe/my/myaudio-ios`)도 `album`·`artists`·`headfi`·`album_listen_history`를 직접 쓸 예정이다. 이 테이블의 컬럼이나 RLS를 바꿀 때는 앱 영향도 확인한다.
 별도 prefix 없음 — 이 앱에서 사용하는 테이블만 접근한다.
 
 ### 사용 테이블
